@@ -2,7 +2,11 @@
 // Tests the Worker's line to the phones against the local stand-in (worker-local.mjs on 8787, feeds.js on 8766):
 // notices, help requests, field phones, fault reports, alerts and the lighter positions file, with good and bad input.
 //   RC_PASSWORD='the same password the local Worker was started with' node tools/crashtest/worker-test.mjs
-const W = process.env.WORKER || 'http://127.0.0.1:8787', PW = process.env.RC_PASSWORD || 'local-test', ORIGIN = 'http://127.0.0.1:8765';
+//   EVENT=<id> as the local Worker was started with (event.js): positions on that event's course, its checkpoints.
+import EV from './event.js';
+const W = (process.env.WORKER || 'http://127.0.0.1:' + (process.env.WORKER_PORT || 8787)).replace(/\/$/, ''), PW = process.env.RC_PASSWORD || 'local-test', ORIGIN = 'http://127.0.0.1:' + (process.env.APP_PORT || 8765);
+// On the course at its middle stop (Halls Gap on the GPT100), and that stop's km.
+const LAT = +EV.ON.latitude.toFixed(5), LON = +EV.ON.longitude.toFixed(5), KM = EV.r1(EV.ON.km);
 let bad = 0, n = 0;
 const ok = (what, cond, got) => { n++; if (!cond) { bad++; console.log('  FAIL', what, got === undefined ? '' : JSON.stringify(got).slice(0, 300)); } };
 const call = async (path, body, o = {}) => {
@@ -13,6 +17,7 @@ const call = async (path, body, o = {}) => {
 const rc = (path, body) => call(path, body, { rc: true });
 const id = () => 'T' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
 
+console.log(`Event ${EV.EVENT}: the Worker at ${W}, positions at ${EV.MID_STOP.name} (km ${KM})`);
 // A clean start: the stand-in empties its database (the real Worker has no such address).
 await fetch(W + '/__wipe').catch(() => { });
 
@@ -27,21 +32,21 @@ await rc('/rc/settings', { patch: { help_on: false }, who: 'test' });
 let live = (await call('/live')).j;
 ok('help closed when switched off', live.help.open === false, live);
 const h1 = id();
-let r = await call('/help', { id: h1, app: 'runner', bib: '1047', km: 52.3, lat: -37.14, lon: 142.52, what: 'Rolled my ankle, can walk slowly' });
+let r = await call('/help', { id: h1, app: 'runner', bib: '1047', km: KM, lat: LAT, lon: LON, what: 'Rolled my ankle, can walk slowly' });
 ok('a help request is refused while closed', r.s === 409 && r.j.closed === true, r);
 await rc('/rc/settings', { patch: { help_on: true }, who: 'test' });
 await rc('/rc/state?since=0');
 live = (await call('/live')).j;
 ok('help open once switched on and a board is open', live.help.open === true, live);
-r = await call('/help', { id: h1, app: 'runner', bib: '1047', name: 'Jane <b>Smith</b>', race: 'GPT100 Miler', course: '100', km: 52.31, lat: -37.14, lon: 142.52, acc: 12, w3w: 'word.word.word', what: 'Rolled my ankle, can walk slowly', t: Date.now() });
+r = await call('/help', { id: h1, app: 'runner', bib: '1047', name: 'Jane <b>Smith</b>', race: 'GPT100 Miler', course: '100', km: KM + 0.01, lat: LAT, lon: LON, acc: 12, w3w: 'word.word.word', what: 'Rolled my ankle, can walk slowly', t: Date.now() });
 ok('a help request is taken', r.s === 200 && r.j.ok && r.j.num > 0, r);
 const num1 = r.j.num;
 r = await call('/help', { id: h1, app: 'runner', bib: '1047', what: 'again' });
 ok('the same request again changes nothing', r.s === 200 && r.j.again === true && r.j.num === num1, r);
 st = await rc('/rc/state?since=0');
 const inc = st.j.incidents.find(i => i.id === 'h-' + h1);
-ok('it is on the board as an incident', inc && inc.source === 'runner' && inc.needsAck === true && inc.bib === '1047' && inc.km === 52.3 && inc.severity === 'priority' && inc.status === 'open', inc);
-ok('and in the radio log', st.j.log.some(l => /Help request from the runner app, bib 1047, km 52.3/.test(l.text)), st.j.log[0]);
+ok('it is on the board as an incident', inc && inc.source === 'runner' && inc.needsAck === true && inc.bib === '1047' && inc.km === KM && inc.severity === 'priority' && inc.status === 'open', inc);
+ok('and in the radio log', st.j.log.some(l => new RegExp('Help request from the runner app, bib 1047, km ' + String(KM).replace('.', '\\.')).test(l.text)), st.j.log[0]);
 r = await call('/help?id=' + h1);
 ok('the phone sees it is not answered yet', r.j.found && r.j.ack == null, r.j);
 await rc('/rc/incident', { id: 'h-' + h1, patch: { ackAt: Date.now(), ackBy: 'test', needsAck: false }, who: 'test' });
@@ -76,18 +81,18 @@ ok('a notice taken down is gone', live.notices.length === 1, live);
 // ---- field phones
 await rc('/rc/settings', { patch: { field_code: '' }, who: 'test' });
 const dev = id();
-ok('positions are refused until a team code is set', (await call('/field/pos', { code: 'x', id: dev, name: 'Sweep 2', lat: -37.14, lon: 142.52 })).s === 409);
+ok('positions are refused until a team code is set', (await call('/field/pos', { code: 'x', id: dev, name: 'Sweep 2', lat: LAT, lon: LON })).s === 409);
 ok('a bad team code is refused by the board', (await rc('/rc/settings', { patch: { field_code: 'a b' }, who: 'test' })).s === 400);
 await rc('/rc/settings', { patch: { field_code: 'Peaks26' }, who: 'test' });
 ok('a wrong code is refused', (await call('/field/check', { code: 'nope' })).s === 401);
 ok('the right code is taken, any case', (await call('/field/check', { code: 'peaks26' })).j.ok === true);
-r = await call('/field/pos', { code: 'Peaks26', id: dev, name: 'Sweep 2 <i>', lat: -37.14067, lon: 142.51921, acc: 8, km: 49.5, course: '100', t: Date.now() });
+r = await call('/field/pos', { code: 'Peaks26', id: dev, name: 'Sweep 2 <i>', lat: LAT, lon: LON, acc: 8, km: KM, course: '100', t: Date.now() });
 ok('a position is taken', r.s === 200 && r.j.ok, r);
-ok('a position without the code is refused', (await call('/field/pos', { code: 'wrong', id: dev, name: 'x', lat: -37.1, lon: 142.5 })).s === 401);
+ok('a position without the code is refused', (await call('/field/pos', { code: 'wrong', id: dev, name: 'x', lat: LAT, lon: LON })).s === 401);
 ok('a position off the map is refused', (await call('/field/pos', { code: 'Peaks26', id: dev, name: 'x', lat: 10, lon: 10 })).s === 400);
 st = await rc('/rc/state?since=0');
 const fp = st.j.live.field.filter(f => f.id === dev);
-ok('the board sees the field phone', fp.length === 1 && fp[0].name === 'Sweep 2 <i>' && fp[0].km === 49.5 && st.j.live.field_code === 'Peaks26', st.j.live);
+ok('the board sees the field phone', fp.length === 1 && fp[0].name === 'Sweep 2 <i>' && fp[0].km === KM && st.j.live.field_code === 'Peaks26', st.j.live);
 
 // ---- fault reports
 r = await call('/fault', { app: 'runner', build: '104', msg: 'TypeError: En.nearW3w is not a function', src: 'https://x.example/js/runner.js?v=104', line: 182, col: 171, stack: 'at place (https://x.example/js/runner.js?v=104:182:171)', ua: 'test', page: 'runner.html?bib=1047#x' });
@@ -131,12 +136,12 @@ ok('and only once', (await call('/push/news?ep=' + sub)).j.items.length === 0);
 ok('a phone that has gone is dropped', (await rc('/rc/state?since=0')).j.live.alerts === 1);
 ok('news for an unknown phone', (await call('/push/news?ep=' + 'f'.repeat(32))).j.gone === true);
 // The race moves on (the stand-in timing list, feeds.js /__step): only the runners a phone follows are news to it.
-const FEEDS = process.env.FEEDS || 'http://127.0.0.1:8766', stepTo = async n => { await fetch(FEEDS + '/__step?n=' + n); await fetch(W + '/__cron'); await new Promise(r => setTimeout(r, 300)); };
+const FEEDS = (process.env.FEEDS || 'http://127.0.0.1:' + (process.env.FEEDS_PORT || 8766)).replace(/\/$/, ''), stepTo = async n => { await fetch(FEEDS + '/__step?n=' + n); await fetch(W + '/__cron'); await new Promise(r => setTimeout(r, 300)); };
 const news = async () => (await call('/push/news?ep=' + sub)).j.items || [];
 await call('/push/sub', { endpoint: ep, app: 'runner', bibs: ['1000', '1002'], notices: true });
 await stepTo(2);
 let got = await news();
-ok('a followed runner reaching a checkpoint is an alert', got.length === 1 && got[0].bib === '1000' && /Test0 Runner \(bib 1000\)/.test(got[0].title) && /Halls Gap/.test(got[0].text) && /14:32/.test(got[0].text), got);
+ok('a followed runner reaching a checkpoint is an alert', got.length === 1 && got[0].bib === '1000' && /Test0 Runner \(bib 1000\)/.test(got[0].title) && EV.MID_RE.test(got[0].text) && /14:32/.test(got[0].text), got);
 await stepTo(2);
 ok('the same read is not sent twice', (await news()).length === 0);
 await stepTo(3);
