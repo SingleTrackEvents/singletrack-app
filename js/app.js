@@ -140,7 +140,7 @@
   // ---------- Course picker ----------
   // The empty answer: what to type, with examples from this course (a km part way along, a real place, a spot on it).
   function emptyHTML() {
-    const mid = G.route[Math.floor(G.route.length * 0.45)], spot = G.route[Math.floor(G.route.length * 0.6)];
+    const mid = route[G.idxAtKm(G.totalKm * 0.45)], spot = route[G.idxAtKm(G.totalKm * 0.6)];
     const P = findPlaces().filter(p => p.on[G.id] != null && !/^(start|finish)\b/i.test(p.name) && !/village$/i.test(p.name));
     const pl = P.find(p => /aid|water/i.test(p.name)) || P[0];
     const tags = window.GPTTracking || BIBLOG;

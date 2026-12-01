@@ -529,8 +529,8 @@
     f.addEventListener('input', keep);
     // The bib's last log as it's typed.
     const bl = f.querySelector('[data-bibline]');
-    const showBib = () => { if (bl) bl.textContent = bibLine(form.bib); };
-    if (bl) { showBib(); f.bib.addEventListener('input', () => { showBib(); if (nb(form.bib)) loadBibs().then(showBib); }); if (nb(form.bib)) loadBibs().then(showBib); }
+    const showBib = () => { if (bl && f.bib) bl.textContent = bibLine(f.bib.value); };
+    if (bl) { showBib(); f.bib.addEventListener('input', () => { showBib(); if (nb(f.bib.value)) loadBibs().then(showBib); }); if (nb(form.bib)) loadBibs().then(showBib); }
     if (f.course) f.course.addEventListener('change', () => {
       form.course = f.course.value;
       // A spot picked on the map is found again on the new course; the km words follow.
