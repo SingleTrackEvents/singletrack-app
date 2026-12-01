@@ -141,8 +141,9 @@
   // The empty answer: what to type, with examples from this course (a km part way along, a real place, a spot on it).
   function emptyHTML() {
     const mid = route[G.idxAtKm(G.totalKm * 0.45)], spot = route[G.idxAtKm(G.totalKm * 0.6)];
-    const P = findPlaces().filter(p => p.on[G.id] != null && !/^(start|finish)\b/i.test(p.name) && !/village$/i.test(p.name));
-    const pl = P.find(p => /aid|water/i.test(p.name)) || P[0];
+    const ends = [cleanName(G.AID.length ? G.AID[0].name : ''), cleanName(G.AID.length ? G.AID[G.AID.length - 1].name : '')];
+    const st = G.AID.find(a => a.trail_km > 0.5 && a.trail_km < G.totalKm - 0.5 && !ends.includes(cleanName(a.name)));
+    const pl = st && { name: cleanName(st.name) };
     const tags = window.GPTTracking || BIBLOG;
     return `<div class="empty">
       <p><b>Type what you've been told.</b> ${DRIVE ? 'The app works out which team to send, where to park and how long it will take.' : 'The app shows where that is on the course, the nearest help either side and the nearest way out.'}</p>
