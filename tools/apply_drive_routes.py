@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Apply checked drive routes to data/course.js.
 
-Usage: python3 tools/apply_drive_routes.py ROUTES.json DECISIONS.json
+Usage: python3 tools/apply_drive_routes.py ROUTES.json DECISIONS.json [--event buffalo-2027]
 
 ROUTES.json is the output of drive_routes.py. DECISIONS.json says what to use for each access point and base:
 
@@ -19,6 +19,8 @@ import json, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COURSE = os.path.join(HERE, '..', 'data', 'course.js')
+if '--event' in sys.argv:
+    i = sys.argv.index('--event'); COURSE = os.path.join(HERE, '..', 'events', sys.argv[i + 1], 'course.js'); del sys.argv[i:i + 2]
 
 
 def main():

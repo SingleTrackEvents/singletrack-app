@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Store a what3words address for every access point, aid station and base in data/course.js.
 
-Usage: python3 tools/add_w3w.py [--all]
+Usage: python3 tools/add_w3w.py [--event buffalo-2027] [--all]
 
 Only points without a w3w address are looked up, unless --all is given (use that after moving points).
 The API key comes from data/config.js. That key is locked to the live site, so requests send the
@@ -11,9 +11,12 @@ Stored addresses mean the app can show them offline.
 import json, os, re, sys, time, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-COURSE = os.path.join(HERE, '..', 'data', 'course.js')
-CONFIG = os.path.join(HERE, '..', 'data', 'config.js')
-REFERER = os.environ.get('W3W_REFERER', 'https://singletrackevents.github.io/GPT100/')
+DATA = os.path.join(HERE, '..', 'data')
+if '--event' in sys.argv:
+    _i = sys.argv.index('--event'); DATA = os.path.join(HERE, '..', 'events', sys.argv[_i + 1]); del sys.argv[_i:_i + 2]
+COURSE = os.path.join(DATA, 'course.js')
+CONFIG = os.path.join(DATA, 'config.js')
+REFERER = os.environ.get('W3W_REFERER', 'https://singletrackevents.github.io/singletrack-app/')
 
 
 def key():
@@ -29,7 +32,7 @@ def key():
 def to_3wa(lat, lon, k):
     url = 'https://api.what3words.com/v3/convert-to-3wa?' + urllib.parse.urlencode(
         {'coordinates': f'{lat},{lon}', 'key': k})
-    req = urllib.request.Request(url, headers={'Referer': REFERER, 'User-Agent': 'GPT100'})
+    req = urllib.request.Request(url, headers={'Referer': REFERER, 'User-Agent': 'SingleTrack safety app'})
     for attempt in range(3):
         try:
             j = json.load(urllib.request.urlopen(req, timeout=30))

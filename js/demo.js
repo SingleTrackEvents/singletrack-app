@@ -250,7 +250,7 @@
     const url = typeof input === 'string' ? input : input && input.url;
     if (typeof url !== 'string' || !url.startsWith(ORIGIN + '/')) return realFetch(input, init);
     const path = url.slice(ORIGIN.length + 1);
-    if (/^(stn|care)\//.test(path) || /^rc\/(stn|care)\b/.test(path)) return serveLocal(path, init);
+    if (/^(stn|care|sweep)\//.test(path) || /^rc\/(stn|care)\b/.test(path)) return serveLocal(path, init);
     return path.startsWith('rc/') ? serveRC(path.slice(3), init) : /^(live|help|fault|field\/|push\/)/.test(path) ? serveLive(path, init) : serve(path.replace(/^feed\//, ''));
   };
   const resp = (body, h) => new Response(body, { status: 200, headers: Object.assign({ 'Content-Type': 'text/plain' }, h || {}) });
@@ -432,6 +432,12 @@
         if (i >= 0) L.care[i] = Object.assign(L.care[i], row); else L.care.unshift(row);
       }
       return done({ ok: true, saved, role });
+    }
+    if (name === 'sweep/list') return json({ now, rows: L.stn.filter(x => x.kind === 'sweep').map(x => Object.assign({}, x, { race: x.post })) });
+    if (name === 'sweep/add') {
+      const saved = [];
+      for (const e of (b.entries || [])) { if (!e || !e.id) continue; saved.push(e.id); if (!L.stn.some(x => x.id === e.id)) L.stn.unshift(Object.assign({}, e, { kind: 'sweep', post: e.race, t: e.t || now, updated: now })); }
+      return done({ ok: true, saved });
     }
     if (name === 'rc/care') return json({ now, care: L.care.filter(x => !x.deleted) });
     if (name === 'rc/stn') {
