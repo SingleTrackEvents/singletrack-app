@@ -151,11 +151,11 @@ def main(folder):
         '45k': {'id': '45k', 'label': '45km', 'points': race(r45, '08:00', 260, [
             ('Start, ' + VILLAGE, 'start', 0, '08:00', 'yes'), ('Mt Stirling aid station', 'aid', i_stir1, '10:00', 'no'),
             ("Craig's Hut gate (turnaround)", 'checkpoint', i_gate, None, 'no'), ('Mt Stirling aid station (second pass)', 'aid', i_stir2, '12:00', 'no'),
-            ('Mirimbah Park aid station', 'aid', i_mir, '14:00', 'no'), ('Northside Express', 'checkpoint', i_nse, '16:00', 'no'),
+            ('Mirimbah Park aid station', 'aid', i_mir, '14:00', 'no'), ('Northside Express', 'checkpoint', i_nse, '16:15', 'no'),
             ('Mt Buller summit', 'checkpoint', i_sum, None, 'no'), ('Finish, ' + VILLAGE, 'finish', len(r45) - 1, '17:00', 'yes')])},
         '36k': {'id': '36k', 'label': '36km', 'points': race(r36, '08:00', 210, [
             ('Start, ' + VILLAGE, 'start', 0, '08:00', 'yes'), ('Mt Stirling aid station', 'aid', i36['Aid Station - Mt Stirling'], '10:00', 'no'),
-            ('Mirimbah Park aid station', 'aid', i36['Aid Station - Mirimbah Park'], '14:00', 'no'), ('Northside Express', 'checkpoint', i36['Northside Express'], '16:00', 'no'),
+            ('Mirimbah Park aid station', 'aid', i36['Aid Station - Mirimbah Park'], '14:00', 'no'), ('Northside Express', 'checkpoint', i36['Northside Express'], '16:15', 'no'),
             ('Mt Buller summit', 'checkpoint', i36['Summit - Mount Buller'], None, 'no'), ('Finish, ' + VILLAGE, 'finish', len(r36) - 1, '17:00', 'yes')])},
         '22k': {'id': '22k', 'label': '22km', 'points': race(r22, '09:00', 110, [
             ('Start, ' + VILLAGE, 'start', 0, '09:00', 'yes'), ('Howqua Gap Hut', 'checkpoint', i22['hq1'], None, 'no'),
@@ -176,7 +176,7 @@ def main(folder):
     js('races.js', 'GPT_RACES', races, """// Mt Buller SkyRun 2026 races, Melbourne local time (tools/events/buller/build.py). Start times and cut-offs from the
 // Event Operations Schedule 2026 v1.0. "first" is an estimate (the schedule's first finisher time spread evenly along
 // the course). km is measured on the GPX; up and down from its heights, lightly smoothed. The Northside Express cut-off
-// (16:00) sends runners to the finish without the summit climb.""")
+// (16:15) sends runners to the finish without the summit climb.""")
 
     # ---------- pacing for the weather (the 45km, the longest day out) ----------
     # fast: the first runner (estimated); slow: the cut-offs, with points that have none placed in proportion by km
