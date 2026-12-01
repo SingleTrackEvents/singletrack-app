@@ -1,7 +1,7 @@
 {
   "name": "Mt Buller SkyRun Field",
   "short_name": "Buller Field",
-  "description": "Mt Buller SkyRun. For Safety Officers, sweeps, aid stations and medics: where am I, the nearest way out, local weather and send my location.",
+  "description": "Mt Buller SkyRun. For aid stations, checkpoints, sweeps and the roaming safety 4WD: where am I, the nearest way out, local weather and send my location.",
   "id": "../../field.html?event=buller-2026",
   "start_url": "../../field.html?event=buller-2026",
   "scope": "../../",

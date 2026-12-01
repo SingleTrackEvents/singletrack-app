@@ -4,7 +4,7 @@ Sunday 6 December 2026. The app runs on the SingleTrack Worker (`singletrack-liv
 
 ## Links to hand out
 
-- Field app (aid stations, checkpoints, Safety Officers, sweeps): `https://singletrackevents.github.io/singletrack-app/field.html?event=buller-2026`
+- Field app (aid stations, checkpoints, sweeps and the roaming safety 4WD): `https://singletrackevents.github.io/singletrack-app/field.html?event=buller-2026`
 - Staff app (Event HQ): `https://singletrackevents.github.io/singletrack-app/?event=buller-2026`
 - Runner app: `https://singletrackevents.github.io/singletrack-app/runner.html?event=buller-2026`
 
@@ -50,6 +50,8 @@ Always use the link with `?event=buller-2026`. A phone that last opened Buffalo 
 - Don't sign out with entries still to send. If you must, they stay on the phone and send when someone signs in at that place again.
 
 ## Event HQ during the day
+
+- Safety: there are no Safety Officer posts. Chad roams in the 4WD; with the field app's **Show me on the Control map** on (team code from Control), the 4WD shows on the Control map.
 
 - **Stations** shows every report, request (tap On its way, then Done), stocktake, withdrawal and hold.
 - **Bib log**: each post's count, **Find a bib** for a runner's full history, and **Not home yet**: runners logged on course but not at the finish line and not withdrawn, longest since logged first.
