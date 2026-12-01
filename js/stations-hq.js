@@ -5,6 +5,7 @@
 //   Stations   each station's session now, its last report (stock, staff, crowding and note), and REPORT OVERDUE when
 //              an open station hasn't reported for 2 hours or hasn't opened 15 minutes into its session.
 //   Stocktake  each station's latest stocktake (Low and Out), and restock runs from the yard and where they're up to.
+//   Sweeps     each sweep's last section clear (js/sweep.js), with who is still out ahead of it and anyone behind it.
 //   Codes      the code each Aid Station Manager signs in with (one per station, issued here), and the yard's.
 // Unlocked with the staff password (the same as Control).
 (function () {
@@ -77,10 +78,21 @@
       ${SK ? (() => { const R = rows.filter(x => x.kind === 'run').sort((a, b) => b.t - a.t), live = R.filter(r => !['delivered', 'received'].includes(runState(r))), y = rows.filter(x => x.kind === 'stock' && x.post === 'Yard').sort((a, b) => b.t - a.t);
         return `<section class="rk-box"><h3>Restock runs${live.length ? ' (' + live.length + ' out)' : ''}</h3><p class="muted">The yard builds and sends these from the field app's Station tab (Yard sign-in).</p>${R.length ? `<ul class="rk-list">${R.slice(0, 12).map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.map(x => (x.qty ? x.qty + ' ' : '') + x.name).join(', '))}<small>${esc(RUNS[runState(r)])}${r.driver ? ' · ' + esc(r.driver) : ''}${r.vehicle ? ' (' + esc(r.vehicle) + ')' : ''}${r.eta ? ' · due ' + esc(hm(r.eta)) : ''} · sent ${esc(hm(r.t))}</small></li>`).join('')}</ul>` : '<p class="muted">No runs yet.</p>'}
           ${y.length ? `<p class="muted">Yard stocktake: ${[...new Set(y.map(x => x.loc))].map(l => { const x = y.find(z => z.loc === l); return '<b>' + esc(l || 'Yard') + '</b> ' + esc(hm(x.t)) + ' ' + lowOut(x); }).join(' · ')}</p>` : ''}</section>`; })() : ''}
+      ${sweeps()}
       <section class="rk-box"><h3>Station codes</h3><p class="muted">Each Aid Station Manager picks their station on the field app's Station tab and signs in with its code, and sees only that station. Give each manager only theirs. The Yard code is for the yard and logistics team: it sees every station's stock.</p>
         ${showCodes ? `<table class="care-hq-t"><tbody>${PLACES.map(p => `<tr><td>${esc(p)}</td><td><b>${esc(codes[p] || 'not issued')}</b></td></tr>`).join('')}</tbody></table>` : ''}
         <button class="btn small" id="shShow" type="button">${showCodes ? 'Hide codes' : 'Show codes'}</button> <button class="btn small" id="shIssue" type="button">${PLACES.every(p => codes[p]) ? 'All codes issued' : Object.keys(codes).length ? 'Issue codes for new stations' : 'Issue station codes'}</button></section></div>`;
     bind();
+  }
+  // Each sweep: where it's up to, and from the tracking who is still out ahead of it and who is behind it.
+  function sweeps() {
+    const SW = window.STSweep; if (!SW) return '';
+    const P = SW.progress(rows.filter(x => x.kind === 'sweep').map(x => Object.assign({}, x, { race: x.post })));
+    if (!P.length) return '<section class="rk-box"><h3>Sweeps</h3><p class="muted">No sweep has started yet. Sweep pairs sign in on the field app\'s Race tab with the team code and confirm each section clear.</p></section>';
+    return `<section class="rk-box"><h3>Sweeps</h3><ul class="rk-list">${P.map(g => {
+      const F = SW.field(g.race, g.done ? 1e9 : g.km), l = g.last;
+      return `<li><b>${esc(g.sweep)}</b> (${esc(g.race)}): ${g.done ? 'finished, the course is swept' : l.step === 'start' ? 'started' : 'through ' + esc(l.point)} at ${esc(hm(l.t))}${l.who ? ' (' + esc(l.who) + ')' : ''}
+        ${F ? `<small>${F.ahead.length} still out ahead${F.behind.length ? ' · <b class="care-hq-bad">behind the sweep: ' + F.behind.slice(0, 10).map(r => 'bib ' + esc(r.bib) + ' km ' + F.km(r).toFixed(1)).join(', ') + '</b>' : ''}</small>` : ''}</li>`; }).join('')}</ul></section>`;
   }
   function bind() {
     $('shRef').addEventListener('click', load);

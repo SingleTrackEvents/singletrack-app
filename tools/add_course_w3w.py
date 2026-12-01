@@ -2,9 +2,9 @@
 """Store a what3words address for every point along the course, so the runner app can show
 your three words with no signal (the words of the course point nearest you).
 
-Usage: python3 tools/add_course_w3w.py [--course gpt100|14k ...] [--delay 0.8] [--all]
+Usage: python3 tools/add_course_w3w.py [--event buffalo-2027] [--course gpt100|14k ...] [--delay 0.8] [--all]
 
-Writes data/course-w3w.js: one list of words per course, in the same order as that course's
+Writes the event's course-w3w.js (data/ without --event; gpt100 is always the main course's key): one list of words per course, in the same order as that course's
 route points. The run can be stopped and restarted; points already looked up are kept and
 skipped unless --all is given (use that after the course changes). Progress is saved every 50
 points. One request is sent per --delay seconds (default 0.8) so the API is never hurried.
@@ -15,9 +15,11 @@ import json, os, re, sys, time, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, '..', 'data')
+if '--event' in sys.argv:
+    _i = sys.argv.index('--event'); DATA = os.path.join(HERE, '..', 'events', sys.argv[_i + 1]); del sys.argv[_i:_i + 2]
 OUT = os.path.join(DATA, 'course-w3w.js')
 CONFIG = os.path.join(DATA, 'config.js')
-REFERER = os.environ.get('W3W_REFERER', 'https://singletrackevents.github.io/GPT100/')
+REFERER = os.environ.get('W3W_REFERER', 'https://singletrackevents.github.io/singletrack-app/')
 HEAD = ('// what3words address of every course point, in route order, made by tools/add_course_w3w.py.\n'
         '// The runner app shows the words of the point nearest you when there is no signal.\n'
         'window.GPT100_COURSE_W3W = ')
@@ -46,7 +48,7 @@ def routes():
 def to_3wa(lat, lon, k):
     url = 'https://api.what3words.com/v3/convert-to-3wa?' + urllib.parse.urlencode(
         {'coordinates': f'{lat},{lon}', 'key': k})
-    req = urllib.request.Request(url, headers={'Referer': REFERER, 'User-Agent': 'GPT100'})
+    req = urllib.request.Request(url, headers={'Referer': REFERER, 'User-Agent': 'SingleTrack safety app'})
     for attempt in range(4):
         try:
             j = json.load(urllib.request.urlopen(req, timeout=30))

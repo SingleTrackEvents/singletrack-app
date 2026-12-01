@@ -987,6 +987,33 @@ async function liveApi(req, env, url, c, ctx) {
     return json({ ok: true });
   }
 
+  // ---------- sweep progress (STE-SOP-103), from the sweep pair's phone ----------
+  // With the team code. Each entry: the sweep starting a race, a section clear (through a checkpoint, with its course
+  // km), or the sweep finished. Kept in the stn table as kind 'sweep', post = the race, so HQ's Stations tab has them.
+  if (path === '/sweep/add' || path === '/sweep/list') {
+    const code = await getSetting(db, 'field_code');
+    if (!code || !sameText(txt(b.code, 20).toLowerCase(), code.toLowerCase())) { await allow(db, 'code:' + ip, 12, 10 * 60e3); return json({ error: 'That team code isn\'t right' }, 401); }
+    if (path === '/sweep/list') {
+      const r = await db.prepare("SELECT id, post, data, who, t FROM stn WHERE kind = 'sweep' AND t > ?1 ORDER BY t DESC LIMIT 300").bind(now - 36 * 3600e3).all();
+      return json({ now, rows: r.results.map(x => Object.assign(JSON.parse(x.data), { id: x.id, race: x.post, who: x.who, t: x.t })) });
+    }
+    if (!(await allow(db, 'sweep:' + ip, 200, 60 * 60e3))) return json({ error: 'Too many entries from this phone. Wait a while.' }, 429);
+    const ops = [], saved = [], tm = t => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
+    for (const e of (Array.isArray(b.entries) ? b.entries : []).slice(0, 30)) {
+      if (!e || typeof e !== 'object') continue;
+      const id = txt(e.id, 40), race = txt(e.race, 20), step = ['start', 'clear', 'done'].includes(e.step) ? e.step : null;
+      if (!/^[A-Za-z0-9-]{8,40}$/.test(id) || !race || !step) continue;
+      if (await db.prepare('SELECT id FROM stn WHERE id = ?1').bind(id).first()) { saved.push(id); continue; }
+      const t = Math.min(now, num(e.t, 0, 1e14) || now), who = txt(e.who, 40), d = { step, point: txt(e.point, 60), km: num(e.km, 0, 500), sweep: txt(e.sweep, 30), note: txt(e.note, 300) };
+      const text = (d.sweep || 'Sweep') + ' (' + race + ') ' + (step === 'start' ? 'started' : step === 'done' ? 'finished: the course is swept' : 'through ' + d.point + ': section clear') + (d.note ? ' (' + d.note + ')' : '');
+      ops.push(db.prepare("INSERT INTO stn (id, post, kind, data, who, t, updated) VALUES (?1, ?2, 'sweep', ?3, ?4, ?5, ?6)").bind(id, race, JSON.stringify(d), who, t, now));
+      ops.push(db.prepare('INSERT INTO log (t, incident, kind, text, who, updated) VALUES (?1, NULL, ?2, ?3, ?4, ?1)').bind(now, 'sweep', text + ' at ' + tm(t), who || 'Sweep'));
+      saved.push(id);
+    }
+    if (ops.length) await db.batch(ops);
+    return json({ ok: true, saved });
+  }
+
   // A field phone's position, for the board's map. The team code is set on the board and given out at the briefing.
   // A vehicle's phone: its transport jobs, and its answer to one (onway, arrived, cant).
   if (path === '/field/jobs' || path === '/field/job') {
@@ -1205,7 +1232,7 @@ const ONE = {
     if ((url.pathname === '/timing/' || url.pathname === '/timing') && req.method === 'GET') {
       try { return await timingRelay(req, env, url, c); } catch (e) { return new Response(JSON.stringify({ error: 'Timing feed unreachable: ' + e.message }), { status: 502, headers: c.headers }); }
     }
-    if (/^\/(live|help|fault|field\/|push\/|care\/|stn\/)/.test(url.pathname)) {
+    if (/^\/(live|help|fault|field\/|push\/|care\/|stn\/|sweep\/)/.test(url.pathname)) {
       try { return await liveApi(req, env, url, c, ctx); } catch (e) { return new Response(JSON.stringify({ error: 'Live: ' + e.message }), { status: 502, headers: c.headers }); }
     }
     if (url.pathname.startsWith('/archive/')) {

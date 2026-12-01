@@ -18,7 +18,7 @@ posts (not set), the medical plan and risk register (Race Day Medical not yet si
 splits (the 2026 Living It Live archive isn't pulled yet), the 2km Kids Trail map (only a .tcx file in Drive), the race
 medical phone number and the mandatory gear lists (not confirmed, so not shown).
 """
-import json, os, sys
+import json, os, re, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from gpx_lib import read_gpx, smooth_ascent, passes
 
@@ -117,7 +117,9 @@ def main():
     up, _ = smooth_ascent(r100)
 
     # ---------- the 100k, the main course ----------
-    # Vehicle access: the village and the aid stations crews and event vehicles drive to. No drive times yet.
+    # Vehicle access: the village and the aid stations crews and event vehicles drive to. The drive times from Bright
+    # (tools/drive_routes.py and apply_drive_routes.py with --event buffalo-2027) are kept from the course.js already
+    # there, by name, so rebuilding doesn't lose them; so are their what3words (tools/add_w3w.py --event buffalo-2027).
     def access(name, route, i, note=''):
         p = route[i]
         a = {'name': name, 'lat': p[0], 'lon': p[1], 'trail_km': p[2], 'off_m': 0, 'aid': True, 'conn_m': 0, 'conn_geom': None, 'reliable': False}
@@ -133,11 +135,20 @@ def main():
         access('Cresta Valley', r100, i[5], 'Cresta Valley car park, Mount Buffalo Rd. Saturday only.'),
         access(VILLAGE + ' (Finish)', r100, i[-1]),
     ]
+    try:
+        old = json.loads(re.search(r'window\.GPT100_DATA = (\{.*\});', open(os.path.join(OUT, 'course.js')).read(), re.S).group(1))
+        for a in acc:
+            o = next((x for x in old['access'] if x['name'] == a['name']), None)
+            if o: a.update({k: v for k, v in o.items() if k.startswith('drive') or k == 'w3w'})
+        bw3w = old.get('bases_w3w') or {}
+    except (OSError, AttributeError, ValueError):
+        bw3w = {}
     course = {'name': 'Buffalo Stampede 100k', 'label': '100k', 'total_km': round(r100[-1][2], 1), 'total_ascent_m': up,
-              'bases': {'br': [r100[0][1], r100[0][0]]}, 'route': r100, 'access': acc, 'crossings': [], 'bases_w3w': {}}
+              'bases': {'br': [r100[0][1], r100[0][0]]}, 'route': r100, 'access': acc, 'crossings': [], 'bases_w3w': bw3w}
     js('course.js', 'GPT100_DATA', course, """// Buffalo Stampede 2027, the 100k (the main course): route [lat, lon, km, height m], the response base (Pioneer Park,
 // Bright), vehicle access and aid stations. Made by tools/events/buffalo/build.py from Joe's 2026 GPX (the 2027 course
-// is the same). No drive times yet, so Find gives the walk from each access point but no drive.""")
+// is the same). Drive times from Bright: Valhalla's road routing (OpenStreetMap), Clearspot set to the Aid Station
+// Operation Plan's 30 minutes (4WD on Demon Ridge Track).""")
 
     # ---------- 42k, 20k and 10k: courses of their own ----------
     def stops(cid, route):

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Look up drive routes from each response base to each access point, using open-source routing.
 
-Usage: python3 tools/drive_routes.py OUT.json [--only NAME_SUBSTRING]
+Usage: python3 tools/drive_routes.py OUT.json [--only NAME_SUBSTRING] [--event buffalo-2027]
 
-For every access point in data/course.js and every base, it asks:
+For every access point in the event's course.js (data/course.js without --event) and every base, it asks:
 - Valhalla (valhalla1.openstreetmap.de): the route, its time, and the road details along it
   (which roads, gravel or sealed, 4WD tracks, and any gates mapped in OpenStreetMap)
 - OSRM (router.project-osrm.org): a second opinion on the drive time
@@ -15,6 +15,8 @@ import json, math, os, re, sys, time, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COURSE = os.path.join(HERE, '..', 'data', 'course.js')
+if '--event' in sys.argv:
+    i = sys.argv.index('--event'); COURSE = os.path.join(HERE, '..', 'events', sys.argv[i + 1], 'course.js'); del sys.argv[i:i + 2]
 VALHALLA = 'https://valhalla1.openstreetmap.de'
 OSRM = 'https://router.project-osrm.org/route/v1/driving/'
 PAUSE = 1.1  # seconds between requests, to be polite to the free public servers
@@ -67,12 +69,12 @@ def simplify(pts, tol_m=12):
 
 
 def post(url, body):
-    req = urllib.request.Request(url, json.dumps(body).encode(), {'Content-Type': 'application/json', 'User-Agent': 'GPT100 route check'})
+    req = urllib.request.Request(url, json.dumps(body).encode(), {'Content-Type': 'application/json', 'User-Agent': 'SingleTrack safety app route check'})
     return json.load(urllib.request.urlopen(req, timeout=90))
 
 
 def get(url):
-    req = urllib.request.Request(url, headers={'User-Agent': 'GPT100 route check'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'SingleTrack safety app route check'})
     return json.load(urllib.request.urlopen(req, timeout=60))
 
 

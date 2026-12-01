@@ -268,3 +268,11 @@ body.field .fd-rp .btn.small { min-height: 44px; }
 .care-list li.past { opacity: .55; }
 details > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .stk-short { color: var(--red, #c0392b); } .stn-through small, .stk-sum small { display: block; opacity: .7; font-size: 12px; } .stn-through b { font-size: 20px; }
+/* Sweep progress (js/sweep.js) */
+.sw-pts { list-style: none; padding: 0; margin: 8px 0; }
+.sw-pts li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.sw-pts li small { display: block; opacity: .7; font-size: 12px; }
+.sw-pts li.done { opacity: .6; }
+.sw-pts li.next b { font-size: 17px; }
+.sw-ok { font-weight: 700; color: var(--btn); white-space: nowrap; }
+.sw-field { font-size: 15px; }
