@@ -790,7 +790,8 @@ async function liveApi(req, env, url, c, ctx) {
   if (path === '/push/news' && req.method === 'GET') return json(await pushNews(db, String(url.searchParams.get('ep') || ''), now));
   if (req.method !== 'POST') return json({ error: 'Not found' }, 404);
   const raw = await req.text();
-  if (raw.length > 6000) return json({ error: 'Too big' }, 413);
+  // Station batches (20 entries, some with notes or a stocktake) get more room, so a queue never sticks on one big batch.
+  if (raw.length > (path === '/stn/add' || path === '/care/add' ? 24000 : 6000)) return json({ error: 'Too big' }, 413);
   let b;
   try { b = JSON.parse(raw); } catch (e) { return json({ error: 'Bad request' }, 400); }
   if (!b || typeof b !== 'object') return json({ error: 'Bad request' }, 400);
@@ -828,8 +829,11 @@ async function liveApi(req, env, url, c, ctx) {
       const LVL = ['plenty', 'half', 'low', 'out'], RUN = yard ? ['loaded', 'onway', 'delivered'] : ['received'];
       if (kind === 'bib' || kind === 'bibx') {
         // The bib log: one row per runner logged through, and its undo. Too many for HQ's log, so none goes there.
-        d = kind === 'bib' ? { bib: txt(e.bib, 8) } : { of: txt(e.of, 40) };
-        if (kind === 'bib' ? !/^[A-Za-z0-9]{1,8}$/.test(d.bib) : !/^[A-Za-z0-9-]{8,40}$/.test(d.of)) continue;
+        // Bibs as one form: capitals, no leading zeros ("007" is bib 7). An undo only for a bib at the same post.
+        d = kind === 'bib' ? { bib: txt(e.bib, 8).toUpperCase().replace(/^0+(?=.)/, '') } : { of: txt(e.of, 40) };
+        if (kind === 'bib' ? !/^[A-Z0-9]{1,8}$/.test(d.bib) : !/^[A-Za-z0-9-]{8,40}$/.test(d.of)) continue;
+        if (kind === 'bibx' && !(await db.prepare("SELECT id FROM stn WHERE id = ?1 AND kind = 'bib' AND post = ?2").bind(d.of, post).first())
+          && !(Array.isArray(b.entries) && b.entries.some(x => x && x.id === d.of && x.kind === 'bib'))) { saved.push(id); continue; }
         ops.push(db.prepare('INSERT INTO stn (id, post, kind, data, who, t, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, post, kind, JSON.stringify(d), who, t, now));
         saved.push(id); continue;
       }
@@ -896,7 +900,10 @@ async function liveApi(req, env, url, c, ctx) {
     if (!role) { await allow(db, 'code:' + ip, 12, 10 * 60e3); return json({ error: 'That code isn\'t right' }, 401); }
     if (path === '/care/list') {
       const since = num(b.since, 0, 1e14) || now - 36 * 3600e3;
-      const r = await db.prepare('SELECT id, kind, bib, name, race, post, type, outcome, reason, notes, who, role, t, updated, deleted FROM care WHERE updated > ?1 ORDER BY t DESC LIMIT 500').bind(since).all();
+      // A station code (not the team or medical code) sees only its own station's rows.
+      const own = stnPost && role !== 'medical' && !(fc && sameText(code, fc.toLowerCase()));
+      const r = own ? await db.prepare('SELECT id, kind, bib, name, race, post, type, outcome, reason, notes, who, role, t, updated, deleted FROM care WHERE updated > ?1 AND post = ?2 ORDER BY t DESC LIMIT 500').bind(since, stnPost).all()
+        : await db.prepare('SELECT id, kind, bib, name, race, post, type, outcome, reason, notes, who, role, t, updated, deleted FROM care WHERE updated > ?1 ORDER BY t DESC LIMIT 500').bind(since).all();
       return json({ now, role, care: r.results.map(x => role === 'medical' ? x : Object.assign(x, { notes: null })) });
     }
     if (!(await allow(db, 'care:' + ip, 300, 60 * 60e3))) return json({ error: 'Too many entries from this phone. Wait a while.' }, 429);
@@ -910,7 +917,9 @@ async function liveApi(req, env, url, c, ctx) {
       if ((kind === 'seen' || kind === 'clear') && !/^[A-Za-z0-9-]{8,40}$/.test(txt(e.type, 40))) continue;
       if (!/^[A-Za-z0-9-]{8,40}$/.test(id) || !kind) continue;
       const bib = txt(e.bib, 8).replace(/[^0-9A-Za-z]/g, ''), post = stnPost || txt(e.post, 60), t = Math.min(now, num(e.t, 0, 1e14) || now);
-      const old = await db.prepare('SELECT id, outcome, deleted FROM care WHERE id = ?1').bind(id).first();
+      const old = await db.prepare('SELECT id, outcome, deleted, post, role FROM care WHERE id = ?1').bind(id).first();
+      // Only the Medical Team changes a medical entry, and a station only changes its own.
+      if (old && ((old.role === 'medical' && role !== 'medical') || (stnPost && role !== 'medical' && old.post !== stnPost))) { saved.push(id); continue; }
       const del = e.deleted === true ? now : null;
       ops.push(db.prepare('INSERT INTO care (id, kind, bib, name, race, post, type, outcome, reason, notes, who, role, t, updated, deleted) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15) ' +
         'ON CONFLICT(id) DO UPDATE SET bib = ?3, name = ?4, race = ?5, post = ?6, type = ?7, outcome = ?8, reason = ?9, notes = COALESCE(?10, care.notes), who = ?11, updated = ?14, deleted = ?15')
@@ -1298,7 +1307,7 @@ const ONE = {
 // (tools/SINGLETRACK_WORKER.md).
 const EVENTS = {
   'buller-2026': {
-    NAME: 'Mt Buller SkyRun', HQ: 'Race HQ',
+    NAME: 'Mt Buller SkyRun', HQ: 'Event HQ',
     ARCHIVE_FROM: '2026-12-06T06:00:00+11:00', ARCHIVE_TO: '2026-12-06T19:00:00+11:00',
     SITE_CONFIG: 'https://singletrackevents.github.io/singletrack-app/events/buller-2026/config.js',
     REPO: 'SingleTrackEvents/singletrack-app', GARMIN_SHARE: 'Singletracksweeps'

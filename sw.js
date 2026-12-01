@@ -23,7 +23,7 @@ const FILES = [
 ];
 // Event packs (events/<id>/): the events marked precache in events/events.js are saved whole at install, so a phone
 // works offline before anyone opens them. Any other event's files are saved the first time a page asks for them.
-const PRECACHE_EVENTS = ['buffalo-2027'];
+const PRECACHE_EVENTS = ['buller-2026', 'buffalo-2027'];
 const EVENT_FILES = ['config.js', 'course.js', 'courses.js', 'course-w3w.js', 'access-edits.js', 'medplan.enc.js', 'register.enc.js', 'safety-officers.js',
   'pacing.js', 'splits.js', 'contingency.js', 'tiles.js', 'helipads.js', 'track-grades.js', 'demo-runners.js', 'races.js', 'runner-courses.js',
   'runner-info.js', 'safety-cards.js', 'crew-drives.js', 'cover.js', 'conditions.js', 'stock.js', 'arrivals.js'];
