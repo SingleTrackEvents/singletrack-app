@@ -242,9 +242,11 @@ async function raceControl(req, env, url, c, ctx) {
     return json({ now, faults: r.results.map(x => Object.assign(JSON.parse(x.data), { sig: x.sig, n: x.n, first: x.first, last: x.last })) });
   }
   // The stations for HQ: every entry in the last 36 hours, and the station codes.
+  // since: only rows added or changed after it (the bib log makes the full list big).
   if (url.pathname === '/rc/stn' && req.method === 'GET') {
     await ensureLive(db);
-    const r = await db.prepare('SELECT id, post, kind, data, who, t, updated FROM stn WHERE t > ?1 ORDER BY t DESC LIMIT 2000').bind(now - 36 * 3600e3).all();
+    const since = Math.max(0, +url.searchParams.get('since') || 0);
+    const r = await db.prepare('SELECT id, post, kind, data, who, t, updated FROM stn WHERE t > ?1 AND updated > ?2 ORDER BY t DESC LIMIT 10000').bind(now - 36 * 3600e3, since).all();
     return json({ now, codes: JSON.parse((await getSetting(db, 'stn_codes')) || '{}'), rows: r.results.map(x => Object.assign(JSON.parse(x.data), { id: x.id, post: x.post, kind: x.kind, who: x.who, t: x.t, updated: x.updated })) });
   }
   // The medical log for HQ: every entry, never the clinical notes (those stay with the Medical Team).
@@ -670,7 +672,8 @@ const LIVE_SCHEMA = [
   // Aid stations (the Aid Station Manager screen, scope 4.3): each signs in with its own station code (settings
   // stn_codes, set by HQ) and only ever sees its own station. kind: report (open, status, close: stock, staff and crowd
   // levels and a note), request (supplies from HQ, with HQ's state), holdack (confirming a hold), handover (a note for
-  // the next shift), and from HQ: hold (post is a station or '*') and release (data.hold names the hold).
+  // the next shift), bib (a runner logged through by hand: data.bib), bibx (that log undone: data.of), and from HQ: hold
+  // (post is a station or '*') and release (data.hold names the hold).
   'CREATE TABLE IF NOT EXISTS stn (id TEXT PRIMARY KEY, post TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, who TEXT, t INTEGER NOT NULL, updated INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS stn_updated ON stn (updated)'
 ];
@@ -803,24 +806,33 @@ async function liveApi(req, env, url, c, ctx) {
     if (path === '/stn/in') return json({ ok: true, post });
     if (path === '/stn/list') {
       // The yard sees every station; a station sees its own rows, holds and releases.
-      const r = yard ? await db.prepare('SELECT id, post, kind, data, who, t, updated FROM stn WHERE t > ?1 ORDER BY t DESC LIMIT 2000').bind(now - 36 * 3600e3).all()
-        : await db.prepare("SELECT id, post, kind, data, who, t, updated FROM stn WHERE (post = ?1 OR post = '*' OR kind IN ('hold', 'release')) AND t > ?2 ORDER BY t DESC LIMIT 400").bind(post, now - 36 * 3600e3).all();
+      // since: only rows added or changed after it, so a phone with weak signal isn't sent its whole bib log every time.
+      const since = Math.max(0, num(b.since, 0, 1e14) || 0);
+      const r = yard ? await db.prepare("SELECT id, post, kind, data, who, t, updated FROM stn WHERE t > ?1 AND updated > ?2 AND kind NOT IN ('bib', 'bibx') ORDER BY t DESC LIMIT 2000").bind(now - 36 * 3600e3, since).all()
+        : await db.prepare("SELECT id, post, kind, data, who, t, updated FROM stn WHERE (post = ?1 OR post = '*' OR kind IN ('hold', 'release')) AND t > ?2 AND updated > ?3 ORDER BY t DESC LIMIT 5000").bind(post, now - 36 * 3600e3, since).all();
       const rows = r.results.map(x => Object.assign(JSON.parse(x.data), { id: x.id, post: x.post, kind: x.kind, who: x.who, t: x.t, updated: x.updated }))
         .filter(x => yard || x.kind !== 'hold' || x.post === '*' || x.post === post);
       return json({ now, post, rows });
     }
-    if (!(await allow(db, 'stn:' + ip, 400, 60 * 60e3))) return json({ error: 'Too many entries from this phone. Wait a while.' }, 429);
+    if (!(await allow(db, 'stn:' + ip, 3000, 60 * 60e3))) return json({ error: 'Too many entries from this phone. Wait a while.' }, 429);
     const ops = [], saved = [], tm = t => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
     const LV = ['green', 'amber', 'red'];
     for (const e of (Array.isArray(b.entries) ? b.entries : [b.entry]).slice(0, 30)) {
       if (!e || typeof e !== 'object') continue;
-      const KINDS = yard ? ['stock', 'run', 'runstate', 'reqstate', 'trigger', 'handover'] : ['report', 'request', 'holdack', 'handover', 'stock', 'runstate'];
+      const KINDS = yard ? ['stock', 'run', 'runstate', 'reqstate', 'trigger', 'handover'] : ['report', 'request', 'holdack', 'handover', 'stock', 'runstate', 'bib', 'bibx'];
       const id = txt(e.id, 40), kind = KINDS.includes(e.kind) ? e.kind : null;
       if (!/^[A-Za-z0-9-]{8,40}$/.test(id) || !kind) continue;
       if (await db.prepare('SELECT id FROM stn WHERE id = ?1').bind(id).first()) { saved.push(id); continue; }
       const t = Math.min(now, num(e.t, 0, 1e14) || now), who = txt(e.who, 40);
       let d, text, at = post;
       const LVL = ['plenty', 'half', 'low', 'out'], RUN = yard ? ['loaded', 'onway', 'delivered'] : ['received'];
+      if (kind === 'bib' || kind === 'bibx') {
+        // The bib log: one row per runner logged through, and its undo. Too many for HQ's log, so none goes there.
+        d = kind === 'bib' ? { bib: txt(e.bib, 8) } : { of: txt(e.of, 40) };
+        if (kind === 'bib' ? !/^[A-Za-z0-9]{1,8}$/.test(d.bib) : !/^[A-Za-z0-9-]{8,40}$/.test(d.of)) continue;
+        ops.push(db.prepare('INSERT INTO stn (id, post, kind, data, who, t, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, post, kind, JSON.stringify(d), who, t, now));
+        saved.push(id); continue;
+      }
       if (kind === 'stock') {
         // A stocktake: each item's level (and a count where given). The yard says which of its places it counted.
         const levels = {}, counts = {};
@@ -1285,6 +1297,12 @@ const ONE = {
 // Adding an event: an entry here, a new D1 database bound as DB_<ID>, and its RC_PASSWORD_<ID> secret
 // (tools/SINGLETRACK_WORKER.md).
 const EVENTS = {
+  'buller-2026': {
+    NAME: 'Mt Buller SkyRun', HQ: 'Race HQ',
+    ARCHIVE_FROM: '2026-12-06T06:00:00+11:00', ARCHIVE_TO: '2026-12-06T19:00:00+11:00',
+    SITE_CONFIG: 'https://singletrackevents.github.io/singletrack-app/events/buller-2026/config.js',
+    REPO: 'SingleTrackEvents/singletrack-app', GARMIN_SHARE: 'Singletracksweeps'
+  },
   'buffalo-2027': {
     NAME: 'Buffalo Stampede', HQ: 'Event HQ',
     ARCHIVE_FROM: '2027-03-19T16:00:00+11:00', ARCHIVE_TO: '2027-03-21T20:00:00+11:00',

@@ -276,3 +276,12 @@ details > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .sw-pts li.next b { font-size: 17px; }
 .sw-ok { font-weight: 700; color: var(--btn); white-space: nowrap; }
 .sw-field { font-size: 15px; }
+/* The bib log (js/station.js): a big box and button, the last few logged with Undo. */
+.stn-bibform { display: flex; gap: 8px; align-items: stretch; }
+.stn-bibform .stn-bibin { flex: 1; font-size: 28px; font-weight: 700; letter-spacing: 1px; padding: 8px 12px; margin: 0; }
+.stn-bibform .btn { min-width: 96px; font-size: 18px; }
+.stn-bibmsg { min-height: 1.4em; margin: 8px 0 4px; font-weight: 600; }
+.stn-bibn { margin: 6px 0; }
+.stn-bibl li { display: flex; align-items: center; gap: 10px; }
+.stn-bibl li b { font-size: 18px; min-width: 3.5em; }
+.stn-bibl li span { flex: 1; opacity: .75; }

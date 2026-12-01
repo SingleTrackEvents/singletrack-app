@@ -1,5 +1,6 @@
 // Race-day settings shared by the staff app and the admin page.
-// Mt Buller SkyRun, Sun 6 December 2026: the Running Wild tracking test (docs/SCOPE.md, section 8, phase 0).
+// Mt Buller SkyRun, Sun 6 December 2026: the Running Wild tracking test (docs/SCOPE.md, section 8, phase 0), with the
+// aid stations and a hand bib log.
 window.GPT100_CONFIG = {
   event: 'Mt Buller SkyRun',
   // Response base. Keys match the drive_<key>_s fields on each access point (none have drive times yet).
@@ -25,9 +26,9 @@ window.GPT100_CONFIG = {
   weather: {
     // Where the hourly weather watch publishes (.github/workflows/weather.yml, a separate branch so the site isn't rebuilt).
     dataUrl: 'https://raw.githubusercontent.com/SingleTrackEvents/runningwild/weather-data/',
-    // The Running Wild Worker (runningwild-live, set up from the runningwild repository's tools/RUNNING_WILD_WORKER.md): the Control board,
-    // the line to the phones and the tracking test's position history.
-    refreshUrl: 'https://runningwild-live.chad-ad3.workers.dev',
+    // The SingleTrack Worker (tools/SINGLETRACK_WORKER.md): the Control board, the line to the phones, the tracking
+    // test's position history, the aid stations and the bib log.
+    refreshUrl: 'https://singletrack-live.chad-ad3.workers.dev/e/buller-2026',
     event: { start: '2026-12-06T08:00', end: '2026-12-06T17:00' },  // first start to last cut-off
     alertsFrom: '2026-12-04T00:00',
     dailyUpdate: { from: '2026-12-04', hour: 9 },

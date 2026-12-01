@@ -6,6 +6,9 @@
 //              an open station hasn't reported for 2 hours or hasn't opened 15 minutes into its session.
 //   Stocktake  each station's latest stocktake (Low and Out), and restock runs from the yard and where they're up to.
 //   Sweeps     each sweep's last section clear (js/sweep.js), with who is still out ahead of it and anyone behind it.
+//   Bib log    (events whose cover.js lists bib posts) runners logged by hand at each post, a bib search, and who
+//              hasn't been logged since (logged on course, not yet at the last post, not withdrawn).
+//   Withdrawals (events without the Medical tab) every withdrawal the stations log.
 //   Codes      the code each Aid Station Manager signs in with (one per station, issued here), and the yard's.
 // Unlocked with the staff password (the same as Control).
 (function () {
@@ -19,17 +22,19 @@
   const mel = s => s ? Date.parse(s + ':00+11:00') : null;
   const pw = () => DEMO ? 'practice' : window.MedPlan && window.MedPlan.pw && window.MedPlan.pw();
   const who = () => { try { return localStorage.getItem('st_rc_name') || ''; } catch (e) { return ''; } };
-  const TH = window.STThrough || null, SK = window.ST_STOCK || null, NM = SK ? Object.fromEntries(SK.items.map(i => [i.id, i.name])) : {};
+  // Runners through needs the race field sizes (stock.js field) or the timing feed; without either the column stays off.
+  const TH = window.STThrough && ((window.ST_STOCK && window.ST_STOCK.field) || ST.has('timing')) ? window.STThrough : null, SK = window.ST_STOCK || null, NM = SK ? Object.fromEntries(SK.items.map(i => [i.id, i.name])) : {};
   const STATIONS = [...new Set((P.aid || []).map(s => s.name))];
   // Everywhere that signs in to the Station tab: the stations, any stocked place that isn't an aid station, and the yard.
-  const PLACES = [...new Set(STATIONS.concat(SK ? Object.keys(SK.stations) : []))].concat(SK ? ['Yard'] : []);
+  const BIBP = P.bibs || [], YARD = !!(SK && (SK.yard || !P.parts)), MED = ST.has('medical');
+  const PLACES = [...new Set(STATIONS.concat(SK ? Object.keys(SK.stations) : [], BIBP))].concat(YARD ? ['Yard'] : []);
   const RUNS = { planned: 'Being packed', loaded: 'Loaded', onway: 'On the way', delivered: 'Delivered', received: 'Received' };
   const runState = r => { const s = rows.filter(x => x.kind === 'runstate' && x.run === r.id).sort((a, b) => b.t - a.t)[0]; return s ? s.state : 'planned'; };
   const lastStock = p => rows.filter(x => x.kind === 'stock' && x.post === p).sort((a, b) => b.t - a.t)[0];
   const lowOut = x => { if (!x) return ''; const o = Object.keys(x.levels).filter(k => x.levels[k] === 'out').map(k => NM[k] || k), l = Object.keys(x.levels).filter(k => x.levels[k] === 'low').map(k => NM[k] || k);
     return (o.length ? '<b class="care-hq-bad">Out: ' + esc(o.join(', ')) + '</b> ' : '') + (l.length ? 'Low: ' + esc(l.join(', ')) : '') + (!o.length && !l.length ? 'All good' : ''); };
   const LV = { green: 'Good', amber: 'Getting low', red: 'Need help now' };
-  let rows = [], codes = {}, shown = false, timer = null, err = '', holdPick = null, showCodes = false;
+  let rows = [], codes = {}, shown = false, timer = null, err = '', holdPick = null, showCodes = false, since = 0, wds = [], bibQ = '', allOut = false;
 
   async function api(path, body) {
     const r = await fetch(BASE + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-RC-Password': pw() }, body: JSON.stringify(Object.assign({ who: who() }, body)) } : { headers: { 'X-RC-Password': pw() }, cache: 'no-store' });
@@ -39,7 +44,12 @@
   }
   async function load() {
     if (!BASE || !pw()) return render();
-    try { const j = await api('/rc/stn'); rows = j.rows || []; codes = j.codes || {}; err = ''; } catch (e) { err = e.message; }
+    // Only what's new or changed since the last look, merged in (the bib log makes the whole list big).
+    try {
+      const j = await api('/rc/stn' + (since ? '?since=' + since : '')), m = new Map(rows.map(x => [x.id, x]));
+      (j.rows || []).forEach(x => m.set(x.id, x)); rows = [...m.values()]; codes = j.codes || {}; if (j.now) since = j.now - 120000; err = '';
+      if (!MED) { const c = await api('/rc/care'); wds = (c.care || []).filter(x => x.kind === 'wd'); }
+    } catch (e) { err = e.message; }
     render();
   }
   // One station now: its session, last report and whether a report is overdue. Shared with the Risk tab.
@@ -75,14 +85,36 @@
         <td>${s.now ? esc(hm(s.now.a)) + ' to ' + esc(hm(s.now.z)) : s.next ? 'Next ' + esc(hm(s.next.a)) : 'Done'}</td>
         <td>${s.last ? esc(hm(s.last.t)) + (s.last.type === 'open' ? ' (opened)' : s.last.type === 'close' ? ' (closed)' : '') + (s.last.note ? '<small>' + esc(s.last.note) + '</small>' : '') : '<span class="muted">None</span>'}</td>
         ${['stock', 'staff', 'crowd'].map(k => `<td>${s.last ? `<span class="sh-lv ${s.last[k]}">${LV[s.last[k]] || ''}</span>` : ''}</td>`).join('')}${TH ? `<td>${(t => t ? TH.pc(t.pct) + '<small>' + t.through + ' of ' + (t.estimate ? 'about ' : '') + t.total + (t.estimate ? ' (estimate)' : '') + '</small>' : '')(TH.station(s.post))}</td>` : ''}${SK ? `<td>${lastStock(s.post) ? esc(hm(lastStock(s.post).t)) + '<small>' + lowOut(lastStock(s.post)) + '</small>' : '<span class="muted">None</span>'}</td>` : ''}</tr>`).join('')}</tbody></table>
-      ${SK ? (() => { const R = rows.filter(x => x.kind === 'run').sort((a, b) => b.t - a.t), live = R.filter(r => !['delivered', 'received'].includes(runState(r))), y = rows.filter(x => x.kind === 'stock' && x.post === 'Yard').sort((a, b) => b.t - a.t);
+      ${YARD ? (() => { const R = rows.filter(x => x.kind === 'run').sort((a, b) => b.t - a.t), live = R.filter(r => !['delivered', 'received'].includes(runState(r))), y = rows.filter(x => x.kind === 'stock' && x.post === 'Yard').sort((a, b) => b.t - a.t);
         return `<section class="rk-box"><h3>Restock runs${live.length ? ' (' + live.length + ' out)' : ''}</h3><p class="muted">The yard builds and sends these from the field app's Station tab (Yard sign-in).</p>${R.length ? `<ul class="rk-list">${R.slice(0, 12).map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.map(x => (x.qty ? x.qty + ' ' : '') + x.name).join(', '))}<small>${esc(RUNS[runState(r)])}${r.driver ? ' · ' + esc(r.driver) : ''}${r.vehicle ? ' (' + esc(r.vehicle) + ')' : ''}${r.eta ? ' · due ' + esc(hm(r.eta)) : ''} · sent ${esc(hm(r.t))}</small></li>`).join('')}</ul>` : '<p class="muted">No runs yet.</p>'}
           ${y.length ? `<p class="muted">Yard stocktake: ${[...new Set(y.map(x => x.loc))].map(l => { const x = y.find(z => z.loc === l); return '<b>' + esc(l || 'Yard') + '</b> ' + esc(hm(x.t)) + ' ' + lowOut(x); }).join(' · ')}</p>` : ''}</section>`; })() : ''}
+      ${bibLog()}${MED ? '' : withdrawals()}
       ${sweeps()}
-      <section class="rk-box"><h3>Station codes</h3><p class="muted">Each Aid Station Manager picks their station on the field app's Station tab and signs in with its code, and sees only that station. Give each manager only theirs. The Yard code is for the yard and logistics team: it sees every station's stock.</p>
+      <section class="rk-box"><h3>Station codes</h3><p class="muted">Each Aid Station Manager${BIBP.length ? ' and checkpoint bib logger' : ''} picks their place on the field app's Station tab and signs in with its code, and sees only that place. Give each only theirs.${YARD ? ' The Yard code is for the yard and logistics team: it sees every station\'s stock.' : ''}</p>
         ${showCodes ? `<table class="care-hq-t"><tbody>${PLACES.map(p => `<tr><td>${esc(p)}</td><td><b>${esc(codes[p] || 'not issued')}</b></td></tr>`).join('')}</tbody></table>` : ''}
         <button class="btn small" id="shShow" type="button">${showCodes ? 'Hide codes' : 'Show codes'}</button> <button class="btn small" id="shIssue" type="button">${PLACES.every(p => codes[p]) ? 'All codes issued' : Object.keys(codes).length ? 'Issue codes for new stations' : 'Issue station codes'}</button></section></div>`;
     bind();
+  }
+  // The bib log: each post's count, a bib search, and the runners not logged since (oldest first).
+  function bibs() { const gone = new Set(rows.filter(x => x.kind === 'bibx').map(x => x.of)); return rows.filter(x => x.kind === 'bib' && !gone.has(x.id)).sort((a, b) => a.t - b.t); }
+  function bibLog() {
+    if (!BIBP.length) return '';
+    const L = bibs(), last = new Map(), out = new Set(wds.map(x => String(x.bib).toUpperCase())), end = BIBP[BIBP.length - 1];
+    L.forEach(x => last.set(x.bib, x));
+    const per = BIBP.map(p => { const r = L.filter(x => x.post === p); return { p, n: new Set(r.map(x => x.bib)).size, last: r[r.length - 1] }; });
+    const notSince = [...last.values()].filter(x => x.post !== end && !out.has(String(x.bib).toUpperCase())).sort((a, b) => a.t - b.t);
+    const qq = bibQ.trim().toUpperCase(), hits = qq ? L.filter(x => x.bib.toUpperCase() === qq) : [];
+    const ago = t => { const m = Math.round(((window.GPT && GPT.now ? GPT.now() : Date.now()) - t) / 60000); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+    return `<section class="rk-box"><h3>Bib log</h3><p class="muted">Runners logged through by hand on the field app's Station tab.</p>
+      <table class="care-hq-t"><thead><tr><th>Post</th><th>Runners</th><th>Last logged</th></tr></thead><tbody>${per.map(x => `<tr><td>${esc(x.p)}</td><td>${x.n}</td><td>${x.last ? esc(hm(x.last.t)) + ' (bib ' + esc(x.last.bib) + ')' : '<span class="muted">None yet</span>'}</td></tr>`).join('')}</tbody></table>
+      <form id="shBibF" class="sh-bibf" autocomplete="off"><input id="shBib" class="rk-in" inputmode="numeric" maxlength="8" placeholder="Find a bib" value="${esc(bibQ)}"><button class="btn small" type="submit">Find</button></form>
+      ${qq ? (hits.length ? `<p><b>Bib ${esc(qq)}</b>: ${hits.map(x => esc(x.post) + ' ' + esc(hm(x.t))).join(' → ')}${out.has(qq) ? ' · <b class="care-hq-bad">withdrawn</b>' : ''}</p>` : `<p class="muted">Bib ${esc(qq)} hasn't been logged anywhere yet.${out.has(qq) ? ' Withdrawn.' : ''}</p>`) : ''}
+      <h3>Not logged since (${notSince.length})</h3><p class="muted">Logged on course but not yet at ${esc(end)}, and not withdrawn. Longest since logged first.</p>
+      ${notSince.length ? `<table class="care-hq-t"><thead><tr><th>Bib</th><th>Last logged at</th><th>When</th></tr></thead><tbody>${notSince.slice(0, allOut ? 1000 : 25).map(x => `<tr><td><b>${esc(x.bib)}</b></td><td>${esc(x.post)}</td><td>${esc(hm(x.t))}<small>${ago(x.t)} ago</small></td></tr>`).join('')}</tbody></table>${notSince.length > 25 ? `<button class="btn small" id="shAllOut" type="button">${allOut ? 'Show fewer' : 'Show all ' + notSince.length}</button>` : ''}` : '<p class="muted">Nobody.</p>'}</section>`;
+  }
+  function withdrawals() {
+    const W = wds.slice().sort((a, b) => b.t - a.t);
+    return `<section class="rk-box"><h3>Withdrawals${W.length ? ' (' + W.length + ')' : ''}</h3>${W.length ? `<ul class="rk-list">${W.map(x => `<li><b>Bib ${esc(x.bib)}</b>${x.reason ? ': ' + esc(x.reason) : ''}<small>${esc(x.post || 'On course')} · ${esc(hm(x.t))}${x.who ? ' · ' + esc(x.who) : ''}</small></li>`).join('')}</ul>` : '<p class="muted">None yet.</p>'}</section>`;
   }
   // Each sweep: where it's up to, and from the tracking who is still out ahead of it and who is behind it.
   function sweeps() {
@@ -96,6 +128,8 @@
   }
   function bind() {
     $('shRef').addEventListener('click', load);
+    if ($('shBibF')) $('shBibF').addEventListener('submit', e => { e.preventDefault(); bibQ = $('shBib').value.replace(/[^0-9A-Za-z]/g, ''); render(); });
+    if ($('shAllOut')) $('shAllOut').addEventListener('click', () => { allOut = !allOut; render(); });
     $('shShow').addEventListener('click', () => { showCodes = !showCodes; render(); });
     $('shIssue').addEventListener('click', async () => {
       const c = Object.assign({}, codes), A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -122,7 +156,7 @@
   }
   window.StationsHQ = {
     status, stations: () => STATIONS, api,
-    onShow() { shown = true; render(); load(); clearInterval(timer); timer = setInterval(() => { if (!holdPick) load(); }, 20000); },
+    onShow() { shown = true; render(); load(); clearInterval(timer); timer = setInterval(() => { const a = document.activeElement; if (!holdPick && !(a && a.id === 'shBib')) load(); }, 20000); },
     onHide() { shown = false; clearInterval(timer); },
     onAuth() { if (shown) { render(); load(); } }
   };
