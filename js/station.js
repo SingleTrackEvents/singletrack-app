@@ -204,13 +204,14 @@
     ev.preventDefault();
     const i = bibEl.querySelector('#bibIn'), v = i.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, '').slice(0, 8);
     i.value = ''; i.focus();
-    if (!v) return;
+    if (!v || v === '0') return;
+    if (v.length > 6 && !confirm('Bib ' + v + ' is a very long number. Log it anyway?')) return;
     const before = myBibs().filter(x => x.bib === v);
     add({ kind: 'bib', bib: v }, true);
     // A place some race passes twice (Mt Stirling out and back): a second log is expected, so say so.
     const twice = (isAid(me.post) ? passes() : cpPasses()).some(p => p.pass);
     bibMsg(!before.length ? 'Bib ' + v + ' logged at ' + hm(clk()) + '.' : twice && before.length === 1 ? 'Bib ' + v + ': second time through (first at ' + hm(before[0].t) + '). That\'s right, keep it.'
-      : 'Bib ' + v + ' was already logged here at ' + before.map(x => hm(x.t)).join(', ') + '. If that was a double tap, tap Undo on the top one.');
+      : 'Bib ' + v + ' was already logged here' + (before.length > 1 ? ' ' + before.length + ' times, last' : '') + ' at ' + hm(before[0].t) + '. If that was a double tap, tap Undo on the top one.');
     drawBibs();
   });
   bibEl.addEventListener('click', e => {
@@ -433,6 +434,7 @@
     });
     onc('stnWd', 'click', () => {
       if (!wd.bib) { say('Type their bib number first.', 'wdMsg'); return; }
+      if (wdlog().some(x => x.bib === wd.bib) && !confirm('Bib ' + wd.bib + ' was already logged out here. Send it again?')) return;
       if (!confirm('Bib ' + wd.bib + ' is out of the race' + (wd.reason ? ' (' + wd.reason.toLowerCase() + ')' : '') + '. Send to ' + ST.hq + '?')) return;
       add({ to: 'care', kind: 'wd', bib: wd.bib, reason: wd.reason, post: me.post }); save('wd.' + me.post, [{ bib: wd.bib, reason: wd.reason, t: clk() }].concat(wdlog()).slice(0, 50));
       say('Sent: bib ' + wd.bib + ' is out.', 'wdMsg'); Object.assign(wd, { bib: '', reason: '' }); render();

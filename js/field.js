@@ -454,6 +454,14 @@
   let profile = null;
 
   // ---------- send my location (WhatsApp) ----------
+  // With no drive times there's no vehicle access line: name the aid stations either side instead (once if they're the
+  // same place, as at an out-and-back).
+  function wayOut(r, E) {
+    const p = r.aid && r.aid.prev, n = r.aid && r.aid.next, nm = x => (E.cleanName ? E.cleanName(x.a) : x.a.name).replace(/\s*\((second|third) (pass|visit)\)$/i, '');
+    if (!p && !n) return '';
+    const same = p && n && nm(p) === nm(n);
+    return 'Nearest help: ' + [p ? `${nm(p)} ${one(p.distKm)} km back` : '', n && !same ? `${nm(n)} ${one(n.distKm)} km ahead` : ''].filter(Boolean).join(', ') + '.';
+  }
   function message(urgent) {
     const r = here.r, E = here.E, note = $('fdNote').value.trim(), S = here.S || { tier: 'on' };
     const long = S.tier === 'long', w = long ? null : r.results.slice().sort((a, b) => a.walk - b.walk)[0];
@@ -468,7 +476,7 @@
       `${here.gps ? 'Fix' : 'Km entered'} at ${tf.format(new Date(fixT))}, ${ago(Date.now() - fixT)}.`,
       here.w3w ? `what3words ///${here.w3w}` : here.near ? `what3words ///${here.near.words} (${savedNote()})` : '',
       `Map: https://maps.google.com/?q=${here.lat.toFixed(5)},${here.lon.toFixed(5)}`,
-      w ? `Nearest vehicle access: ${E.cleanName(w.a)}${E.isGated(w.a) ? ' (gated)' : ''}, ${one(w.walkKm)} km walk.` : '',
+      w ? `Nearest vehicle access: ${E.cleanName(w.a)}${E.isGated(w.a) ? ' (gated)' : ''}, ${one(w.walkKm)} km walk.` : wayOut(r, E),
       urgent && !long && r.best ? `Fastest team: ${r.best.base.name}, about ${E.fmt(r.best.total)}${r.night ? ', night times' : ''}.` : '',
       !long && window.GPTTrack ? GPTTrack.line(r, E, { vehicle: w }) : '',
       `Sent ${tf.format(new Date())} from ${ST.app('Field')}.`
