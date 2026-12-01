@@ -69,6 +69,9 @@
   let handover = '';
   // Stocktake drafts (the station's, and the yard's by location), the run being built, and whether a render is waiting
   // for the manager to finish typing.
+  // Whether the manager has a fold (the stocktake) open or shut, so a redraw every 20 seconds leaves it as they left it.
+  const fold = {};
+  box.addEventListener('toggle', e => { const d = e.target; if (d && d.dataset && d.dataset.fold) fold[d.dataset.fold] = d.open; }, true);
   let stk = { levels: {}, counts: {} }, ystk = { loc: S && S.yard ? S.yard[0] : YARD, levels: {}, counts: {} }, run = null, held = false;
   // A message under the button just tapped (k: that card's message line), kept for 10 seconds across redraws.
   const fl = {};
@@ -304,7 +307,7 @@
         ${prev ? 'Last ' + esc(hm(prev.t)) + '. ' + (now > due ? '<b class="stn-late">Stocktake due now.</b>' : 'Next due ' + esc(hm(due)) + '.') : '<b>No stocktake yet.</b>'}</p>
         ${th ? `<p class="stk-sum">${thLine(th)} A count against an item tells you whether it'll last the rest.</p>` : ''}
         ${prev ? `<p class="stk-sum">${stockSummary(prev, me.post, th)}</p>` : ''}
-        <details${prev && now > due ? ' open' : ''}><summary>Do the stocktake</summary>${stockRows(ids, stk, S.stations[me.post], prev)}<button class="btn primary care-save" id="stkSend" type="button">Send stocktake</button></details>${ml('stkMsg')}</section>` : ''}`;
+        <details data-fold="stk"${(fold.stk != null ? fold.stk : prev && now > due) ? ' open' : ''}><summary>Do the stocktake</summary>${stockRows(ids, stk, S.stations[me.post], prev)}<button class="btn primary care-save" id="stkSend" type="button">Send stocktake</button></details>${ml('stkMsg')}</section>` : ''}`;
   }
 
   // ---------- the yard ----------
@@ -349,7 +352,7 @@
       <section class="fd-card"><h2>Yard and coolroom stocktake</h2><label class="fd-label" for="ystkLoc">Where</label><select id="ystkLoc" class="stn-in">${ylocs.map(l => `<option${ystk.loc === l ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
         <p class="fd-hint">${ylocs.map(l => { const x = lastStock(A, YARD, l); return esc(l) + ': ' + (x ? esc(hm(x.t)) : 'not yet'); }).join(' · ')}</p>
         ${yprev ? `<p class="stk-sum">${stockSummary(yprev)}</p>` : ''}
-        <details><summary>Do the stocktake</summary>${stockRows(S.items.map(i => i.id), ystk, null, yprev)}<button class="btn primary care-save" id="ystkSend" type="button">Send stocktake</button></details></section>
+        <details data-fold="ystk"${fold.ystk ? ' open' : ''}><summary>Do the stocktake</summary>${stockRows(S.items.map(i => i.id), ystk, null, yprev)}<button class="btn primary care-save" id="ystkSend" type="button">Send stocktake</button></details></section>
       <section class="fd-card"><h2>Shift handover</h2>${hand ? `<p class="fd-hint">Last handover, ${esc(hm(hand.t))}${hand.who ? ' from ' + esc(hand.who) : ''}:</p><p class="stn-hand">${esc(hand.note)}</p>` : '<p class="fd-hint">No handover yet.</p>'}
         <textarea id="stnHand" class="stn-in" rows="3" maxlength="1000" placeholder="For the next shift: runs out, what's short, what's due">${esc(handover)}</textarea><button class="btn" id="stnSendHand" type="button">Save handover</button>
         <button type="button" class="btn small" id="stnRef">Refresh</button></section>`;
@@ -410,7 +413,7 @@
 
   function bind() {
     bindCommon(); if (S) bindStock(stk);
-    if ($('stkSend')) $('stkSend').addEventListener('click', () => { if (sendStock(stk, {})) { say('Stocktake sent to ' + TO + '.', 'stkMsg'); stk = { levels: {}, counts: {} }; render(); } });
+    if ($('stkSend')) $('stkSend').addEventListener('click', () => { if (sendStock(stk, {})) { fold.stk = false; say('Stocktake sent to ' + TO + '.', 'stkMsg'); stk = { levels: {}, counts: {} }; render(); } });
     box.querySelectorAll('button[data-got]').forEach(b => b.addEventListener('click', () => { add({ kind: 'runstate', run: b.dataset.got, state: 'received' }); say('Marked received.'); }));
     box.querySelectorAll('.care-chips:not([data-stk])').forEach(g => g.addEventListener('click', e => {
       const b = e.target.closest('.care-chip'); if (!b) return; const f = g.dataset.f, v = b.dataset.v;
