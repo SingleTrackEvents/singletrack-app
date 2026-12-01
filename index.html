@@ -38,7 +38,7 @@
         <form id="findForm" class="search" autocomplete="off" onsubmit="if(!window.GPT_UI){window.findEarly=1;document.getElementById('qMsg').textContent='Loading. Your search will run as soon as the app is ready.'}return false">
           <label for="q" class="search-label">Where is the casualty?</label>
           <div class="search-row">
-            <input id="q" type="text" enterkeyhint="search" placeholder="Km, coordinates, what3words or #bib">
+            <input id="q" type="text" enterkeyhint="search" placeholder="Km, place, coordinates or what3words">
             <button type="submit" class="btn primary">Find</button>
           </div>
           <div class="search-alt">
@@ -50,12 +50,7 @@
         </form>
         <div id="result" aria-live="polite">
           <div class="empty">
-            <p><b>Type what you've been told.</b> The app works out which team to send, where to park and how long it will take.</p>
-            <ul>
-              <li><b>Km on course:</b> 87.3</li>
-              <li><b>Coordinates:</b> -37.294, 142.601</li>
-              <li><b>what3words:</b> ///word.word.word</li>
-            </ul>
+            <p><b>Type what you've been told:</b> a km on the course, a place, coordinates or a what3words address.</p>
             <p class="muted">Or tap the course on the map.</p>
           </div>
         </div>

@@ -9,6 +9,12 @@
   const kmTxt = km => 'km ' + one(km);
   // what3words: a tappable ///address that opens the what3words app or website.
   const w3wLink = w => w ? `<a class="w3w" href="https://w3w.co/${esc(w)}" target="_blank" rel="noopener">///${esc(w)}</a>` : '';
+  // Whether a course has drive times from a base to any access point. Without them (the Mt Buller tracking test) Find
+  // can't name a team or an ETA, so it says where the spot is, the nearest help and the nearest way out instead.
+  const hasDrive = E => E.ACCESS.some(a => E.BASES.some(b => a['drive_' + b.key + '_s'] != null && !isNaN(a['drive_' + b.key + '_s'])));
+  const DRIVE = hasDrive(G);
+  // The hand bib log (aid stations and checkpoints log bibs on the field app), read through the Control tab (js/rc.js).
+  const BIBLOG = !!(window.RaceControl && window.RaceControl.hasBibLog && window.RaceControl.hasBibLog());
 
   $('assumptions').textContent =
     `Estimates assume responders walk ${C.walkPace} min/km, stretcher carry ${C.evacPace} min/km` +
@@ -78,7 +84,7 @@
     const d = L.DomUtil.create('div', 'map-legend');
     return G.foldKey(d, G.BASES.map(b => `<i style="background:${b.color}"></i>${esc(b.name)}`).join('<br>') +
       '<br><i style="background:#111"></i>Aid station or water point<br><i style="background:#888"></i>Access point<br><i style="background:#6d3b8e"></i>Gated access' +
-      `<br><i class="ln" style="background:#e00000;opacity:.5"></i>Over ${G.fmt(C.redMin)} to reach` +
+      (DRIVE ? `<br><i class="ln" style="background:#e00000;opacity:.5"></i>Over ${G.fmt(C.redMin)} to reach` : '') +
       (window.GPTHelipads ? '<br><span class="legend-head">Helicopter landing sites</span><br>' + GPTHelipads.legendHTML() : '') +
       (window.GPTTrack ? '<br><span class="legend-head">Track grade after a find</span><br>' + GPTTrack.legendHTML() : '') +
       (window.GPTTracking ? '<br><span class="trk-mk" style="display:inline-block;vertical-align:middle">1047</span> Tracked runner (grey: quiet, red: not moving)' + (GPTTracking.chip() ? '<br><span class="trk-mk est" style="display:inline-block;vertical-align:middle">1047</span> Estimated from the timing chips (amber: late at the next checkpoint)' : '') : ''));
@@ -106,13 +112,16 @@
     courseLayer.clearLayers();
     G.courses.filter(c => c !== G).forEach(c => L.polyline(c.route.map(p => [p[0], p[1]]), { color: '#8a8a8a', weight: 2, opacity: .6, dashArray: '4,6', interactive: false }).addTo(courseLayer));
     // Red wash where the fastest team takes longer than the red threshold.
-    const all = G.bestAtAll(); let seg = null;
-    const wash = s => { if (s.length > 1) L.polyline(s, { color: '#e00000', weight: 12, opacity: .35, interactive: false }).addTo(courseLayer); };
-    for (let i = 0; i < route.length; i++) {
-      if (all[i] && all[i].total > C.redMin) { if (!seg) seg = []; seg.push(courseLL[i]); }
-      else if (seg) { wash(seg); seg = null; }
+    // (None without drive times: every point would read as out of reach.)
+    if (hasDrive(G)) {
+      const all = G.bestAtAll(); let seg = null;
+      const wash = s => { if (s.length > 1) L.polyline(s, { color: '#e00000', weight: 12, opacity: .35, interactive: false }).addTo(courseLayer); };
+      for (let i = 0; i < route.length; i++) {
+        if (all[i] && all[i].total > C.redMin) { if (!seg) seg = []; seg.push(courseLL[i]); }
+        else if (seg) { wash(seg); seg = null; }
+      }
+      if (seg) wash(seg);
     }
-    if (seg) wash(seg);
     const line = L.polyline(courseLL, { color: '#d9531e', weight: 4, opacity: .95 }).addTo(courseLayer);
     G.ACCESS.forEach(a => {
       if ((G.main || G.alt) && a.aid) return;
@@ -129,14 +138,31 @@
   }
 
   // ---------- Course picker ----------
-  const EMPTY = $('result').innerHTML;
+  // The empty answer: what to type, with examples from this course (a km part way along, a real place, a spot on it).
+  function emptyHTML() {
+    const mid = G.route[Math.floor(G.route.length * 0.45)], spot = G.route[Math.floor(G.route.length * 0.6)];
+    const P = findPlaces().filter(p => p.on[G.id] != null && !/^(start|finish)\b/i.test(p.name) && !/village$/i.test(p.name));
+    const pl = P.find(p => /aid|water/i.test(p.name)) || P[0];
+    const tags = window.GPTTracking || BIBLOG;
+    return `<div class="empty">
+      <p><b>Type what you've been told.</b> ${DRIVE ? 'The app works out which team to send, where to park and how long it will take.' : 'The app shows where that is on the course, the nearest help either side and the nearest way out.'}</p>
+      <ul>
+        <li><b>Km on course:</b> ${one(mid[2])}</li>
+        ${pl ? `<li><b>Place:</b> ${esc(pl.name)}</li>` : ''}
+        <li><b>Coordinates:</b> ${spot[0].toFixed(3)}, ${spot[1].toFixed(3)}</li>
+        <li><b>what3words:</b> ///word.word.word</li>
+        ${tags ? `<li><b>Bib:</b> #123${window.GPTTracking ? '' : ' (where it was last logged)'}</li>` : ''}
+      </ul>
+      <p class="muted">Or tap the course on the map.</p>
+    </div>`;
+  }
   function setCourse(id) {
     const next = window.GPT.course(id);
     if (next === G) return;
     G = next; route = G.route; courseLL = route.map(p => [p[0], p[1]]);
     document.querySelectorAll('.course-pick button').forEach(b => b.classList.toggle('on', b.dataset.c === G.id));
     document.querySelectorAll('.course-note').forEach(n => n.textContent = G.note);
-    last = null; $('result').innerHTML = EMPTY; setMsg('');
+    last = null; bibShown = false; $('result').innerHTML = emptyHTML(); setMsg('');
     if (map) { resultLayer.clearLayers(); drawCourse(true); if (runnerLayer) { runnerLayer.clearLayers(); GPTTracking.draw(runnerLayer, G, null, null, { find: true }); } }
     if (profile) { profile.setHere(null); profile.setCourse(G); }
     if ($('racePick')) $('racePick').hidden = !G.main && !G.alt;
@@ -175,7 +201,7 @@
   function setRace(id, rerun) {
     race = RACES.find(r => r.id === id) || RACES[0];
     if ($('race')) $('race').value = race.id;
-    $('q').placeholder = (isSub() ? `${race.label} km, coordinates or what3words` : 'Km, coordinates or what3words') + (window.GPTTracking ? ' or #bib' : '');
+    $('q').placeholder = (isSub() ? `${race.label} km, place, coordinates or what3words` : 'Km, place, coordinates or what3words') + (window.GPTTracking || BIBLOG ? ' or #bib' : '');
     if (!rerun) return;
     // A typed km is re-read as the new race's km; any other search just updates the race km shown.
     const q = parseQuery($('q').value);
@@ -192,14 +218,14 @@
 
   // ---------- Find ----------
   // lookSeq is bumped by every search, so a slow what3words lookup can't land on top of a newer answer.
-  let picking = false, last = null, casMarker = null, lookSeq = 0;
+  let picking = false, last = null, casMarker = null, lookSeq = 0, bibShown = false;
 
   function setMsg(t, ok) { const m = $('qMsg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok); }
 
   // Clear the answer, so a stale casualty can't be read out or sent after a failed search.
   function clearResult() {
-    if (!last) return;
-    last = null; casMarker = null; $('result').innerHTML = EMPTY;
+    if (!last && !bibShown) return;
+    last = null; bibShown = false; casMarker = null; $('result').innerHTML = emptyHTML();
     if (map) resultLayer.clearLayers();
     if (profile) profile.setHere(null);
     history.replaceState(null, '', location.pathname + location.search);
@@ -264,8 +290,12 @@
     if (bm && window.GPTTracking) {
       const r = GPTTracking.byBib(bm[1]), tagged = /^(#|bib|runner)/i.test(v);
       if (r && (tagged || +bm[1] > G.totalKm + TOL)) return r.pos ? { type: 'bib', r } : { type: 'error', msg: `Bib ${bm[1]} (${r.name}) has no position yet from the tracker or the timing chips` };
+      if (tagged && BIBLOG) return { type: 'biblog', bib: bm[1], note: GPTTracking.ready() ? `No bib ${bm[1]} in the tracking feed, so this is the bib log.` : 'Tracking is still loading, so this is the bib log.' };
       if (tagged) return { type: 'error', msg: GPTTracking.ready() ? `No bib ${bm[1]} in the tracking feed` : 'Tracking is still loading, try again in a moment' };
     }
+    // No tracking: a bib is answered from the bib log, where there is one ("#51", "bib A12", or a bare number past the finish).
+    const bt = v.match(/^(?:#|bib\s*|runner\s*)([0-9a-z]{0,7}\d[0-9a-z]{0,7})$/i);
+    if (BIBLOG && !window.GPTTracking && (bt || (bm && +bm[1] > G.totalKm + TOL))) return { type: 'biblog', bib: (bt || bm)[1], note: bt ? '' : `${bm[1]} is past the finish (km ${one(G.totalKm)}), so it's read as a bib.` };
     if (bm && /^(#|bib|runner)/i.test(v) && !window.GPTTracking) return { type: 'error', msg: 'Live tracking isn\'t available here, so bibs can\'t be looked up. Ask for the km or coordinates.' };
     // Coordinates count only when they land within 20 km of the course; anything further is a misread.
     let far = null;
@@ -289,6 +319,8 @@
     if (m) return kmQuery(+m[1].replace(',', '.'), race);
     if (/^(?:km\s*)?\d+(?:[.,]\d+)?\s*(?:-|\u2013|to)\s*\d+(?:[.,]\d+)?\s*(?:km)?$/i.test(v)) return { type: 'error', msg: 'Give one km, not a range' };
     if (far != null) return { type: 'error', msg: isFinite(far) ? `That reads as coordinates ${Math.round(far / 1000).toLocaleString()} km from the course. Check them with the caller, or type one km (e.g. 87.3).` : 'Those coordinates don\'t look right' };
+    // A place name ("Craig's Hut", "summit"): an aid station, checkpoint, access point or bib log post, on any course.
+    if (!/\d/.test(v)) { const pq = placeQuery(v); if (pq) return pq; }
     // Free text: a stage ("stage 2 km 10") picks that race, and a km is taken only when exactly one number is marked as km.
     let r = race, txt = v;
     const st = v.match(/\bstage\s*([1-4])\b/i);
@@ -312,7 +344,58 @@
     if (st) return { type: 'error', msg: 'Pick the runner\'s race above, then type their km' };
     return { type: 'error', msg: ENTER() };
   }
-  const ENTER = () => 'Enter a km, coordinates (lat, lon) or ///word.word.word' + (window.GPTTracking ? ', or a bib (#1047)' : '');
+  const ENTER = () => 'Enter a km, a place, coordinates (lat, lon) or ///word.word.word' + (window.GPTTracking || BIBLOG ? ', or a bib (#1047)' : '');
+
+  // ---------- Places by name ----------
+  // Every named place on each course with its km there (the first time the course passes it): aid stations and
+  // checkpoints, access points, the races' own points (data/races.js) and the bib log posts (cover.js), which can be
+  // named differently ("Finish line", "Craig's Hut gate").
+  const cleanName = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').replace(/^(Start|Finish), /, '').trim();
+  const norm = s => String(s || '').toLowerCase().replace(/[\u2019'`]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  let placeList = null;
+  function findPlaces() {
+    if (placeList) return placeList;
+    const out = [], by = new Map(), CS = G.courses.filter(E => !E.alt);
+    const add = (name, E, km) => {
+      const n = cleanName(name); if (!n || km == null || isNaN(km)) return;
+      let p = by.get(n.toLowerCase());
+      if (!p) { p = { name: n, on: {} }; by.set(n.toLowerCase(), p); out.push(p); }
+      if (p.on[E.id] == null || km < p.on[E.id]) p.on[E.id] = km;
+    };
+    const R = window.GPT_RACES;
+    CS.forEach(E => {
+      E.AID.forEach(a => add(a.name, E, a.trail_km));
+      E.ACCESS.forEach(a => add(E.cleanName(a), E, a.trail_km));
+      const r = R && R.races && R.races.find(x => x.stages.length === 1 && x.course === E.id && R.stages[x.stages[0]]);
+      if (r) R.stages[r.stages[0]].points.forEach(p => { if (p.km != null && p.km <= E.totalKm + TOL) add(p.name, E, p.km); });
+    });
+    const P = window.ST_COVER || {};
+    (P.bibs || []).forEach(n => {
+      if (by.has(cleanName(n).toLowerCase())) return;
+      const fin = /^finish/i.test(n), st = /^start/i.test(n);
+      if (fin || st) { CS.forEach(E => add(n, E, fin ? E.totalKm : 0)); return; }
+      const k = norm(n), m = out.find(p => norm(p.name).startsWith(k) || k.startsWith(norm(p.name))) || out.find(p => norm(p.name).includes(k));
+      if (m) Object.keys(m.on).forEach(id => add(n, G.course(id), m.on[id]));
+    });
+    return (placeList = out);
+  }
+  // A typed place: the exact name, else every place whose name holds each word typed. One place goes to its km on the
+  // course being viewed (or the first course it's on); more than one asks which.
+  function placeQuery(v) {
+    const k = norm(v).replace(/^(at|near|the|by)\s+/, '');
+    if (k.length < 3) return null;
+    const L = findPlaces(), w = k.split(' ');
+    let hits = L.filter(p => norm(p.name) === k);
+    if (!hits.length) hits = L.filter(p => { const n = norm(p.name); return w.every(x => n.includes(x)); });
+    if (!hits.length) return null;
+    // Two names for one spot (an aid station that's also a bib post) count once.
+    const uniq = hits.filter((p, i) => !hits.slice(0, i).some(q => Object.keys(p.on).every(id => q.on[id] != null && Math.abs(q.on[id] - p.on[id]) < 0.3)));
+    if (uniq.length > 1) return { type: 'error', msg: `Which one: ${uniq.slice(0, 5).map(p => p.name).join(', ')}${uniq.length > 5 ? ' or another' : ''}? Type more of the name.` };
+    const p = uniq[0], cid = p.on[G.id] != null ? G.id : Object.keys(p.on).sort((a, b) => G.courses.findIndex(c => c.id === a) - G.courses.findIndex(c => c.id === b))[0];
+    const E = G.course(cid), others = G.courses.filter(c => c !== E && p.on[c.id] != null).map(c => c.label);
+    return { type: 'place', name: p.name, course: cid, km: p.on[cid],
+      note: `${p.name}: ${G.courses.length > 1 ? E.label + ' ' : ''}km ${one(p.on[cid])}${cid !== G.id ? ' (switched course)' : ''}${others.length ? '. Also on the ' + others.join(', ') + ' course' + (others.length > 1 ? 's' : '') : ''}.` };
+  }
   // A km in race r (or on the course being viewed), as GPT100 km, clamped to the course.
   function kmQuery(km, r) {
     if (!isFinite(km)) return { type: 'error', msg: ENTER() };
@@ -337,7 +420,9 @@
     const q = parseQuery($('q').value);
     if (!q) { fail('Type a km, coordinates or what3words first'); return; }
     if (q.type === 'error') { fail(q.msg); return; }
+    if (q.type === 'place') { if (q.course !== G.id) setCourse(q.course); findKm(q.km, q.name); setMsg(q.note, true); return; }
     setMsg(q.note || '', !!q.note);
+    if (q.type === 'biblog') { findBibLog(q.bib, q.note); return; }
     // A typed stage applies to this search only: the picker keeps the runner's race.
     if (q.race) { const keep = race; race = RACES.find(x => x.id === q.race); try { findKm(q.km); } finally { race = keep; } }
     else if (q.type === 'km') findKm(q.km);
@@ -354,6 +439,32 @@
     findLL(at.lat, at.lon, p.done ? `bib ${r.bib}, last known place` : how);
     const text = GPTTracking.where(r).replace(/<[^>]+>/g, '');
     setMsg(`Bib ${r.bib} ${r.name}: ${text}${p.est ? '. The marker is the estimate; the last hard fix was km ' + p.km.toFixed(1) : ''}.`, !(p.stale || p.done || (p.next && p.next.late)));
+  }
+  // No tracking: where a bib was logged by hand (the aid stations and checkpoints on the field app), in time order.
+  // It says where the runner was then, not where they are now.
+  async function findBibLog(bib, note) {
+    const n = lookSeq;
+    clearResult(); setPicking(false);
+    setMsg((note ? note + ' ' : '') + `Looking up bib ${bib} in the bib log...`, true);
+    const x = await window.RaceControl.bibLookup(bib);
+    if (n !== lookSeq) return;
+    if (x.state === 'locked') { fail('The bib log needs the staff password. Unlock the Control tab, then search again.'); return; }
+    if (x.state !== 'ok') { fail(x.state === 'error' ? `Couldn't read the bib log (${x.err || 'no signal'}). Try again, or ask for the km or coordinates.` : 'There\'s no bib log for this event. Ask for the km or coordinates.'); return; }
+    const L = x.logs, lp = L.length && findPlaces().find(p => p.name.toLowerCase() === cleanName(L[L.length - 1].post).toLowerCase());
+    setMsg((note ? note + ' ' : '') + (L.length ? x.line + '.' : `Bib ${x.bib}: not logged anywhere yet.`), !!L.length);
+    bibShown = true;
+    $('result').innerHTML = `<div class="card"><h3>Bib ${esc(x.bib)}</h3>` +
+      (L.length ? `<p>Last logged at <b>${esc(L[L.length - 1].post)}</b> at <b>${esc(L[L.length - 1].time)}</b>.</p>
+        <div>${L.map(l => `<div class="row"><span><b>${esc(l.time)}</b> ${esc(l.post)}${l.who ? `<span class="sub">${esc(l.who)}</span>` : ''}</span></div>`).join('')}</div>`
+        : '<p>Not logged anywhere yet.</p>') +
+      `${x.err ? `<p class="notice warn">Couldn't refresh the bib log just now (${esc(x.err)}), so this may be out of date.</p>` : ''}
+      <p class="muted">From the bib log: the posts log runners by hand as they come through. It's where the runner was then, not where they are now.</p>
+      ${lp ? `<div class="actions"><button class="btn" type="button" id="bibPlace">Show ${esc(lp.name)} on the map</button></div>` : ''}</div>`;
+    if (lp) $('bibPlace').addEventListener('click', () => {
+      const cid = lp.on[G.id] != null ? G.id : Object.keys(lp.on)[0];
+      if (cid !== G.id) setCourse(cid);
+      $('q').value = lp.name; lookSeq++; setMsg(''); findKm(lp.on[cid], lp.name);
+    });
   }
   document.addEventListener('click', e => {
     const b = e.target.closest('.trk-go'); if (!b || !window.GPTTracking) return;
@@ -529,6 +640,18 @@
     return ', slowed for ' + (g.includes('hard') ? (g.includes('unassessed') ? 'hard and not yet assessed track' : 'hard track') : 'track not yet assessed');
   }
 
+  // The nearest way out on foot, to any access point on this course (with no drive times, r.exit has none to offer).
+  function walkOut(r) {
+    const f = r.nightFactor || 1;
+    let best = null;
+    G.ACCESS.forEach(a => (a.joins || [{ idx: a.idx, conn_m: a.conn_m || 0 }]).forEach(j => {
+      const k = route[j.idx][2], conn = (j.conn_m || 0) / 1000, up = G.climb(r.ic, j.idx) + (j.conn_back || 0);
+      const walk = (G.walkMin(r.km, k) + conn * C.walkPace + up * C.climbPenalty) * f;
+      if (!best || walk < best.walk) best = { a, joinKm: k, walkKm: Math.abs(k - r.km) + conn, walk, carry: G.carryMin(k, r.km, conn, up, f) };
+    }));
+    return best;
+  }
+
   function show(ic, q) {
     // Times for now (the demo's clock when it's running): night walk and carry times between sunset and sunrise.
     const r = G.assess(ic, G.now ? G.now() : Date.now()); r.q = q; last = r;
@@ -538,11 +661,21 @@
     if (r.raceKm != null) r.race = race.label;
     // An event with no drive times yet (the Mt Buller tracking test): no team or ETA to give, only where the spot is.
     if (!r.best) {
-      const asStop = x => x ? `${esc(x.a.name)}, ${one(x.distKm)} km, about ${G.fmt(x.walk)} on foot` : 'none';
-      $('result').innerHTML = `<div class="card"><h3>${esc(G.name)} km ${one(r.km)}</h3>
+      const asStop = x => x ? `${esc(x.a.name)}, ${kmTxt(x.a.trail_km)}, ${one(x.distKm)} km away, about ${G.fmt(x.walk)} on foot` : 'none';
+      const w = walkOut(r);
+      let h = '';
+      if (isSub()) h += r.raceKm != null ? `<p class="race-km"><b>${esc(race.label)} km ${one(r.raceKm)}</b> is ${G.name} km ${one(r.km)}</p>`
+        : `<div class="notice warn">This spot isn't on the ${esc(race.label)} course. It's ${G.name} km ${one(r.km)}.</div>`;
+      if (r.alsoKm.length) h += `<div class="notice warn">The course passes this spot more than once: ${[r.km].concat(r.alsoKm).sort((x, y) => x - y).map(kmTxt).join(' and ')}.</div>`;
+      if (q.offM > 150) h += `<div class="notice warn">This point is ${q.offM >= 1000 ? one(q.offM / 1000) + ' km' : q.offM + ' m'} from the course. Times are from the nearest point on course, ${kmTxt(r.km)}.${q.offM > 3000 ? ' Double check the location.' : ''}</div>`;
+      if (r.night) h += `<div class="notice warn">Night: walk and carry times allow ${Math.round((r.nightFactor - 1) * 100)}% longer.</div>`;
+      $('result').innerHTML = h + `<div class="card"><h3>${esc(G.name)} km ${one(r.km)}</h3>
         <p class="notice warn">This event has no drive times in the app yet, so Find can't suggest a team or an ETA. Send the nearest crew from the Control tab's map.</p>
-        <p>Aid station before: <b>${asStop(r.aid && r.aid.prev)}</b><br>Aid station after: <b>${asStop(r.aid && r.aid.next)}</b></p>
-        <p class="muted">Position ${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}. Height ${Math.round(r.ele)} m.</p></div>`;
+        <p>Nearest help before: <b>${asStop(r.aid && r.aid.prev)}</b><br>Nearest help after: <b>${asStop(r.aid && r.aid.next)}</b></p>
+        ${w ? `<p>Nearest way out: <b>${esc(G.cleanName(w.a))}</b>${G.isGated(w.a) ? ' <span class="tag gated">Gated</span>' : ''}, ${kmTxt(w.joinKm)}, ${w.walkKm < 0.05 ? 'right here' : one(w.walkKm) + ' km'}, about ${G.fmt(w.walk)} on foot. Carry-out about ${G.fmt(w.carry)} at stretcher pace${slowBy(r.km, w.joinKm)}.${w.a.w3w ? ' ' + w3wLink(w.a.w3w) : ''}${w.a.note ? '<br>' + esc(w.a.note) : ''}</p>` : ''}
+        <p class="muted">Position ${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}. Height ${Math.round(r.ele)} m.</p>
+        ${window.RaceControl && window.RaceControl.available() ? '<div class="actions"><button class="btn" id="btnRc" type="button">Log at HQ</button></div>' : ''}</div>`;
+      if ($('btnRc')) $('btnRc').addEventListener('click', () => { window.RaceControl.newFromFind(r); history.replaceState(null, '', '#control'); showTab('rc'); });
       drawSpot(r);
       return;
     }
@@ -772,6 +905,7 @@
       });
     }
   }
+  $('result').innerHTML = emptyHTML();
   fromHash();
   addEventListener('hashchange', fromHash);
   // Find pressed before the scripts had loaded (index.html sets the flag): run it now.
@@ -785,11 +919,12 @@
         <p>Find any spot on the course, keep an eye on the weather triggers, and run ${ST.hq} on the Control tab: where the crew are, what's open, and one quick log.</p>` }),
       GPTIntro.installStep(ST.app('Safety')),
       () => ({ title: '2. Find a casualty', html: `<ol class="rn-steps">
-        <li>Type what you've been told: a <b>km</b> (pick the runner's race first if it's a stage or shorter race), <b>coordinates</b> or a <b>what3words</b> address. Or use <b>My location</b>, or <b>Pick on map</b>.</li>
-        <li>You get one answer: <b>which team to send</b>, where to park (gated roads flagged), the walk in and the <b>ETA</b>, with the backup team and the stretcher carry-out time.</li>
+        <li>Type what you've been told: a <b>km</b> (pick the runner's race first if it's a stage or shorter race), a <b>place</b>, <b>coordinates</b> or a <b>what3words</b> address${BIBLOG && !window.GPTTracking ? ', or a <b>#bib</b> to see where it was last logged' : ''}. Or use <b>My location</b>, or <b>Pick on map</b>.</li>
+        ${DRIVE ? '<li>You get one answer: <b>which team to send</b>, where to park (gated roads flagged), the walk in and the <b>ETA</b>, with the backup team and the stretcher carry-out time.</li>'
+          : '<li>You get where that is on the course, the <b>nearest help</b> either side and the <b>nearest way out</b>, with walk and carry-out times. Send the nearest crew from the Control tab\'s map.</li>'}
         <li>It also shows the <b>nearest Safety Officers on foot</b>, the weather there, and the climb either side on the profile.</li>
         <li><b>WhatsApp</b> sends the job to the group, <b>Directions</b> opens Google Maps to the parking spot, and <b>Log at HQ</b> starts an Injury entry on the Control tab.</li>
-      </ol><p class="fd-hint">More than 2 hours to reach, or 4 hours with the carry-out? A red warning says to escalate early.</p>` }),
+      </ol>${DRIVE ? '<p class="fd-hint">More than 2 hours to reach, or 4 hours with the carry-out? A red warning says to escalate early.</p>' : ''}` }),
       () => ({ title: '3. The other tabs', html: `<ul class="rn-tablist">
         <li><b>Weather</b> The race triggers (heat, wind, rain, storms, cloud), BOM warnings, fires nearby, radar and the models. <b>Share weather update</b> writes the daily update.</li>
         <li><b>Control</b> ${ST.hq}, with the staff password. The map with the crew's phones and inReach units, the next cut-offs, three buttons to log an <b>Injury or sick</b> runner, a <b>Lost or overdue</b> runner or a <b>Note</b>, everything still open (tap <b>Sorted</b> when it is), and the log. <b>Settings</b> has the notices to the phones, help requests, the team code and the downloads.</li>
