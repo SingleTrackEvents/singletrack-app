@@ -606,6 +606,7 @@
     drawSO();
     // Layers from the layers button: helicopter landing sites on by default, the Parks Victoria markers off until wanted.
     if (window.GPTHelipads) GPTHelipads.overlay(map, true);
+    if (window.GPTTraffic) GPTTraffic.overlay(map, false);
     if (window.GPTTrack) { GPTBaseMap.overlay(map, 'Emergency markers', GPTTrack.overlay(['emergency']), false); GPTBaseMap.overlay(map, 'Camps and assembly areas', GPTTrack.overlay(['camp', 'assembly']), false); }
     trailLine = L.polyline([], { color: '#7a3db8', weight: 3, opacity: .9, dashArray: '1 6', lineCap: 'round', interactive: false }).addTo(map);
     // On a phone a tap on a runner opens a sheet at the foot of the map card, not a popup (js/tracking.js).

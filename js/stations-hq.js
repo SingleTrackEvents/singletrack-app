@@ -9,6 +9,7 @@
 //   Bib log    (events whose cover.js lists bib posts) runners logged by hand at each post, a bib search, and who
 //              hasn't been logged since (logged on course, not yet at the last post, not withdrawn).
 //   Withdrawals (events without the Medical tab) every withdrawal the stations log.
+//   Traffic    each staffed traffic post (js/traffic.js): on shift now, and whether the sweeps are through it.
 //   Codes      the code each Aid Station Manager signs in with (one per station, issued here), and the yard's.
 // Unlocked with the staff password (the same as Control).
 (function () {
@@ -92,7 +93,7 @@
         return `<section class="rk-box"><h3>Restock runs${live.length ? ' (' + live.length + ' out)' : ''}</h3><p class="muted">The yard builds and sends these from the field app's Station tab (Yard sign-in).</p>${R.length ? `<ul class="rk-list">${R.slice(0, 12).map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.map(x => (x.qty ? x.qty + ' ' : '') + x.name).join(', '))}<small>${esc(RUNS[runState(r)])}${r.driver ? ' · ' + esc(r.driver) : ''}${r.vehicle ? ' (' + esc(r.vehicle) + ')' : ''}${r.eta ? ' · due ' + esc(hm(r.eta)) : ''} · sent ${esc(hm(r.t))}</small></li>`).join('')}</ul>` : '<p class="muted">No runs yet.</p>'}
           ${y.length ? `<p class="muted">Yard stocktake: ${[...new Set(y.map(x => x.loc))].map(l => { const x = y.find(z => z.loc === l); return '<b>' + esc(l || 'Yard') + '</b> ' + esc(hm(x.t)) + ' ' + lowOut(x); }).join(' · ')}</p>` : ''}</section>`; })() : ''}
       ${bibLog()}${MED ? '' : withdrawals()}
-      ${sweeps()}
+      ${sweeps()}${traffic()}
       <section class="rk-box"><h3>Station codes</h3><p class="muted">Each Aid Station Manager${BIBP.length ? ' and checkpoint bib logger' : ''} picks their place on the field app's Station tab and signs in with its code, and sees only that place. Give each only theirs.${YARD ? ' The Yard code is for the yard and logistics team: it sees every station\'s stock.' : ''}</p>
         ${showCodes ? `<table class="care-hq-t"><tbody>${PLACES.map(p => `<tr><td>${esc(p)}</td><td><b>${esc(codes[p] || 'not issued')}</b></td></tr>`).join('')}</tbody></table>` : ''}
         <button class="btn small" id="shShow" type="button">${showCodes ? 'Hide codes' : 'Show codes'}</button> <button class="btn small" id="shIssue" type="button">${PLACES.every(p => codes[p]) ? 'All codes issued' : Object.keys(codes).length ? 'Issue codes for new stations' : 'Issue station codes'}</button></section></div>`;
@@ -130,6 +131,14 @@
       const F = SW.field(g.race, g.done ? 1e9 : g.km), l = g.last;
       return `<li><b>${esc(g.sweep)}</b> (${esc(g.race)}): ${g.done ? 'finished, the course is swept' : l.step === 'start' ? 'started' : 'through ' + esc(l.point)} at ${esc(hm(l.t))}${l.who ? ' (' + esc(l.who) + ')' : ''}
         ${F ? `<small>${F.ahead.length} still out ahead${F.behind.length ? ' · <b class="care-hq-bad">behind the sweep: ' + F.behind.slice(0, 10).map(r => 'bib ' + esc(r.bib) + ' km ' + F.km(r).toFixed(1)).join(', ') + '</b>' : ''}</small>` : ''}</li>`; }).join('')}</ul></section>`;
+  }
+  function traffic() {
+    const TF = window.GPTTraffic; if (!TF) return '';
+    const sw = rows.filter(x => x.kind === 'sweep').map(x => Object.assign({}, x, { race: x.post })), now = window.GPT && GPT.now ? GPT.now() : Date.now();
+    const list = TF.staffed.map(p => TF.status(p, sw, now));
+    return `<section class="rk-box"><h3>Traffic posts</h3><p class="muted">From the Traffic Management Plan. A post can stand down once every sweep passing it is through.</p><ul class="rk-list">${list.map(x => {
+      const next = x.shifts.find(s => !s.z || s.z > now);
+      return `<li><b>${esc(x.post.name)}</b> ${x.clear ? '<span class="sh-lv green">Sweeps through</span>' : x.on ? '<span class="sh-lv amber">On now</span>' : ''}<small>${esc(x.passes.map(y => y.race + (y.pass ? ' ' + y.pass : '') + (y.sweep ? ': sweep through ' + hm(y.sweep.t) : y.first ? ': first ' + hm(y.first) : '')).join(' · ') || 'Road closure')}${next && !x.on ? ' · next shift ' + esc(hm(next.a)) : ''}</small></li>`; }).join('')}</ul></section>`;
   }
   function bind() {
     $('shRef').addEventListener('click', load);

@@ -106,7 +106,7 @@
       const who = $('careWho').value.trim(), code = $('careCode').value.trim();
       if (!who || !code) { $('careInMsg').textContent = 'Your name and the code, please.'; return; }
       $('careInMsg').textContent = 'Checking…';
-      try { const r = await call('/care/list', { code }); me = { code, who, role: r.role }; list = r.care || []; save('me', me); render(); flush(); }
+      try { const r = await call('/care/list', { code }); me = { code, who, role: r.role }; list = r.care || []; save('me', me); render(); flush(); medRole(); }
       catch (e) { $('careInMsg').textContent = e.status ? e.message : 'No signal. Try again when there is.'; }
     });
   }
@@ -149,7 +149,7 @@
       <button type="button" class="btn small" id="careRefresh">Refresh</button></section>`;
     if ($('careOn')) $('careOn').addEventListener('click', () => { if (!post || post === 'On course') { say('Choose your post first.'); return; } add({ kind: 'on' }); render(); say('On post at ' + post + '. ' + ST.hq + ' can see you\'re here.'); });
     if ($('careOff')) $('careOff').addEventListener('click', () => { const o = myPost(); if (!o || !confirm('Going off post at ' + o.post + '?')) return; add({ kind: 'off', post: o.post }); render(); say('Off post at ' + o.post + '.'); });
-    $('careOut').addEventListener('click', () => { if (confirm('Sign out of the medical log on this phone?')) { me = { code: '', who: me.who, role: '' }; save('me', me); list = []; render(); } });
+    $('careOut').addEventListener('click', () => { if (confirm('Sign out of the medical log on this phone?')) { me = { code: '', who: me.who, role: '' }; save('me', me); list = []; render(); medRole(); } });
     $('carePost').addEventListener('change', e => { post = e.target.value; save('post', post); render(); });
     if ($('careHere')) $('careHere').addEventListener('click', () => navigator.geolocation.getCurrentPosition(p => {
       let best = null, bd = Infinity;
@@ -199,4 +199,7 @@
   refresh(); flush();
   setInterval(() => { flush(); if (document.visibilityState === 'visible') refresh(); }, 60000);
   addEventListener('online', flush);
+  // The Medical Team's phones get the Medical Team's alerts (runners of concern, notices to the Medical Team).
+  function medRole() { const L = window.GPTLive; if (L && L.setRole) L.setRole('medical', me.code && me.role === 'medical' ? '' : null); }
+  medRole();
 })();
