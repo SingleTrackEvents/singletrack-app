@@ -20,18 +20,18 @@ Always use the link with `?event=buller-2026`. A phone that last opened Buffalo 
 
 ## Codes
 
-Codes work in capitals or small letters.
+The codes aren't on this page because this site is public. They're on the private code sheet Event HQ holds, and on the staff app under **Stations**, then **Show codes**. Codes work in capitals or small letters.
 
-| Place | Code | Who | What they see |
-| --- | --- | --- | --- |
-| Mt Stirling aid station | STIRLING | Aid Station Manager and a bib logger | Bib log, runner pulling out, report in, ask Event HQ, stocktake |
-| Mirimbah Park aid station | MIRIMBAH | Aid Station Manager and a bib logger | The same |
-| Northside Express | NORTHSIDE | The water point volunteer | Bib log and runner pulling out |
-| Finish line | FINISH | The finish volunteer | Bib log and runner pulling out |
-| Craig's Hut gate | CRAIGS | Only if a volunteer there can log bibs | Bib log and runner pulling out |
-| Howqua Gap Hut | HOWQUA | Only if a volunteer there can log bibs | Bib log and runner pulling out |
+| Place | Who | What they see |
+| --- | --- | --- |
+| Mt Stirling aid station | Aid Station Manager and a bib logger | Bib log, runner pulling out, report in, ask Event HQ, stocktake |
+| Mirimbah Park aid station | Aid Station Manager and a bib logger | The same |
+| Northside Express | The water point volunteer | Bib log and runner pulling out |
+| Finish line | The finish volunteer | Bib log and runner pulling out |
+| Craig's Hut gate | Only if a volunteer there can log bibs | Bib log and runner pulling out |
+| Howqua Gap Hut | Only if a volunteer there can log bibs | Bib log and runner pulling out |
 
-**Team code: `buller`.** Station codes go in the **Station** tab. The team code goes in the **Where** tab, under **Show me on the Control map**. Anyone with it (the roaming safety 4WD, sweeps, crew) shows on Event HQ's Control map.
+Station codes go in the **Station** tab. The team code goes in the **Where** tab, under **Show me on the Control map**. Anyone with it (the roaming safety 4WD, sweeps, crew) shows on Event HQ's Control map.
 
 ## Every volunteer, on wifi or good signal (Saturday is best)
 
@@ -56,7 +56,7 @@ Codes work in capitals or small letters.
 
 ## Event HQ during the day
 
-- Safety: there are no Safety Officer posts. Chad roams in the 4WD. With the field app's **Show me on the Control map** on (team code `buller`), the 4WD shows on the Control map, as do the sweeps' inReach units from Saturday 06:00.
+- Safety: there are no Safety Officer posts. Chad roams in the 4WD. With the field app's **Show me on the Control map** on (with the team code), the 4WD shows on the Control map, as do the sweeps' inReach units from Saturday 06:00.
 - **Stations** shows every report, request (tap On its way, then Done), stocktake, withdrawal and hold.
 - **Bib log**: each post's count, **Find a bib** for a runner's full history, and **Not home yet**: runners logged on course but not at the finish line and not withdrawn, longest since logged first.
 - **Find** answers a bib ("#145") from the bib log, and a place name ("Craig's Hut").
