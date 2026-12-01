@@ -38,11 +38,13 @@
     return (o.length ? '<b class="care-hq-bad">Out: ' + esc(o.join(', ')) + '</b> ' : '') + (l.length ? 'Low: ' + esc(l.join(', ')) : '') + (!o.length && !l.length ? 'All good' : ''); };
   // The words the station picked for each question (js/station.js).
   const LVQ = { stock: { green: 'Good', amber: 'Getting low', red: 'Need help now' }, staff: { green: 'Enough', amber: 'Short', red: 'Need help now' }, crowd: { green: 'Quiet', amber: 'Busy', red: 'Too crowded' } };
-  let loadedAt = 0, rows = [], codes = {}, shown = false, timer = null, err = '', holdPick = null, showCodes = false, since = 0, wds = [], bibQ = '', allOut = false;
+  let pwChanged = false, loadedAt = 0, rows = [], codes = {}, shown = false, timer = null, err = '', holdPick = null, showCodes = false, since = 0, wds = [], bibQ = '', allOut = false;
 
   async function api(path, body) {
     const r = await fetch(BASE + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-RC-Password': pw() }, body: JSON.stringify(Object.assign({ who: who() }, body)) } : { headers: { 'X-RC-Password': pw() }, cache: 'no-store' });
     const j = await r.json().catch(() => ({}));
+    // The saved staff password no longer works (it was changed on the Worker): forget it, so Control asks again.
+    if (r.status === 401 && !DEMO && window.MedPlan && MedPlan.lock) { pwChanged = true; MedPlan.lock(); throw new Error(''); }
     if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
     return j;
   }
@@ -74,7 +76,8 @@
   function render() {
     if (!shown) return;
     if (!BASE) { box.innerHTML = '<div class="rc-msg"><h2>Stations</h2><p>Needs the SingleTrack Worker (tools/SINGLETRACK_WORKER.md).</p></div>'; return; }
-    if (!pw()) { box.innerHTML = `<div class="rc-msg"><h2>Stations</h2><p>Unlock ${esc(ST.hq)} on the Control tab with the staff password first.</p></div>`; return; }
+    if (!pw()) { box.innerHTML = `<div class="rc-msg"><h2>Stations</h2><p>${pwChanged ? 'The staff password has changed. Unlock again on the Control tab with the new one.' : 'Unlock ' + esc(ST.hq) + ' on the Control tab with the staff password first.'}</p></div>`; return; }
+    pwChanged = false;
     const reqs = rows.filter(x => x.kind === 'request' && x.state !== 'done').sort((a, b) => a.t - b.t), H = activeHolds(), st = STATIONS.map(p => status(p));
     const hand = p => rows.filter(x => x.kind === 'handover' && x.post === p).sort((a, b) => b.t - a.t)[0];
     box.innerHTML = `<div class="sh">
