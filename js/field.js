@@ -825,7 +825,7 @@
     key: 'stIntroField', done: offlineCard, quiet: !!(RP && RP.bib),
     steps: [
       () => ({ title: ST.app('Field'), html: `<p>For Safety Officers, sweeps, aid station crews and medics out on the course.</p>
-        <p>It tells you exactly where you are on the course, the quickest way out, and sends your location to Event HQ in one tap. Once it's set up it works with no signal.</p>` }),
+        <p>It tells you exactly where you are on the course, the quickest way out, and sends your location to ${esc(ST.hq)} in one tap. Once it's set up it works with no signal.</p>` }),
       GPTIntro.installStep(ST.app('Field'), 'Do this first, before saving the map. On iPhone, the home screen app keeps its own copy, so a map saved here in the browser would have to download again.'),
       GPTIntro.saveStep(offlineCard),
       () => ({ title: '3. How to use it', html: `<ul class="rn-tablist">
