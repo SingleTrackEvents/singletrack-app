@@ -64,7 +64,8 @@
     // { saved, have, total, when, current } where current means saved from this version of the map.
     async status() {
       if (!this.available()) return { saved: false, have: 0, total: T.count };
-      const c = await caches.open(OFFLINE), have = (await c.keys()).length, d = read();
+      // Only this event's map squares count (the cache is shared with any other event's saved map).
+      const c = await caches.open(OFFLINE), keys = new Set((await c.keys()).map(r => r.url)), have = urls().filter(u => keys.has(u)).length, d = read();
       return { saved: have >= T.count, have, total: T.count, when: d && d.t, current: !!d && d.v === T.version };
     },
     // Saves every tile not already on the phone, a few at a time. progress(done, total).

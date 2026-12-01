@@ -86,6 +86,13 @@
     // runner's time), marked noCut so it's never shown as a cut-off.
     const F = P[P.length - 1];
     if (!F.ct && F.ft && P[0].ft) { F.ct = new Date(P[0].ft.getTime() + 3 * (F.ft - P[0].ft)); F.noCut = true; }
+    // A point with no cut-off of its own (Buller's Craig's Hut, Howqua Gap, the summit): one in proportion between the
+    // cut-offs either side, for the pace sums only (noCut, never shown as a cut-off).
+    for (let i = 1; i < P.length - 1; i++) if (!P[i].ct) {
+      let b = i + 1; while (b < P.length - 1 && !P[b].ct) b++;
+      const a = P[i - 1], c = P[b], f = (P[i].km - a.km) / ((c.km - a.km) || 1);
+      if (a.ct && c.ct) { P[i].ct = new Date(a.ct.getTime() + (c.ct - a.ct) * f); P[i].noCut = true; }
+    }
     // Out-and-back courses: the turnaround becomes a point too (its times are in proportion; no cut-off).
     E.AID.filter(a => a.kind === 'turn').forEach(a => {
       const i = P.findIndex(p => p.gk > a.trail_km); if (i < 1) return;
@@ -199,5 +206,8 @@
   const stagesOf = r => r.stages.map(id => prepare(R.stages[id], r.course));
   // A stage race opens on today's stage (or the next one).
   const currentStage = (r, now) => { const list = stagesOf(r); return list.find(s => s.points[s.points.length - 1].ct.getTime() > (now || Date.now())) || list[0]; };
-  window.GPTRaces = { R, mel, fmt, hm, when, dur, words, engineFor, prepare, stagesOf, currentStage, toRace, toCourse, timeAt, interpKm, paceAt, livePace, liveEta, ridge };
+  // Distinct aid stations on a stage: points of kind 'aid', one per place (a "(second pass)" or "(second visit)" is the
+  // same aid station again). Water points, checkpoints, the start and the finish don't count.
+  const aidCount = S => new Set(S.points.filter(p => p.kind === 'aid').map(p => p.name.replace(/\s*\((?:second|third|\d+(?:st|nd|rd|th)) (?:pass|visit)\)\s*$/i, '').trim().toLowerCase())).size;
+  window.GPTRaces = { R, mel, fmt, hm, when, dur, words, engineFor, prepare, stagesOf, currentStage, toRace, toCourse, timeAt, interpKm, paceAt, livePace, liveEta, ridge, aidCount };
 })();

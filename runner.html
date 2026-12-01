@@ -8,11 +8,11 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#223c2c" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12231a" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="lib/fonts.css?v=31">
-<link rel="stylesheet" href="lib/leaflet.css?v=31">
-<link rel="stylesheet" href="css/app.css?v=31">
-<link rel="stylesheet" href="css/field.css?v=31">
-<link rel="stylesheet" href="css/runner.css?v=31">
+<link rel="stylesheet" href="lib/fonts.css?v=32">
+<link rel="stylesheet" href="lib/leaflet.css?v=32">
+<link rel="stylesheet" href="css/app.css?v=32">
+<link rel="stylesheet" href="css/field.css?v=32">
+<link rel="stylesheet" href="css/runner.css?v=32">
 </head>
 <body class="field runner">
 <header class="top">
@@ -77,7 +77,7 @@
     <div data-for="crew" hidden>
       <section class="fd-card">
         <h2>Your runner</h2>
-        <p class="fd-hint">Their expected times come from live tracking when you follow them on the Track tab, or from where they were last seen.</p>
+        <p class="fd-hint" id="rnCrewHint">Their expected times come from where they were last seen.</p>
         <label class="rn-crewpick" id="rnCrewBibRow" hidden><span>Runner</span><select id="rnCrewBib" class="rn-schedfor"></select></label>
         <p id="rnCrewLive" class="fd-hint" hidden></p>
         <div class="rn-seen">
@@ -204,21 +204,21 @@
   <button type="button" data-tab="gear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a4 4 0 0 1 8 0v2 M5 7h14l-1 13H6z M10 12l2 2 3-4"/></svg><span>Gear</span></button>
 </nav>
 
-<script src="js/live.js?v=31"></script>
-<script src="js/viewport.js?v=31"></script>
-<script src="lib/leaflet.js?v=31"></script>
-<script src="js/heading.js?v=31"></script>
-<script src="events/events.js?v=31"></script>
-<script src="js/event.js?v=31"></script>
+<script src="js/live.js?v=32"></script>
+<script src="js/viewport.js?v=32"></script>
+<script src="lib/leaflet.js?v=32"></script>
+<script src="js/heading.js?v=32"></script>
+<script src="events/events.js?v=32"></script>
+<script src="js/event.js?v=32"></script>
 <script>ST.load('config.js')</script>
 <script>ST.load('course.js')</script>
 <script>ST.load('courses.js')</script>
 <script>ST.load('course-w3w.js')</script>
 <script>ST.load('access-edits.js')</script>
-<script src="js/engine.js?v=31"></script>
+<script src="js/engine.js?v=32"></script>
 <script>ST.load('tiles.js')</script>
-<script src="js/basemap.js?v=31"></script>
-<script src="js/profile.js?v=31"></script>
+<script src="js/basemap.js?v=32"></script>
+<script src="js/profile.js?v=32"></script>
 <script>ST.load('pacing.js')</script>
 <script>ST.load('races.js')</script>
 <script>ST.load('splits.js')</script>
@@ -226,12 +226,12 @@
 <script>ST.load('runner-info.js')</script>
 <script>ST.load('safety-cards.js')</script>
 <script>ST.load('crew-drives.js')</script>
-<script src="js/races.js?v=31"></script>
+<script src="js/races.js?v=32"></script>
 <script>ST.load('demo-runners.js')</script>
-<script src="js/demo.js?v=31"></script>
-<script src="js/timing.js?v=31"></script>
-<script src="js/tracking.js?v=31"></script>
-<script src="js/runner.js?v=31"></script>
-<script src="js/track-tab.js?v=31"></script>
+<script src="js/demo.js?v=32"></script>
+<script src="js/timing.js?v=32"></script>
+<script src="js/tracking.js?v=32"></script>
+<script src="js/runner.js?v=32"></script>
+<script src="js/track-tab.js?v=32"></script>
 </body>
 </html>

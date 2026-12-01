@@ -438,9 +438,10 @@
       else if (h <= SO.n / 4) extra += `<p>Safety Officers on post now at <b>${st.filter(s => SO.posts.some(p => p.station === s.name && p.a <= h && p.z > h)).length} of ${st.length}</b> stations.</p>`;
     }
     if (here && mapNow && Date.now() - here.t < 30 * 60e3) extra += `<p class="rn-hero-now"><span class="rn-dim">Where you were at ${tf.format(new Date(here.t))}:</span><br>${mapNow}</p>`;
+    const nAid = RX.aidCount ? RX.aidCount(S) : 0;
     $('fdHero').innerHTML = `<p class="rn-hero-race">${esc(race.label)}${race.stages.length > 1 ? ' · ' + esc(stage.label) : ''}</p>
       <p class="rn-hero-count">${count}</p>
-      <div class="rn-hero-facts"><span><b>${one(fin.km)}</b> km</span><span><b>+${fin.up.toLocaleString('en-AU')}</b> m</span><span><b>${P.length - 2}</b> aid points</span></div>
+      <div class="rn-hero-facts"><span><b>${one(fin.km)}</b> km</span><span><b>+${fin.up.toLocaleString('en-AU')}</b> m</span>${nAid ? `<span><b>${nAid}</b> aid point${nAid === 1 ? '' : 's'}</span>` : ''}</div>
       <p>Start <b>${RX.when(P[0].ft)}</b> at ${esc(P[0].name)}${fin.noCut ? '' : `<br>Final cut-off <b>${RX.when(fin.ct)}</b> at ${esc(fin.name)}`}</p>${extra}${RX.ridge ? RX.ridge(S) : ''}`;
     // The next cut-offs on this race (for sweeps), with how long until each.
     const nxt = P.filter((x, i) => i && x.ct && !x.noCut && x.ct.getTime() > now).slice(0, 3);
@@ -453,6 +454,14 @@
   let profile = null;
 
   // ---------- send my location (WhatsApp) ----------
+  // With no drive times there's no vehicle access line: name the aid stations either side instead (once if they're the
+  // same place, as at an out-and-back).
+  function wayOut(r, E) {
+    const p = r.aid && r.aid.prev, n = r.aid && r.aid.next, nm = x => (E.cleanName ? E.cleanName(x.a) : x.a.name).replace(/\s*\((second|third) (pass|visit)\)$/i, '');
+    if (!p && !n) return '';
+    const same = p && n && nm(p) === nm(n);
+    return 'Nearest help: ' + [p ? `${nm(p)} ${one(p.distKm)} km back` : '', n && !same ? `${nm(n)} ${one(n.distKm)} km ahead` : ''].filter(Boolean).join(', ') + '.';
+  }
   function message(urgent) {
     const r = here.r, E = here.E, note = $('fdNote').value.trim(), S = here.S || { tier: 'on' };
     const long = S.tier === 'long', w = long ? null : r.results.slice().sort((a, b) => a.walk - b.walk)[0];
@@ -467,7 +476,7 @@
       `${here.gps ? 'Fix' : 'Km entered'} at ${tf.format(new Date(fixT))}, ${ago(Date.now() - fixT)}.`,
       here.w3w ? `what3words ///${here.w3w}` : here.near ? `what3words ///${here.near.words} (${savedNote()})` : '',
       `Map: https://maps.google.com/?q=${here.lat.toFixed(5)},${here.lon.toFixed(5)}`,
-      w ? `Nearest vehicle access: ${E.cleanName(w.a)}${E.isGated(w.a) ? ' (gated)' : ''}, ${one(w.walkKm)} km walk.` : '',
+      w ? `Nearest vehicle access: ${E.cleanName(w.a)}${E.isGated(w.a) ? ' (gated)' : ''}, ${one(w.walkKm)} km walk.` : wayOut(r, E),
       urgent && !long && r.best ? `Fastest team: ${r.best.base.name}, about ${E.fmt(r.best.total)}${r.night ? ', night times' : ''}.` : '',
       !long && window.GPTTrack ? GPTTrack.line(r, E, { vehicle: w }) : '',
       `Sent ${tf.format(new Date())} from ${ST.app('Field')}.`
@@ -826,7 +835,7 @@
     key: 'stIntroField', done: offlineCard, quiet: !!(RP && RP.bib),
     steps: [
       () => ({ title: ST.app('Field'), html: `<p>For Safety Officers, sweeps, aid station crews and medics out on the course.</p>
-        <p>It tells you exactly where you are on the course, the quickest way out, and sends your location to Event HQ in one tap. Once it's set up it works with no signal.</p>` }),
+        <p>It tells you exactly where you are on the course, the quickest way out, and sends your location to ${esc(ST.hq)} in one tap. Once it's set up it works with no signal.</p>` }),
       GPTIntro.installStep(ST.app('Field'), 'Do this first, before saving the map. On iPhone, the home screen app keeps its own copy, so a map saved here in the browser would have to download again.'),
       GPTIntro.saveStep(offlineCard),
       () => ({ title: '3. How to use it', html: `<ul class="rn-tablist">

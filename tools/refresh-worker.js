@@ -216,7 +216,7 @@ async function raceControl(req, env, url, c, ctx) {
       log: log.results,
       live: {
         help_on: S.help_on === '1', field_code: S.field_code || '', med_code: S.med_code || '',
-        garmin: { on: !!env.GARMIN_PASSWORD, last: +S.garmin_last || 0, err: S.garmin_err || '' },
+        garmin: { on: !!env.GARMIN_PASSWORD && garminWindow(cfg(env), Date.now()), last: +S.garmin_last || 0, err: S.garmin_err || '' },
         notices: nt.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, t: r.created, until: r.until })),
         field: fp.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, name: r.name, t: r.t })),
         faults: fa.results[0] || { n: 0 }, alerts: (ps.results[0] || {}).n || 0,
@@ -242,9 +242,11 @@ async function raceControl(req, env, url, c, ctx) {
     return json({ now, faults: r.results.map(x => Object.assign(JSON.parse(x.data), { sig: x.sig, n: x.n, first: x.first, last: x.last })) });
   }
   // The stations for HQ: every entry in the last 36 hours, and the station codes.
+  // since: only rows added or changed after it (the bib log makes the full list big).
   if (url.pathname === '/rc/stn' && req.method === 'GET') {
     await ensureLive(db);
-    const r = await db.prepare('SELECT id, post, kind, data, who, t, updated FROM stn WHERE t > ?1 ORDER BY t DESC LIMIT 2000').bind(now - 36 * 3600e3).all();
+    const since = Math.max(0, +url.searchParams.get('since') || 0);
+    const r = await db.prepare('SELECT id, post, kind, data, who, t, updated FROM stn WHERE t > ?1 AND updated > ?2 ORDER BY t DESC LIMIT 10000').bind(now - 36 * 3600e3, since).all();
     return json({ now, codes: JSON.parse((await getSetting(db, 'stn_codes')) || '{}'), rows: r.results.map(x => Object.assign(JSON.parse(x.data), { id: x.id, post: x.post, kind: x.kind, who: x.who, t: x.t, updated: x.updated })) });
   }
   // The medical log for HQ: every entry, never the clinical notes (those stay with the Medical Team).
@@ -676,7 +678,8 @@ const LIVE_SCHEMA = [
   // Aid stations (the Aid Station Manager screen, scope 4.3): each signs in with its own station code (settings
   // stn_codes, set by HQ) and only ever sees its own station. kind: report (open, status, close: stock, staff and crowd
   // levels and a note), request (supplies from HQ, with HQ's state), holdack (confirming a hold), handover (a note for
-  // the next shift), and from HQ: hold (post is a station or '*') and release (data.hold names the hold).
+  // the next shift), bib (a runner logged through by hand: data.bib), bibx (that log undone: data.of), and from HQ: hold
+  // (post is a station or '*') and release (data.hold names the hold).
   'CREATE TABLE IF NOT EXISTS stn (id TEXT PRIMARY KEY, post TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, who TEXT, t INTEGER NOT NULL, updated INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS stn_updated ON stn (updated)'
 ];
@@ -741,9 +744,13 @@ async function liveState(env) {
 // new point goes into field_track (app 'garmin') and the latest of each unit into field_pos, so they show on the
 // Control map with the field phones and come out in Download tracks. Only points newer than the last one seen are
 // asked for. An inReach in SOS is flagged (sos) on the board.
+// One MapShare password serves every event (the Worker-wide GARMIN_PASSWORD secret; an event's own
+// GARMIN_PASSWORD_<ID> wins if set). The sweeps' units are shared between events, so each event reads them only around
+// its own race: from a day before its race window (ARCHIVE_FROM, for set-up and test messages) to 12 hours after it.
+const garminWindow = (c, now) => { const a = Date.parse(c.ARCHIVE_FROM), z = Date.parse(c.ARCHIVE_TO); return !(a && z) || (now >= a - 24 * 3600e3 && now <= z + 12 * 3600e3); };
 async function garminPoll(env, db, now) {
   const c = cfg(env);
-  if (!env.GARMIN_PASSWORD || !c.GARMIN_SHARE || now - mem(db).garminAt < 55e3) return null;
+  if (!env.GARMIN_PASSWORD || !c.GARMIN_SHARE || !garminWindow(c, now) || now - mem(db).garminAt < 55e3) return null;
   mem(db).garminAt = now;
   await ensureLive(db);
   const last = +(await getSetting(db, 'garmin_last')) || 0;
@@ -793,7 +800,8 @@ async function liveApi(req, env, url, c, ctx) {
   if (path === '/push/news' && req.method === 'GET') return json(await pushNews(db, String(url.searchParams.get('ep') || ''), now));
   if (req.method !== 'POST') return json({ error: 'Not found' }, 404);
   const raw = await req.text();
-  if (raw.length > 6000) return json({ error: 'Too big' }, 413);
+  // Station batches (20 entries, some with notes or a stocktake) get more room, so a queue never sticks on one big batch.
+  if (raw.length > (path === '/stn/add' || path === '/care/add' ? 24000 : 6000)) return json({ error: 'Too big' }, 413);
   let b;
   try { b = JSON.parse(raw); } catch (e) { return json({ error: 'Bad request' }, 400); }
   if (!b || typeof b !== 'object') return json({ error: 'Bad request' }, 400);
@@ -809,24 +817,36 @@ async function liveApi(req, env, url, c, ctx) {
     if (path === '/stn/in') return json({ ok: true, post });
     if (path === '/stn/list') {
       // The yard sees every station; a station sees its own rows, holds and releases.
-      const r = yard ? await db.prepare('SELECT id, post, kind, data, who, t, updated FROM stn WHERE t > ?1 ORDER BY t DESC LIMIT 2000').bind(now - 36 * 3600e3).all()
-        : await db.prepare("SELECT id, post, kind, data, who, t, updated FROM stn WHERE (post = ?1 OR post = '*' OR kind IN ('hold', 'release')) AND t > ?2 ORDER BY t DESC LIMIT 400").bind(post, now - 36 * 3600e3).all();
+      // since: only rows added or changed after it, so a phone with weak signal isn't sent its whole bib log every time.
+      const since = Math.max(0, num(b.since, 0, 1e14) || 0);
+      const r = yard ? await db.prepare("SELECT id, post, kind, data, who, t, updated FROM stn WHERE t > ?1 AND updated > ?2 AND kind NOT IN ('bib', 'bibx') ORDER BY t DESC LIMIT 2000").bind(now - 36 * 3600e3, since).all()
+        : await db.prepare("SELECT id, post, kind, data, who, t, updated FROM stn WHERE (post = ?1 OR post = '*' OR kind IN ('hold', 'release')) AND t > ?2 AND updated > ?3 ORDER BY t DESC LIMIT 5000").bind(post, now - 36 * 3600e3, since).all();
       const rows = r.results.map(x => Object.assign(JSON.parse(x.data), { id: x.id, post: x.post, kind: x.kind, who: x.who, t: x.t, updated: x.updated }))
         .filter(x => yard || x.kind !== 'hold' || x.post === '*' || x.post === post);
       return json({ now, post, rows });
     }
-    if (!(await allow(db, 'stn:' + ip, 400, 60 * 60e3))) return json({ error: 'Too many entries from this phone. Wait a while.' }, 429);
+    if (!(await allow(db, 'stn:' + ip, 3000, 60 * 60e3))) return json({ error: 'Too many entries from this phone. Wait a while.' }, 429);
     const ops = [], saved = [], tm = t => new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(t));
     const LV = ['green', 'amber', 'red'];
     for (const e of (Array.isArray(b.entries) ? b.entries : [b.entry]).slice(0, 30)) {
       if (!e || typeof e !== 'object') continue;
-      const KINDS = yard ? ['stock', 'run', 'runstate', 'reqstate', 'trigger', 'handover'] : ['report', 'request', 'holdack', 'handover', 'stock', 'runstate'];
+      const KINDS = yard ? ['stock', 'run', 'runstate', 'reqstate', 'trigger', 'handover'] : ['report', 'request', 'holdack', 'handover', 'stock', 'runstate', 'bib', 'bibx'];
       const id = txt(e.id, 40), kind = KINDS.includes(e.kind) ? e.kind : null;
       if (!/^[A-Za-z0-9-]{8,40}$/.test(id) || !kind) continue;
       if (await db.prepare('SELECT id FROM stn WHERE id = ?1').bind(id).first()) { saved.push(id); continue; }
       const t = Math.min(now, num(e.t, 0, 1e14) || now), who = txt(e.who, 40);
       let d, text, at = post;
       const LVL = ['plenty', 'half', 'low', 'out'], RUN = yard ? ['loaded', 'onway', 'delivered'] : ['received'];
+      if (kind === 'bib' || kind === 'bibx') {
+        // The bib log: one row per runner logged through, and its undo. Too many for HQ's log, so none goes there.
+        // Bibs as one form: capitals, no leading zeros ("007" is bib 7). An undo only for a bib at the same post.
+        d = kind === 'bib' ? { bib: txt(e.bib, 8).toUpperCase().replace(/^0+(?=.)/, '') } : { of: txt(e.of, 40) };
+        if (kind === 'bib' ? !/^[A-Z0-9]{1,8}$/.test(d.bib) : !/^[A-Za-z0-9-]{8,40}$/.test(d.of)) continue;
+        if (kind === 'bibx' && !(await db.prepare("SELECT id FROM stn WHERE id = ?1 AND kind = 'bib' AND post = ?2").bind(d.of, post).first())
+          && !(Array.isArray(b.entries) && b.entries.some(x => x && x.id === d.of && x.kind === 'bib'))) { saved.push(id); continue; }
+        ops.push(db.prepare('INSERT INTO stn (id, post, kind, data, who, t, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, post, kind, JSON.stringify(d), who, t, now));
+        saved.push(id); continue;
+      }
       if (kind === 'stock') {
         // A stocktake: each item's level (and a count where given). The yard says which of its places it counted.
         const levels = {}, counts = {};
@@ -894,7 +914,10 @@ async function liveApi(req, env, url, c, ctx) {
     if (!role) { await allow(db, 'code:' + ip, 12, 10 * 60e3); return json({ error: 'That code isn\'t right' }, 401); }
     if (path === '/care/list') {
       const since = num(b.since, 0, 1e14) || now - 36 * 3600e3;
-      const r = await db.prepare('SELECT id, kind, bib, name, race, post, type, outcome, reason, notes, who, role, t, updated, deleted FROM care WHERE updated > ?1 ORDER BY t DESC LIMIT 500').bind(since).all();
+      // A station code (not the team or medical code) sees only its own station's rows.
+      const own = stnPost && role !== 'medical' && !(fc && sameText(code, fc.toLowerCase()));
+      const r = own ? await db.prepare('SELECT id, kind, bib, name, race, post, type, outcome, reason, notes, who, role, t, updated, deleted FROM care WHERE updated > ?1 AND post = ?2 ORDER BY t DESC LIMIT 500').bind(since, stnPost).all()
+        : await db.prepare('SELECT id, kind, bib, name, race, post, type, outcome, reason, notes, who, role, t, updated, deleted FROM care WHERE updated > ?1 ORDER BY t DESC LIMIT 500').bind(since).all();
       return json({ now, role, care: r.results.map(x => role === 'medical' ? x : Object.assign(x, { notes: null })) });
     }
     if (!(await allow(db, 'care:' + ip, 300, 60 * 60e3))) return json({ error: 'Too many entries from this phone. Wait a while.' }, 429);
@@ -908,7 +931,9 @@ async function liveApi(req, env, url, c, ctx) {
       if ((kind === 'seen' || kind === 'clear') && !/^[A-Za-z0-9-]{8,40}$/.test(txt(e.type, 40))) continue;
       if (!/^[A-Za-z0-9-]{8,40}$/.test(id) || !kind) continue;
       const bib = txt(e.bib, 8).replace(/[^0-9A-Za-z]/g, ''), post = stnPost || txt(e.post, 60), t = Math.min(now, num(e.t, 0, 1e14) || now);
-      const old = await db.prepare('SELECT id, outcome, deleted FROM care WHERE id = ?1').bind(id).first();
+      const old = await db.prepare('SELECT id, outcome, deleted, post, role FROM care WHERE id = ?1').bind(id).first();
+      // Only the Medical Team changes a medical entry, and a station only changes its own.
+      if (old && ((old.role === 'medical' && role !== 'medical') || (stnPost && role !== 'medical' && old.post !== stnPost))) { saved.push(id); continue; }
       const del = e.deleted === true ? now : null;
       ops.push(db.prepare('INSERT INTO care (id, kind, bib, name, race, post, type, outcome, reason, notes, who, role, t, updated, deleted) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15) ' +
         'ON CONFLICT(id) DO UPDATE SET bib = ?3, name = ?4, race = ?5, post = ?6, type = ?7, outcome = ?8, reason = ?9, notes = COALESCE(?10, care.notes), who = ?11, updated = ?14, deleted = ?15')
@@ -1303,9 +1328,16 @@ const ONE = {
 // Each event has its own address (https://singletrack-live.chad-ad3.workers.dev/e/<event id>/...), its own D1 database
 // (bound as DB_<EVENT_ID>, for example DB_BUFFALO_2027) and, if set, its own secrets with the same suffix
 // (RC_PASSWORD_BUFFALO_2027, TIMING_URL_..., NTFY_TOPIC_..., GARMIN_PASSWORD_...). An event's settings are in EVENTS.
+// GARMIN_PASSWORD is normally one Worker-wide secret for every event: each event reads MapShare only around its race.
 // Adding an event: an entry here, a new D1 database bound as DB_<ID>, and its RC_PASSWORD_<ID> secret
 // (tools/SINGLETRACK_WORKER.md).
 const EVENTS = {
+  'buller-2026': {
+    NAME: 'Mt Buller SkyRun', HQ: 'Event HQ',
+    ARCHIVE_FROM: '2026-12-06T06:00:00+11:00', ARCHIVE_TO: '2026-12-06T19:00:00+11:00',
+    SITE_CONFIG: 'https://singletrackevents.github.io/singletrack-app/events/buller-2026/config.js',
+    REPO: 'SingleTrackEvents/singletrack-app', GARMIN_SHARE: 'Singletracksweeps'
+  },
   'buffalo-2027': {
     NAME: 'Buffalo Stampede', HQ: 'Event HQ',
     ARCHIVE_FROM: '2027-03-19T16:00:00+11:00', ARCHIVE_TO: '2027-03-21T20:00:00+11:00',

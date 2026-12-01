@@ -1147,3 +1147,6 @@ body.on-rc .foot { display: none; }
 .sh-holdform { border: 2px solid #b3261e; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
 .sh-holdform label { display: inline-flex; gap: 4px; align-items: center; margin: 2px 10px 2px 0; font-size: 14px; }
 .sh .rk-box { margin-top: 12px; }
+/* HQ's bib search (js/stations-hq.js) */
+.sh-bibf { display: flex; gap: 8px; margin: 10px 0; max-width: 360px; }
+.sh-bibf .rk-in { flex: 1; margin: 0; }

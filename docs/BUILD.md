@@ -65,3 +65,16 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 
 - Safety Officer and marshal posts, the BSF27 Risk Management Plan triggers, the medical plan once Race Day Medical signs, the race medical number and the mandatory gear lists.
 - The patient record (scope 4.5), once Race Day Medical agrees (scope 12, item 1).
+- Traffic marshal posts at Buckland Valley Road, Harris Lane and Egglestons Lane (scope 4.4), and push alerts by role.
+
+## Done (1 December 2026): Mt Buller SkyRun ready for Sunday
+
+Race-day setup and checklist: [BULLER_RACE_DAY.md](BULLER_RACE_DAY.md).
+
+- **Buller on the SingleTrack Worker.** Its own database (`singletrack-buller-2026`, bound as `DB_BULLER_2026`) and staff password (`RC_PASSWORD_BULLER_2026`), set up and deployed through the Cloudflare API.
+- **Station tab for Running Wild**, kept to what Buller needs (cover.js `parts`): report in, stocktake (the Pack List v1.0 amounts), ask Event HQ, runner pulling out and holds. No yard: requests and stocktakes go to Event HQ.
+- **Bib log** at every post in cover.js `bibs` (Howqua Gap, Mt Stirling, Craig's Hut, Mirimbah Park, Northside Express, Finish line): type a bib, Log, Undo. Works with no signal; entries keep the place they were logged. HQ's Stations tab shows each post's count, a bib search and Not home yet. Find and Control read it too.
+- **The Margaret test** on the Station tab: runner pulling out under the bib log, plain words, 48 px chips, 15 to 16 px text, a message under each button, Call 000 and sign-out as full buttons.
+- **Buller content from the 2026 plans**: runner schedule, gear, aid and help notes, course marking and Event HQ in the help cards. what3words for every access point and along every course.
+- **Offline**: Buller saved whole at install (put buffalo-2027 back in sw.js after Sunday).
+- **HQ**: holds reach and list every post; Control takes the runner's race; Find searches place names and bibs.

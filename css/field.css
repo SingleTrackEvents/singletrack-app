@@ -276,3 +276,26 @@ details > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .sw-pts li.next b { font-size: 17px; }
 .sw-ok { font-weight: 700; color: var(--btn); white-space: nowrap; }
 .sw-field { font-size: 15px; }
+/* The bib log (js/station.js): a big box and button, the last few logged with Undo. */
+.stn-bibform { display: flex; gap: 8px; align-items: stretch; }
+.stn-bibform .stn-bibin { flex: 1; font-size: 28px; font-weight: 700; letter-spacing: 1px; padding: 8px 12px; margin: 0; }
+.stn-bibform .btn { min-width: 96px; font-size: 18px; }
+.stn-bibmsg { min-height: 1.4em; margin: 8px 0 4px; font-weight: 600; }
+.stn-bibn { margin: 6px 0; }
+.stn-bibl li { display: flex; align-items: center; gap: 10px; }
+.stn-bibl li b { font-size: 18px; min-width: 3.5em; }
+.stn-bibl li span { flex: 1; opacity: .75; }
+/* The Margaret test: big enough for one careful finger and reading glasses in bright sun. */
+.fd .care-chip { min-height: 48px; padding: 0 16px; font-size: 16px; }
+.fd .fd-hint { font-size: 15px; }
+.fd .btn.small { min-height: 44px; padding: 0 14px; }
+.fd .stn-t { font-size: 15px; }
+.fd .stk-name small, .fd .stn-t small { font-size: 14px; }
+.fd .care-msg { font-size: 16px; font-weight: 600; color: var(--ink); min-height: 1.2em; }
+.fd details > summary { min-height: 48px; display: flex; align-items: center; font-size: 17px; font-weight: 700; cursor: pointer; }
+.fd .stk-n { min-height: 44px; font-size: 16px; }
+.stn-calls { display: flex; flex-direction: column; gap: 10px; }
+.stn-calls .btn { min-height: 52px; font-size: 17px; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.stn-calls .stn-call000 { background: #b3261e; border-color: #b3261e; color: #fff; }
+.stn-calls .stn-out { margin-top: 10px; }
+.field .rn-nav button span { font-size: 12px; }

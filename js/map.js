@@ -114,11 +114,13 @@
   if (SO) { drawSO(); GPTBaseMap.overlay(map, 'Safety Officer posts', soLayer, true); setInterval(drawSO, 5 * 60e3); }
 
   // The key folds away (a button) so it doesn't cover the map on a phone; open to start with on a big screen.
+  // The main course's own name in the key (course.js label, e.g. 45km), GPT100 when it has none.
+  const MAIN_LABEL = (window.GPT100_DATA && GPT100_DATA.label) || 'GPT100';
   const legend = L.control({ position: 'bottomleft' });
   legend.onAdd = () => {
     const only = CG && CG.only();
     return G.foldKey(L.DomUtil.create('div', 'map-legend'), G.BASES.map(b => `<i style="background:${b.color}"></i>${esc(b.name)} base`).join('<br>') +
-      `<br><i class="ln" style="background:${COL.main}"></i>${only ? 'GPT100 on the ' + esc(CG.data.name.toLowerCase()) : 'GPT100'}${CG && CG.mode() === 'both' ? '<br>' + CG.legendHTML() : ''}${courses.length > 1 ? `<br><i class="ln" style="background:${COL.other}"></i>${esc(courses.filter(c => !c.main).map(c => c.label).join(', '))}` : ''}` +
+      `<br><i class="ln" style="background:${COL.main}"></i>${esc(MAIN_LABEL)}${only ? ' on the ' + esc(CG.data.name.toLowerCase()) : ''}${CG && CG.mode() === 'both' ? '<br>' + CG.legendHTML() : ''}${courses.length > 1 ? `<br><i class="ln" style="background:${COL.other}"></i>${esc(courses.filter(c => !c.main).map(c => c.label).join(', '))}` : ''}` +
       '<br><i style="background:#111"></i>Aid station or water point<br><i style="background:#888"></i>Access point<br><i style="background:#6d3b8e"></i>Gated access' +
       `<br><i class="ln" style="background:#e00000;opacity:.5"></i>Over ${G.fmt(C.redMin)} to reach` +
       (SO ? '<br><span class="so-mark on" style="display:inline-block;width:22px;margin-right:5px">SO</span>Safety Officers' : '') +
@@ -162,7 +164,8 @@
     const near = TR && TR.ready() ? TR.near(E, r.km, 3, 3) : [];
     tapPop = L.popup({ maxWidth: 280 }).setLatLng([p[0], p[1]]).setContent(
       `<b>${esc(E.name)} km ${one(r.km)}</b>${best.offM > 150 ? ` (${best.offM >= 1000 ? one(best.offM / 1000) + ' km' : Math.round(best.offM) + ' m'} from the tap)` : ''}${between}` +
-      `<br>Send <b>${esc(b.base.name)} team</b> via ${esc(E.cleanName(b.a))}${E.isGated(b.a) ? ' (gated)' : ''}: drive ${E.fmt(b.drive)}, walk ${one(b.walkKm)} km, <b>ETA ${E.fmt(b.total)}</b>${r.night ? ' (night)' : ''}${b.total > C.redMin ? ' <span style="color:var(--red);font-weight:700">(over ' + E.fmt(C.redMin) + ')</span>' : ''}` +
+      // (No team line for an event with no drive times: the aid stations either side are the answer.)
+      (b ? `<br>Send <b>${esc(b.base.name)} team</b> via ${esc(E.cleanName(b.a))}${E.isGated(b.a) ? ' (gated)' : ''}: drive ${E.fmt(b.drive)}, walk ${one(b.walkKm)} km, <b>ETA ${E.fmt(b.total)}</b>${r.night ? ' (night)' : ''}${b.total > C.redMin ? ' <span style="color:var(--red);font-weight:700">(over ' + E.fmt(C.redMin) + ')</span>' : ''}` : '') +
       (near.length ? `<br>Nearby: ${near.map(x => `bib ${esc(x.bib)} (km ${one(TR.cur(x))})`).join(', ')}` : '') +
       `<br><a class="btn small" style="margin-top:6px" href="${esc(findHref(hash))}">Open in Find</a>`).openOn(map);
   });

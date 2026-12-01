@@ -6,10 +6,10 @@
 //   precache: saved on every phone when the app installs, so it works offline before anyone opens it. Keep this to
 //   the events coming up (a pack can be over 1 MB); any other event is saved the first time someone opens it.
 window.ST_EVENTS = [
-  { id: 'buller-2026', name: 'Mt Buller SkyRun', short: 'Buller', series: 'Running Wild', place: 'Mt Buller, Victoria', hq: 'Race HQ', color: '#223c2c',
-    from: '2026-12-06', to: '2026-12-06', logo: 'logo.png', logoW: 77, logoLight: 'logo-light.png',
-    modules: ['find', 'weather', 'control', 'field', 'tracking'] },
+  { id: 'buller-2026', name: 'Mt Buller SkyRun', short: 'Buller', series: 'Running Wild', place: 'Mt Buller, Victoria', hq: 'Event HQ', color: '#223c2c',
+    from: '2026-12-06', to: '2026-12-06', logo: 'logo.png', logoW: 77, logoLight: 'logo-light.png', precache: true,
+    modules: ['find', 'weather', 'control', 'field', 'tracking', 'aid'] },
   { id: 'buffalo-2027', name: 'Buffalo Stampede', short: 'Buffalo', series: 'SingleTrack', place: 'Bright, Victoria', hq: 'Event HQ', color: '#1d1d1b',
-    from: '2027-03-19', to: '2027-03-21', logo: 'logo.png', logoW: 84, logoLight: 'logo-light.png', precache: true,
+    from: '2027-03-19', to: '2027-03-21', logo: 'logo.png', logoW: 84, logoLight: 'logo-light.png',
     modules: ['find', 'weather', 'control', 'field', 'tracking', 'timing', 'medical', 'risk', 'runner', 'crew', 'aid', 'sweep', 'traffic'] }
 ];

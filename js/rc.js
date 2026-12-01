@@ -105,6 +105,8 @@
       if (j.live) { live = j.live; live.now = j.now; }
       if (j.incidents.length || j.log.length) render(); else { tick(); status(); renderCrew(); renderSettings(); renderMap(); }
       alarm();
+      // The bib log line on entries with a bib.
+      if (BIBP.length && [...incidents.values()].some(i => i.bib)) loadBibs().then(ch => { if (ch) renderEntries(); });
     } catch (e) { lastErr = e.message; status(); if (e.status === 401 || e.status === 503) render(); }
   }
   const ready = () => BASE && (DEMO || (window.MedPlan && window.MedPlan.unlocked() && window.MedPlan.pw()));
@@ -124,39 +126,138 @@
     render();
   }
 
+  // ---------- courses and races ----------
+  // Which course an entry's km is on: each course (the main one first), and on the main course any shorter race in
+  // config.races (from one aid station to another), whose km count from its own start. One course and no shorter race:
+  // no choice, the km is the main course's.
+  const COURSES = (G.courses || [G]).filter(E => !E.alt);
+  const endKm = E => E.route[E.route.length - 1][2];
+  const SUBS = (C.races || []).map(r => {
+    const a = (G.AID || []).find(x => x.name === r.from), b = (G.AID || []).find(x => x.name === r.to);
+    return a && b && a.trail_km + (endKm(G) - b.trail_km) > 0.05 ? { id: 'r:' + r.id, label: r.label, E: G, start: a.trail_km, end: b.trail_km, sub: true } : null;
+  }).filter(Boolean);
+  const CHOICES = COURSES.map(E => ({ id: E.id, label: E.label || E.name, E, start: 0, end: endKm(E) })).concat(SUBS);
+  const choice = id => CHOICES.find(x => x.id === id) || CHOICES[0];
+  const courseOf = i => (i && i.course && G.course ? G.course(i.course) : G);
+  // The km words for an entry: its race km for a shorter race, and which course when there's more than one.
+  function kmText(i) {
+    if (i.km == null || isNaN(i.km)) return '';
+    if (i.race && i.rkm != null) return i.race + ' km ' + (+i.rkm).toFixed(1);
+    return 'km ' + (+i.km).toFixed(1) + (CHOICES.length > 1 ? ' (' + (courseOf(i).label || courseOf(i).name) + ')' : '');
+  }
+
   // ---------- places ----------
-  // Every named place on the courses (aid stations, checkpoints, posts), for the Where box and the map pins.
+  // Every named place on the courses (aid stations, checkpoints, the bib log posts, Safety Officer posts), with its km on
+  // each course it's on, for the Where box and the map pins.
+  const clean = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').replace(/^(Start|Finish), /, '').trim();
+  const norm = s => String(s || '').toLowerCase().replace(/[\u2019'`]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  // The races' own points (data/races.js) on each course: a one-stage race's points are on its course.
+  function stagePts(E) {
+    const R = window.GPT_RACES; if (!R || !R.races) return [];
+    const r = R.races.find(x => x.stages.length === 1 && x.course === E.id && R.stages[x.stages[0]]);
+    return r ? R.stages[r.stages[0]].points.filter(p => p.km != null && p.km <= endKm(E) + 0.5) : [];
+  }
+  let placeList = null;
   function places() {
-    const out = [], seen = new Set();
-    const add = (name, lat, lon, km) => { const n = String(name || '').replace(/\s*\((Start|Finish|second pass|checkpoint)\)\s*$/i, '').replace(/^(Start|Finish), /, '').trim(); if (!n || seen.has(n.toLowerCase())) return; seen.add(n.toLowerCase()); out.push({ name: n, lat, lon, km }); };
-    (G.AID || []).forEach(a => add(a.name, a.lat, a.lon, a.trail_km));
-    (G.courses || []).forEach(E => (E.AID || []).forEach(a => add(a.name, a.lat, a.lon, E === G ? a.trail_km : null)));
-    const SO = window.GPT100_SO; if (SO) SO.stations.forEach(s => add(s.name, s.lat, s.lon, null));
-    return out;
+    if (placeList) return placeList;
+    const out = [], by = new Map();
+    const add = (name, lat, lon, E, km) => {
+      const n = clean(name); if (!n) return null;
+      let p = by.get(n.toLowerCase());
+      if (!p) {
+        if (lat == null && E && km != null) { const q = E.route[E.idxAtKm(km)]; lat = q[0]; lon = q[1]; }
+        if (lat == null) return null;
+        p = { name: n, lat, lon, km: {} }; by.set(n.toLowerCase(), p); out.push(p);
+      }
+      if (E && km != null && p.km[E.id] == null) p.km[E.id] = km;
+      return p;
+    };
+    COURSES.forEach(E => (E.AID || []).forEach(a => add(a.name, a.lat, a.lon, E, a.trail_km)));
+    COURSES.forEach(E => stagePts(E).forEach(p => add(p.name, null, null, E, p.km)));
+    // The bib log posts by their own names ("Craig's Hut gate", "Finish line"), at the place they match.
+    const P = window.ST_COVER || {};
+    (P.bibs || []).concat((P.aid || []).map(a => a.name)).forEach(n => {
+      if (by.has(clean(n).toLowerCase())) return;
+      if (/^finish/i.test(n) || /^start/i.test(n)) { const fin = /^finish/i.test(n); COURSES.forEach(E => { const q = fin ? E.route[E.route.length - 1] : E.route[0]; add(n, q[0], q[1], E, q[2]); }); return; }
+      const k = norm(n), m = out.find(p => norm(p.name) === k) || out.find(p => norm(p.name).startsWith(k) || k.startsWith(norm(p.name))) || out.find(p => norm(p.name).includes(k));
+      if (m) COURSES.forEach(E => { if (m.km[E.id] != null) add(n, m.lat, m.lon, E, m.km[E.id]); else add(n, m.lat, m.lon); });
+    });
+    const SO = window.GPT100_SO; if (SO) SO.stations.forEach(s => add(s.name, s.lat, s.lon, null, null));
+    return (placeList = out);
   }
-  // Named points along the main course, for "at" and "between": the aid stations, plus the main race's checkpoints
+  // A place typed in Where: the exact name, else the one place whose name holds every word typed ("craigs hut").
+  function placeFor(text) {
+    const k = norm(text); if (!k) return null;
+    const L = places(), ex = L.find(p => norm(p.name) === k);
+    if (ex) return ex;
+    const w = k.split(' '), hits = L.filter(p => { const n = norm(p.name); return w.every(x => n.includes(x)); });
+    return hits.length === 1 ? hits[0] : null;
+  }
+  // Named points along a course, for "at" and "between": its aid stations and checkpoints, plus its race's own points
   // (Craig's Hut gate, Northside Express, the summit at Buller), so an out-and-back isn't "between X and X".
-  let along = null;
-  function alongPts() {
-    if (along) return along;
-    const pts = (G.AID || []).map(a => ({ km: a.trail_km, name: a.name.replace(/\s*\((Start|Finish)\)\s*$/, '') }));
-    const R = window.GPT_RACES, main = R && R.races.find(r => r.course === '100'), st = main && R.stages[main.stages[0]];
-    if (st) st.points.forEach(p => { if (p.km != null && !pts.some(x => Math.abs(x.km - p.km) < 0.3)) pts.push({ km: p.km, name: p.name.replace(/^(Start|Finish), /, '') }); });
-    return (along = pts.sort((x, y) => x.km - y.km));
+  const along = {};
+  function alongPts(E) {
+    E = E || G;
+    if (along[E.id]) return along[E.id];
+    const pts = (E.AID || []).map(a => ({ km: a.trail_km, name: a.name.replace(/\s*\((Start|Finish|checkpoint)\)\s*$/, '').replace(/^(Start|Finish), /, '') }));
+    stagePts(E).forEach(p => { if (!pts.some(x => Math.abs(x.km - p.km) < 0.3)) pts.push({ km: p.km, name: p.name.replace(/^(Start|Finish), /, '') }); });
+    return (along[E.id] = pts.sort((x, y) => x.km - y.km));
   }
-  function placeAt(km) {
-    const A = alongPts(); let a = A[0], b = A[A.length - 1];
+  function placeAt(km, E) {
+    const A = alongPts(E); if (!A.length) return '';
+    let a = A[0], b = A[A.length - 1];
     for (let i = 1; i < A.length; i++) if (A[i].km >= km) { a = A[i - 1]; b = A[i]; break; }
     if (Math.abs(a.km - km) < 0.3) return 'at ' + a.name;
     if (Math.abs(b.km - km) < 0.3) return 'at ' + b.name;
     return 'between ' + a.name + ' and ' + b.name;
   }
-  // Where an entry is on the map: its own position, else its km on the main course, else a named place.
+  // Where an entry is on the map: its own position, else its km on its course, else a named place.
   function where(i) {
     if (i.lat != null && i.lon != null) return [+i.lat, +i.lon];
-    if (i.km != null && !isNaN(i.km)) { try { const E = G.course ? G.course(i.course || G.id) : G; const p = E.route[E.idxAtKm(+i.km)]; return [p[0], p[1]]; } catch (e) { } }
-    const p = i.where && places().find(x => x.name.toLowerCase() === String(i.where).toLowerCase());
+    if (i.km != null && !isNaN(i.km)) { try { const E = courseOf(i); const p = E.route[E.idxAtKm(+i.km)]; return [p[0], p[1]]; } catch (e) { } }
+    const p = i.where && placeFor(i.where);
     return p ? [p.lat, p.lon] : null;
+  }
+
+  // ---------- the bib log ----------
+  // Runners' bibs logged by hand at the posts in cover.js (the field app's Station tab), read from the Worker's station
+  // rows: kind 'bib' { bib, post, t }, and kind 'bibx' { of } undoing a bib row at the same post. Bibs compare upper
+  // case with leading zeros dropped.
+  const BIBP = (window.ST_COVER && window.ST_COVER.bibs) || [];
+  const nb = b => String(b == null ? '' : b).trim().replace(/^#/, '').toUpperCase().replace(/^0+(?=.)/, '');
+  const stn = { rows: new Map(), since: 0, at: 0, err: '', busy: null, n: 0 };
+  function loadBibs(force) {
+    if (!BIBP.length || !BASE || !ready()) return Promise.resolve(false);
+    if (!force && stn.at && now() - stn.at < 15000) return Promise.resolve(false);
+    if (stn.busy) return stn.busy;
+    stn.busy = api('/rc/stn' + (stn.since ? '?since=' + stn.since : '')).then(j => {
+      let changed = !stn.at;
+      (j.rows || []).forEach(x => { if (x.kind === 'bib' || x.kind === 'bibx') { const o = stn.rows.get(x.id); if (!o || o.updated !== x.updated) changed = true; stn.rows.set(x.id, x); } });
+      if (j.now) stn.since = j.now - 120000;
+      stn.at = now(); stn.err = ''; if (changed) stn.n++;
+      return changed;
+    }).catch(e => { stn.err = e.message; return false; }).finally(() => { stn.busy = null; });
+    return stn.busy;
+  }
+  function bibLogs(bib) {
+    const q = nb(bib), R = [...stn.rows.values()], gone = new Set(R.filter(x => x.kind === 'bibx').map(x => x.post + '|' + x.of));
+    return R.filter(x => x.kind === 'bib' && nb(x.bib) === q && !gone.has(x.post + '|' + x.id)).sort((a, b) => a.t - b.t);
+  }
+  function bibLine(bib) {
+    const b = nb(bib); if (!BIBP.length || !b) return '';
+    if (!stn.at) return stn.err ? `Bib ${b}: couldn't read the bib log (${stn.err})` : `Bib ${b}: reading the bib log...`;
+    const L = bibLogs(b), x = L[L.length - 1];
+    return x ? `Bib ${b}: last logged ${x.post} ${hm(x.t)}` : `Bib ${b}: not logged anywhere yet`;
+  }
+  // For Find: every log of a bib in time order.
+  async function bibLookup(bib) {
+    if (!BIBP.length) return { state: 'none' };
+    if (!BASE) return { state: 'noworker' };
+    if (!ready()) return { state: 'locked' };
+    await loadBibs(true);
+    if (!stn.at) return { state: 'error', err: stn.err };
+    const L = bibLogs(bib);
+    return { state: 'ok', bib: nb(bib), line: bibLine(bib), logs: L.map(x => ({ post: x.post, t: x.t, time: hm(x.t), who: x.who || '' })), err: stn.err };
   }
   // Course km of a crew position with none sent (the inReach units), when it's within 500 m of the course.
   function fieldKm(f) { if (f.km != null) return +f.km; try { const sn = G.snap(f.lat, f.lon); return sn && sn.offM <= 500 ? G.route[sn.ic][2] : null; } catch (e) { return null; } }
@@ -259,8 +360,8 @@
         if (!picking || !form) return;
         picking = false; $('hqPickMsg').hidden = true;
         form.lat = +e.latlng.lat.toFixed(5); form.lon = +e.latlng.lng.toFixed(5);
-        try { const sn = G.snap(form.lat, form.lon); form.km = sn.offM <= 300 ? Math.round(G.route[sn.ic][2] * 10) / 10 : null; } catch (x) { form.km = null; }
-        if (!form.where) form.where = form.km != null ? 'km ' + form.km.toFixed(1) + ' ' + placeAt(form.km) : 'Spot on the map';
+        snapForm();
+        if (!form.where || form.where === form.auto) form.where = form.auto = form.km != null ? kmText(formEntry()) + ' ' + placeAt(form.km, choice(form.course).E) : 'Spot on the map';
         renderForm(true);
       });
     }
@@ -339,14 +440,14 @@
   }
   function card(i) {
     const k = KINDS[kindOf(i)], closed = i.status === 'closed', t = i.times || {};
-    const loc = [i.where, i.km != null ? 'km ' + (+i.km).toFixed(1) + (i.where ? '' : ' ' + placeAt(+i.km)) : ''].filter(Boolean).join(' · ') ||
+    const loc = esc([i.where, i.km != null ? kmText(i) + (i.where ? '' : ' ' + placeAt(+i.km, courseOf(i))) : ''].filter(Boolean).join(' · ')) ||
       (i.lat != null ? `<a href="https://maps.google.com/?q=${(+i.lat).toFixed(5)},${(+i.lon).toFixed(5)}" target="_blank" rel="noopener">${(+i.lat).toFixed(4)}, ${(+i.lon).toFixed(4)}</a>` : '');
     const from = kindOf(i) === 'help' ? `<p class="hq-from">${i.needsAck && !closed ? '<b>New help request</b> from' : 'Help request from'} the ${i.source} app${i.reporter && /: /.test(i.reporter) ? ' (' + esc(i.reporter.split(': ').slice(1).join(': ')) + ')' : ''}.</p>` : '';
     const ups = log.filter(l => l.incident === i.id && l.kind === 'note').slice(0, 6).reverse();
     return `<div class="hq-card${closed ? ' closed' : ''}${i.needsAck && !closed ? ' rc-needsack' : ''}" data-id="${i.id}" style="--k:${k.col}">
       <div class="hq-card-top"><span class="hq-kind">${esc(k.short)}</span><b>${i.bib ? 'Bib ' + esc(i.bib) : '#' + (i.num || '…')}</b><span class="hq-loc">${loc}</span>
         <span class="hq-age" data-t0="${t.call || i.created}">${closed ? 'Sorted ' + hm(t.closed) : ''}</span></div>
-      ${i.desc ? `<p class="hq-what">${esc(i.desc)}</p>` : ''}${from}
+      ${i.desc ? `<p class="hq-what">${esc(i.desc)}</p>` : ''}${from}${i.bib && BIBP.length ? `<p class="hq-near hq-bibline">${esc(bibLine(i.bib))}</p>` : ''}
       ${ups.length ? `<ul class="hq-ups">${ups.map(l => `<li><time>${hm(l.t)}</time> ${esc(l.text)}${l.who ? ` <span>${esc(l.who)}</span>` : ''}</li>`).join('')}</ul>` : ''}
       ${closed ? '' : nearCrew(i)}${closed ? '' : transportHtml(i)}
       <p class="hq-meta">#${i.num || '…'} logged ${hm(t.call || i.created)}${i.by ? ' by ' + esc(i.by) : ''}${i.ackBy ? ' · acknowledged by ' + esc(i.ackBy) : ''}${i.sortedBy ? ' · sorted by ' + esc(i.sortedBy) : ''}</p>
@@ -393,25 +494,49 @@
   // ---------- quick log form ----------
   function openForm(f) {
     if (f.kind === 'note') form = { kind: 'note', desc: '' };
-    else form = Object.assign({ bib: '', where: '', desc: '' }, f);
+    else form = Object.assign({ bib: '', where: '', desc: '', course: CHOICES[0].id }, f);
     renderForm(true);
+  }
+  // The form as an entry, for its km words.
+  function formEntry() {
+    const ch = choice(form.course);
+    return ch.sub ? { km: form.km, race: ch.label, rkm: form.km - ch.start } : { km: form.km, course: ch.E.id };
+  }
+  // A spot picked on the map: its km on the chosen course (or race), when it's within 300 m of it.
+  function snapForm() {
+    const ch = choice(form.course);
+    try {
+      const sn = ch.E.snap(form.lat, form.lon), k = ch.E.route[sn.ic][2];
+      form.km = sn.offM <= 300 && k >= ch.start - 0.05 && k <= ch.end + 0.05 ? Math.round(k * 10) / 10 : null;
+    } catch (x) { form.km = null; }
   }
   function renderForm(focus) {
     const box = $('hqForm'); if (!box) return;
     if (!form) { box.innerHTML = ''; return; }
     if (box.querySelector('form') && !focus) return;  // don't wipe a form being typed in
     const note = form.kind === 'note', k = KINDS[form.kind];
+    // With more than one course (or a shorter race on the main one), the km in Where is on the race chosen here.
+    const race = !note && CHOICES.length > 1 ? `<label>Race <select name="course">${CHOICES.map(c => `<option value="${esc(c.id)}"${c.id === form.course ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select></label>` : '';
     box.innerHTML = `<form class="hq-form" autocomplete="off" style="--k:${note ? '#1d4f91' : k.col}"><h4>${note ? 'Note' : esc(k.label)}</h4>
       ${note ? '' : `<div class="hq-grid">
-        <label>Bib <input name="bib" inputmode="numeric" value="${esc(form.bib)}" placeholder="If known"></label>
+        <label>Bib <input name="bib" inputmode="numeric" value="${esc(form.bib)}" placeholder="If known"></label>${race}
         <label>Where <input name="where" list="hqPlaces" value="${esc(form.where)}" placeholder="Aid station, post or km"></label>
         <button type="button" class="btn small" data-pick>Pick on map</button>
-      </div><datalist id="hqPlaces">${places().map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`}
+      </div>${BIBP.length ? '<p class="hq-near hq-bibline" data-bibline></p>' : ''}<datalist id="hqPlaces">${places().map(p => `<option value="${esc(p.name)}">`).join('')}</datalist>`}
       <label class="hq-full">${note ? '' : 'What '}<textarea name="desc" rows="2" placeholder="${note ? 'e.g. Sweep 45 left the village. Mt Stirling aid station open.' : esc(k.ask)}">${esc(form.desc)}</textarea></label>
       <div class="hq-actions"><button class="btn small primary" type="submit">${note ? 'Add to log' : 'Log it'}</button><button class="btn small" type="button" data-cancel>Cancel</button></div></form>`;
     const f = box.querySelector('form');
-    const keep = () => { form.desc = f.desc.value; if (!note) { form.bib = f.bib.value; if (f.where.value !== form.where) { form.where = f.where.value; form.lat = form.lon = form.km = null; } } };
+    const keep = () => { form.desc = f.desc.value; if (!note) { form.bib = f.bib.value; if (f.where.value !== form.where) { form.where = f.where.value; form.auto = null; form.lat = form.lon = form.km = null; } } };
     f.addEventListener('input', keep);
+    // The bib's last log as it's typed.
+    const bl = f.querySelector('[data-bibline]');
+    const showBib = () => { if (bl && f.bib) bl.textContent = bibLine(f.bib.value); };
+    if (bl) { showBib(); f.bib.addEventListener('input', () => { showBib(); if (nb(f.bib.value)) loadBibs().then(showBib); }); if (nb(form.bib)) loadBibs().then(showBib); }
+    if (f.course) f.course.addEventListener('change', () => {
+      form.course = f.course.value;
+      // A spot picked on the map is found again on the new course; the km words follow.
+      if (form.lat != null) { snapForm(); if (form.where === form.auto) { form.where = form.auto = form.km != null ? kmText(formEntry()) + ' ' + placeAt(form.km, choice(form.course).E) : 'Spot on the map'; f.where.value = form.where; } }
+    });
     f.querySelector('[data-cancel]').addEventListener('click', () => { form = null; picking = false; if ($('hqPickMsg')) $('hqPickMsg').hidden = true; renderForm(); });
     const pk = f.querySelector('[data-pick]');
     if (pk) pk.addEventListener('click', () => { keep(); picking = true; $('hqPickMsg').hidden = false; $('rcMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
@@ -425,17 +550,28 @@
       addNote(t); form = null; renderForm(); return;
     }
     if (!form.desc.trim() && !form.bib.trim()) return flash(f.bib, f.desc);
-    // "km 12.3" (or just 12.3) in Where is a km on the main course.
-    const m = /^(?:km\s*)?(\d+(?:[.,]\d+)?)(?:\s*km)?$/i.exec(form.where.trim());
+    const ch = choice(form.course), E = ch.E, wt = form.where.trim();
+    // Where as filled in from the map or Find keeps its km. Otherwise "km 12.3" (or just 12.3) is a km on the race
+    // chosen, and a place name is that place's km on the race's course.
+    const auto = form.auto != null && form.where === form.auto;
+    const m = auto ? null : /^(?:km\s*)?(\d+(?:[.,]\d+)?)(?:\s*km)?$/i.exec(wt);
     let km = form.km;
-    if (m) { const v = +m[1].replace(',', '.'); if (v >= 0 && v <= G.route[G.route.length - 1][2] + 0.5) km = Math.round(Math.min(v, G.route[G.route.length - 1][2]) * 10) / 10; }
-    const pl = places().find(x => x.name.toLowerCase() === form.where.trim().toLowerCase());
-    if (km == null && pl && pl.km != null) km = Math.round(pl.km * 10) / 10;
-    const p = { kind: form.kind, bib: form.bib.trim(), where: m ? '' : form.where.trim(), desc: form.desc.trim(), by: who(), times: { call: now() } };
-    if (km != null) p.km = km;
+    if (m) {
+      const v = +m[1].replace(',', '.'), len = ch.end - ch.start;
+      if (v >= 0 && v <= len + 0.5) km = Math.round((ch.start + Math.min(v, len)) * 10) / 10;
+      else { f.where.value = ''; f.where.placeholder = `${CHOICES.length > 1 ? ch.label + ' ' : ''}km 0 to ${len.toFixed(1)}`; form.where = ''; return flash(f.where); }
+    }
+    const pl = !auto && !m && placeFor(wt);
+    if (km == null && pl && pl.km[E.id] != null && pl.km[E.id] >= ch.start - 0.05 && pl.km[E.id] <= ch.end + 0.05) km = Math.round(pl.km[E.id] * 10) / 10;
+    const p = { kind: form.kind, bib: form.bib.trim(), where: m || (auto && km != null && !/^\/\/\//.test(wt)) ? '' : pl ? pl.name : wt, desc: form.desc.trim(), by: who(), times: { call: now() } };
+    if (km != null) {
+      p.km = km;
+      if (CHOICES.length > 1) p.course = E.id;
+      if (ch.sub) { p.race = ch.label; p.rkm = Math.round((km - ch.start) * 10) / 10; }
+    }
     if (form.lat != null) { p.lat = form.lat; p.lon = form.lon; }
     const id = newId();
-    patchIncident(id, p, `${KINDS[form.kind].label}${p.bib ? ', bib ' + p.bib : ''}${p.where ? ', ' + p.where : km != null ? ', km ' + km : ''}${p.desc ? ': ' + p.desc.slice(0, 80) : ''}`);
+    patchIncident(id, p, `${KINDS[form.kind].label}${p.bib ? ', bib ' + p.bib : ''}${p.where ? ', ' + p.where : km != null ? ', ' + kmText(p) : ''}${p.desc ? ': ' + p.desc.slice(0, 80) : ''}`);
     form = null; renderForm();
   }
 
@@ -624,10 +760,10 @@
   function exportCSV() {
     // A leading = + - @ tab or return is a formula to a spreadsheet, so those cells get a ' first.
     const q = v => '"' + String(v == null ? '' : v).replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""') + '"';
-    const rows = [['Number', 'What', 'Status', 'Bib', 'Where', 'Km', 'Details', 'Logged', 'By', 'Sorted', 'Sorted by']];
+    const rows = [['Number', 'What', 'Status', 'Bib', 'Where', 'Km', 'Race', 'Details', 'Logged', 'By', 'Sorted', 'Sorted by']];
     [...incidents.values()].sort((a, b) => (a.num || 0) - (b.num || 0)).forEach(i => {
       const t = i.times || {};
-      rows.push([i.num, KINDS[kindOf(i)].label, i.status === 'closed' ? 'Sorted' : 'Open', i.bib, i.where || (i.km != null ? placeAt(+i.km) : ''), i.km, i.desc, dhm(t.call || i.created), i.by || i.reporter, dhm(t.closed), i.sortedBy]);
+      rows.push([i.num, KINDS[kindOf(i)].label, i.status === 'closed' ? 'Sorted' : 'Open', i.bib, i.where || (i.km != null ? placeAt(+i.km, courseOf(i)) : ''), i.km, i.race || (CHOICES.length > 1 ? courseOf(i).label : ''), i.desc, dhm(t.call || i.created), i.by || i.reporter, dhm(t.closed), i.sortedBy]);
     });
     rows.push([], ['Log'], ['Time', 'Entry', 'Text', 'By']);
     log.slice().reverse().forEach(l => { const i = l.incident && incidents.get(l.incident); rows.push([dhm(l.t), i ? '#' + i.num + (i.bib ? ' bib ' + i.bib : '') : '', l.text, l.who]); });
@@ -656,8 +792,10 @@
   }
   // From Find: an Injury entry at the spot, with its km and position.
   function newFromFind(r) {
-    form = { kind: 'injury', bib: '', where: r.casW3w ? '///' + r.casW3w : '', desc: '', km: Math.round(r.km * 10) / 10, lat: r.q && r.q.lat != null ? r.q.lat : r.lat, lon: r.q && r.q.lat != null ? r.q.lon : r.lon };
-    if (!form.where) form.where = 'km ' + form.km.toFixed(1);
+    // On the course Find was showing, and the runner's shorter race when Find had one.
+    const ch = CHOICES.find(c => c.sub && r.race && c.label === r.race && c.E.id === r.course) || CHOICES.find(c => !c.sub && c.E.id === r.course) || CHOICES[0];
+    form = { kind: 'injury', bib: r.bib || '', where: r.casW3w ? '///' + r.casW3w : '', desc: '', course: ch.id, km: Math.round(r.km * 10) / 10, lat: r.q && r.q.lat != null ? r.q.lat : r.lat, lon: r.q && r.q.lat != null ? r.q.lon : r.lon };
+    form.auto = form.where = form.where || kmText(formEntry()) + ' ' + placeAt(form.km, ch.E);
     if (shown) renderForm(true);
   }
   // Rebuild only when the device locks or unlocks.
@@ -669,5 +807,5 @@
     if (shown) { built = false; render(); sync(); }
   }
   addEventListener('online', flush);
-  window.RaceControl = { onShow, onHide, onAuth, newFromFind, available: () => !!BASE };
+  window.RaceControl = { onShow, onHide, onAuth, newFromFind, available: () => !!BASE, bibLookup, hasBibLog: () => BIBP.length > 0, places: () => places() };
 })();

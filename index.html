@@ -10,9 +10,9 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#223c2c" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12231a" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="lib/fonts.css?v=31">
-<link rel="stylesheet" href="lib/leaflet.css?v=31">
-<link rel="stylesheet" href="css/app.css?v=31">
+<link rel="stylesheet" href="lib/fonts.css?v=32">
+<link rel="stylesheet" href="lib/leaflet.css?v=32">
+<link rel="stylesheet" href="css/app.css?v=32">
 </head>
 <body>
 <header class="top">
@@ -38,7 +38,7 @@
         <form id="findForm" class="search" autocomplete="off" onsubmit="if(!window.GPT_UI){window.findEarly=1;document.getElementById('qMsg').textContent='Loading. Your search will run as soon as the app is ready.'}return false">
           <label for="q" class="search-label">Where is the casualty?</label>
           <div class="search-row">
-            <input id="q" type="text" enterkeyhint="search" placeholder="Km, coordinates, what3words or #bib">
+            <input id="q" type="text" enterkeyhint="search" placeholder="Km, place, coordinates or what3words">
             <button type="submit" class="btn primary">Find</button>
           </div>
           <div class="search-alt">
@@ -50,12 +50,7 @@
         </form>
         <div id="result" aria-live="polite">
           <div class="empty">
-            <p><b>Type what you've been told.</b> The app works out which team to send, where to park and how long it will take.</p>
-            <ul>
-              <li><b>Km on course:</b> 87.3</li>
-              <li><b>Coordinates:</b> -37.294, 142.601</li>
-              <li><b>what3words:</b> ///word.word.word</li>
-            </ul>
+            <p><b>Type what you've been told:</b> a km on the course, a place, coordinates or a what3words address.</p>
             <p class="muted">Or tap the course on the map.</p>
           </div>
         </div>
@@ -91,48 +86,48 @@
   <p>Planning guide only. Check access, gates and closures on the day. <a href="map.html">Full map</a> · <a href="field.html">Field app</a> · <a href="admin.html">Admin</a></p>
 </footer>
 
-<script src="js/live.js?v=31"></script>
-<script src="lib/leaflet.js?v=31"></script>
-<script src="events/events.js?v=31"></script>
-<script src="js/event.js?v=31"></script>
+<script src="js/live.js?v=32"></script>
+<script src="lib/leaflet.js?v=32"></script>
+<script src="events/events.js?v=32"></script>
+<script src="js/event.js?v=32"></script>
 <script>ST.load('config.js')</script>
 <script>ST.load('course.js')</script>
 <script>ST.load('courses.js')</script>
 <script>ST.load('course-w3w.js')</script>
 <script>ST.load('access-edits.js')</script>
 <script>ST.load('contingency.js')</script>
-<script src="js/engine.js?v=31"></script>
+<script src="js/engine.js?v=32"></script>
 <script>ST.load('tiles.js')</script>
-<script src="js/basemap.js?v=31"></script>
-<script src="js/profile.js?v=31"></script>
+<script src="js/basemap.js?v=32"></script>
+<script src="js/profile.js?v=32"></script>
 <script>ST.load('helipads.js')</script>
 <script>ST.load('traffic.js')</script>
-<script src="js/helipads.js?v=31"></script>
-<script src="js/traffic.js?v=31"></script>
+<script src="js/helipads.js?v=32"></script>
+<script src="js/traffic.js?v=32"></script>
 <script>ST.load('track-grades.js')</script>
-<script src="js/track.js?v=31"></script>
+<script src="js/track.js?v=32"></script>
 <script>ST.load('pacing.js')</script>
 <script>ST.load('demo-runners.js')</script>
-<script src="js/demo.js?v=31"></script>
-<script src="js/timing.js?v=31"></script>
-<script src="js/tracking.js?v=31"></script>
-<script src="js/fullscreen.js?v=31"></script>
+<script src="js/demo.js?v=32"></script>
+<script src="js/timing.js?v=32"></script>
+<script src="js/tracking.js?v=32"></script>
+<script src="js/fullscreen.js?v=32"></script>
 <script>ST.load('medplan.enc.js')</script>
 <script>ST.load('safety-officers.js')</script>
 <script>ST.load('races.js')</script>
 <script>ST.load('cover.js'); ST.load('stock.js'); ST.load('arrivals.js')</script>
 <script>ST.load('conditions.js')</script>
-<script src="js/medplan.js?v=31"></script>
-<script src="js/weather-core.js?v=31"></script>
-<script src="js/weather.js?v=31"></script>
-<script src="js/rc.js?v=31"></script>
-<script src="js/cover.js?v=31"></script>
-<script src="js/care-hq.js?v=31"></script>
-<script src="js/through.js?v=31"></script>
-<script src="js/sweep.js?v=31"></script>
-<script src="js/stations-hq.js?v=31"></script>
-<script src="js/conditions.js?v=31"></script>
-<script src="js/intro.js?v=31"></script>
-<script src="js/app.js?v=31"></script>
+<script src="js/medplan.js?v=32"></script>
+<script src="js/weather-core.js?v=32"></script>
+<script src="js/weather.js?v=32"></script>
+<script src="js/rc.js?v=32"></script>
+<script src="js/cover.js?v=32"></script>
+<script src="js/care-hq.js?v=32"></script>
+<script src="js/through.js?v=32"></script>
+<script src="js/sweep.js?v=32"></script>
+<script src="js/stations-hq.js?v=32"></script>
+<script src="js/conditions.js?v=32"></script>
+<script src="js/intro.js?v=32"></script>
+<script src="js/app.js?v=32"></script>
 </body>
 </html>

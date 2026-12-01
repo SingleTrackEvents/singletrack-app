@@ -15,7 +15,11 @@
 //   Holds         when HQ calls a hold, it shows here at once and the manager confirms the station is holding.
 //   Withdrawals   bib and reason: to HQ, timing and the runner's followers (the medical log, js/care.js).
 //   Handover      a note for the next shift, and the last shift's note.
+//   Bib log       (events whose cover.js lists bib posts) the bib of each runner through, typed by hand: for stations
+//                 and checkpoints with no timing mats. HQ sees who was last logged where (js/stations-hq.js).
 // Everything waits on the phone with no signal and sends when there is.
+// An event can switch parts off (cover.js parts: report, stock, ask, withdraw, handover). With no yard in stock.js,
+// requests and stocktakes go to HQ instead, and a bib post that isn't an aid station gets the bib log and withdrawals only.
 //
 // Yard and logistics sign in the same way (pick Yard, then the yard's code) and get the Yard screen instead: every
 // station's latest stocktake (Low and Out first, late stocktakes flagged), requests to answer, the restock triggers,
@@ -33,16 +37,22 @@
   const tf = new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   const hm = t => tf.format(new Date(t)).replace(',', '');
   const mel = s => s ? Date.parse(s + ':00+11:00') : null;
-  const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; };
+  const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)), h = Math.floor(m / 60); return h >= 36 ? Math.round(h / 24) + ' days' : h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; };
   const clean = n => String(n || '').replace(/\s*\((second|third) (pass|visit)\)\s*$/i, '').replace(/^(Start|Finish),\s*/i, '').trim();
   const base = () => LV && LV.base ? LV.base() : '';
-  const ITEMS = ['Water', 'Ice', 'Food', 'Cups', 'Electrolyte', 'Gas', 'Volunteers', 'First aid kit'];
-  const LVLS = [['green', 'Good'], ['amber', 'Getting low'], ['red', 'Need help now']];
+  // What a station can ask for: the event's own stock list when its Station tab is kept simple (cover.js parts).
+  const ITEMS = window.ST_STOCK && P.parts ? [...new Set(window.ST_STOCK.items.map(i => i.name).concat('Volunteers'))] : ['Water', 'Ice', 'Food', 'Cups', 'Electrolyte', 'Gas', 'Volunteers', 'First aid kit'];
+  // Report in: plain words for each question (the Worker stores green, amber, red).
+  const LVQ = { stock: [['green', 'Good'], ['amber', 'Getting low'], ['red', 'Need help now']], staff: [['green', 'Enough'], ['amber', 'Short'], ['red', 'Need help now']], crowd: [['green', 'Quiet'], ['amber', 'Busy'], ['red', 'Too crowded']] };
   const REPORT_MS = 2 * 3600e3;
   const S = window.ST_STOCK || null, IT = S ? Object.fromEntries(S.items.map(i => [i.id, i])) : {}, STOCK_MS = ((S && S.everyMin) || 120) * 60000;
   const SLV = [['plenty', 'Plenty'], ['half', 'Half'], ['low', 'Low'], ['out', 'Out']];
   const YARD = 'Yard';
-  const PLACES = [...new Set((P.aid || []).map(s => s.name).concat(S ? Object.keys(S.stations) : []))];
+  const BIBP = P.bibs || [], PARTS = P.parts || null, on = k => !PARTS || PARTS.includes(k);
+  const HASYARD = !!(S && (S.yard || !PARTS)), TO = HASYARD ? 'the yard' : ST.hq;
+  const PLACES = [...new Set((P.aid || []).map(s => s.name).concat(S ? Object.keys(S.stations) : [], BIBP))];
+  // An aid station (a session in cover.js, or a stock list); otherwise a checkpoint on the bib log only.
+  const isAid = post => (P.aid || []).some(s => s.name === post) || !!(S && S.stations[post]);
   const isYard = () => me.post === YARD;
   const list = post => S && S.stations[post] ? Object.keys(S.stations[post]) : [];
   const unitOf = id => IT[id] ? IT[id].unit : '', nameOf = id => IT[id] ? IT[id].name : id;
@@ -54,13 +64,21 @@
   const thLine = th => th ? `<b>${TH.pc(th.pct)}</b> of this session's runners through (${th.through} of ${th.live && !th.estimate ? '' : 'about '}${th.total})${th.estimate ? '<small>Estimated from how the 2026 field ran (the race sheet where there are no 2026 tracks), until the timing mats are live.</small>' : '<small>From the timing mats.</small>'}` : '';
   const melDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne' }).format(new Date());
 
-  let me = load('me', { code: '', who: '', post: '' }), q = load('q', []), rows = [], busy = false, msg = '', flash = '', flashT = 0;
-  const rep = { type: 'status', stock: 'green', staff: 'green', crowd: 'green', note: '' }, ask = { items: [], note: '' }, wd = { bib: '', reason: '' };
+  let me = load('me', { code: '', who: '', post: '' }), q = load('q', []), rows = me.post ? load('rows.' + me.post, []) : [], since = 0, busy = false, msg = '', flash = '', flashT = 0;
+  const rep = { type: '', stock: 'green', staff: 'green', crowd: 'green', note: '' }, ask = { items: [], note: '' }, wd = { bib: '', reason: '' };
   let handover = '';
   // Stocktake drafts (the station's, and the yard's by location), the run being built, and whether a render is waiting
   // for the manager to finish typing.
   let stk = { levels: {}, counts: {} }, ystk = { loc: S && S.yard ? S.yard[0] : YARD, levels: {}, counts: {} }, run = null, held = false;
-  const say = t => { flash = t; flashT = clk(); const m = $('stnMsg'); if (m) m.textContent = t; };
+  // A message under the button just tapped (k: that card's message line), kept for 10 seconds across redraws.
+  const fl = {};
+  const say = (t, k) => { k = k || 'stnMsg'; fl[k] = { t, at: clk() }; const m = $(k); if (m) m.textContent = t; };
+  const ml = k => `<p id="${k}" class="fd-hint care-msg" role="status">${fl[k] && clk() - fl[k].at < 10000 ? esc(fl[k].t) : ''}</p>`;
+  // Entries carry the place they were made (src), so a phone signed in somewhere else never sends them as its own.
+  const mine = e => (e.src || me.post) === me.post;
+  const unsentLine = () => { const n = q.filter(mine).length, other = q.filter(e => !mine(e));
+    return n || msg || other.length ? `<p class="care-unsent">${n ? n + ' waiting to send. ' : ''}${esc(msg)}${other.length ? ' ' + other.length + ' from ' + esc([...new Set(other.map(e => e.src))].join(', ')) + ' still to send: sign in there again to send them.' : ''}</p>` : ''; };
+  const wdlog = () => load('wd.' + me.post, []);
 
   async function call(path, body) {
     const r = await fetch(base() + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
@@ -73,26 +91,43 @@
     busy = true;
     try {
       // Station entries and withdrawals (which go to the medical log) are sent each to their own place.
-      const s = q.filter(e => e.to !== 'care'), c = q.filter(e => e.to === 'care');
-      const done = new Set();
-      if (s.length) (await call('/stn/add', { code: me.code, post: me.post, entries: s.slice(0, 20) })).saved.forEach(id => done.add(id));
-      if (c.length) (await call('/care/add', { code: me.code, entries: c.slice(0, 20).map(e => Object.assign({}, e, { to: undefined })) })).saved.forEach(id => done.add(id));
-      q = q.filter(e => !done.has(e.id)); save('q', q); msg = '';
-      await refresh(true);
+      // In batches of 20, so a bib log kept through a long spell with no signal goes in one go.
+      for (let n = 0; n < 25 && q.length; n++) {
+        const s = q.filter(e => e.to !== 'care' && mine(e)), c = q.filter(e => e.to === 'care' && mine(e));
+        // Marked as tried before sending: if the reply is lost, an Undo still sends its undo.
+        s.slice(0, 20).concat(c.slice(0, 20)).forEach(e => { e.tried = 1; }); save('q', q);
+        const done = new Set();
+        if (s.length) (await call('/stn/add', { code: me.code, post: me.post, entries: s.slice(0, 20) })).saved.forEach(id => done.add(id));
+        if (c.length) (await call('/care/add', { code: me.code, entries: c.slice(0, 20).map(e => Object.assign({}, e, { to: undefined })) })).saved.forEach(id => done.add(id));
+        q = q.filter(e => !done.has(e.id)); save('q', q);
+        if (!done.size || !q.some(mine)) break;
+      }
+      msg = '';
+      await refresh();
     } catch (e) { msg = e.status === 401 ? 'Your station code has changed. Sign in again.' : e.status ? e.message : 'No signal. Kept on this phone and sent when there is.'; if (e.status === 401) { me.post = ''; save('me', me); } }
-    busy = false; render();
+    // Redrawn only when nobody is typing, so the keyboard stays up. Anything added meanwhile goes straight away.
+    busy = false; draw();
+    if (me.post && q.some(mine) && navigator.onLine !== false && !msg) setTimeout(flush, 800);
   }
   // Don't redraw under the manager's thumb: while they're typing, the redraw waits until they leave the box.
-  const typing = () => { const a = document.activeElement; return a && box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+  // The bib box is never redrawn (it sits in its own card), so it doesn't hold the rest back.
+  const typing = () => { const a = document.activeElement; return a && a.id !== 'bibIn' && box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
   function draw() { if (typing()) { held = true; return; } held = false; render(); }
   box.addEventListener('focusout', () => setTimeout(() => { if (held && !typing()) draw(); }, 400));
   async function refresh(now) {
     if (!me.code || !base()) return;
-    try { const r = await call('/stn/list', { code: me.code, post: me.post }); rows = r.rows || []; } catch (e) { }
+    // Only what's new or changed since the last look (rows are kept and merged), with a 2 minute overlap.
+    try {
+      const r = await call('/stn/list', { code: me.code, post: me.post, since }), m = new Map(rows.map(x => [x.id, x]));
+      (r.rows || []).forEach(x => m.set(x.id, x)); rows = [...m.values()]; if (r.now) since = r.now - 120000;
+      // The bib log is kept on the phone too, so the count survives a reload with no signal.
+      save('rows.' + me.post, rows.filter(x => x.kind === 'bib' || x.kind === 'bibx').slice(-4000));
+    } catch (e) { }
     now ? render() : draw();
   }
-  function add(e) { q.push(Object.assign({ id: rid(), t: clk(), who: me.who }, e)); save('q', q); render(); flush(); }
-  const all = () => { const m = new Map(rows.map(x => [x.id, x])); q.filter(x => x.to !== 'care').forEach(x => m.set(x.id, Object.assign({ post: x.kind === 'run' ? x.to : me.post }, x))); return [...m.values()]; };
+  // quiet: the bib log, which redraws only itself.
+  function add(e, quiet) { q.push(Object.assign({ id: rid(), t: clk(), who: me.who, src: me.post }, e)); save('q', q); if (!quiet) render(); flush(); }
+  const all = () => { const m = new Map(rows.map(x => [x.id, x])); q.filter(x => x.to !== 'care' && mine(x)).forEach(x => m.set(x.id, Object.assign({ post: x.kind === 'run' ? x.to : me.post }, x))); return [...m.values()]; };
   // A run's state: the latest word on it from the yard or the station.
   const runState = (A, r) => { const s = A.filter(x => x.kind === 'runstate' && x.run === r.id).sort((a, b) => b.t - a.t)[0]; return s ? s.state : 'planned'; };
   const RUNS = { planned: 'Being packed', loaded: 'Loaded', onway: 'On the way', delivered: 'Delivered', received: 'Received' };
@@ -116,9 +151,11 @@
   }
 
   function signIn() {
-    box.innerHTML = `<section class="fd-card"><h2>Aid station</h2>
-      <p class="fd-hint">For Aid Station Managers and the yard team. Pick where you are, then put in that place's code from ${esc(ST.hq)}. This phone then only shows your station: reports, stocktakes, supplies, holds, withdrawals and the handover.</p>
-      <form id="stnIn"><label class="fd-label" for="stnWhere">Where are you?</label><select id="stnWhere" class="stn-in"><option value="">Choose your station</option>${PLACES.map(p => `<option${me.last === p ? ' selected' : ''}>${esc(p)}</option>`).join('')}${S ? `<option value="${YARD}"${me.last === YARD ? ' selected' : ''}>Yard and logistics</option>` : ''}</select>
+    const waiting = q.filter(e => e.src).reduce((m, e) => (m[e.src] = (m[e.src] || 0) + 1, m), {});
+    box.innerHTML = `<section class="fd-card"><h2>Aid station</h2>${msg ? `<p class="care-unsent">${esc(msg)}</p>` : ''}
+      ${Object.keys(waiting).length ? `<p class="care-unsent">Still to send from this phone: ${Object.keys(waiting).map(k => waiting[k] + ' from ' + esc(k)).join(', ')}. Sign in there again to send them.</p>` : ''}
+      <p class="fd-hint">For aid station${BIBP.length ? ' and checkpoint' : ''} crews${HASYARD ? ' and the yard team' : ''}. Pick where you are, then put in that place's code from ${esc(ST.hq)}. This phone then only shows your station${BIBP.length ? ': the bib log' : ':'}${on('report') ? ', reports' : ''}${S && on('stock') ? ', stocktakes' : ''}${on('ask') ? ', supplies' : ''}, holds${on('withdraw') ? ', withdrawals' : ''}${on('handover') ? ' and the handover' : ''}.</p>
+      <form id="stnIn"><label class="fd-label" for="stnWhere">Where are you?</label><select id="stnWhere" class="stn-in"><option value="">Choose your station</option>${PLACES.map(p => `<option${me.last === p ? ' selected' : ''}>${esc(p)}</option>`).join('')}${HASYARD ? `<option value="${YARD}"${me.last === YARD ? ' selected' : ''}>Yard and logistics</option>` : ''}</select>
       <label class="fd-label" for="stnWho">Your name</label><input id="stnWho" type="text" maxlength="40" value="${esc(me.who)}" autocomplete="name">
       <label class="fd-label" for="stnCode">Code for that place</label><input id="stnCode" type="text" maxlength="12" autocapitalize="characters" autocomplete="off">
       <button class="btn primary" type="submit">Sign in</button><p id="stnInMsg" class="fd-hint" role="status"></p></form></section>`;
@@ -128,7 +165,7 @@
       if (!where) { $('stnInMsg').textContent = 'Choose where you are first.'; return; }
       if (!who || !code) { $('stnInMsg').textContent = 'Your name and the code, please.'; return; }
       $('stnInMsg').textContent = 'Checking…';
-      try { const r = await call('/stn/in', { code, post: where }); me = { code, who, post: r.post, last: r.post }; save('me', me); stk = { levels: {}, counts: {} }; render(); refresh(); flush(); syncRole(); }
+      try { const r = await call('/stn/in', { code, post: where }); me = { code, who, post: r.post, last: r.post }; save('me', me); stk = { levels: {}, counts: {} }; rows = load('rows.' + r.post, []); since = 0; msg = ''; Object.keys(fl).forEach(k => delete fl[k]); bibMsg(''); rep.type = ''; render(); refresh(); flush(); syncRole(); }
       catch (e) { $('stnInMsg').textContent = e.status ? e.message : 'No signal. Try again when there is.'; }
     });
   }
@@ -142,15 +179,89 @@
   const sendStock = (d, extra) => {
     const levels = Object.assign({}, d.levels), counts = {};
     Object.keys(d.counts).forEach(k => { const n = parseFloat(d.counts[k]); if (isFinite(n) && n >= 0) { counts[k] = n; if (!levels[k]) levels[k] = n ? 'half' : 'out'; } });
-    if (!Object.keys(levels).length) { say('Tap a level for at least one item.'); return false; }
+    if (!Object.keys(levels).length) { say('Tap a level for at least one item.', isYard() ? 'stnMsg' : 'stkMsg'); return false; }
     add(Object.assign({ kind: 'stock', levels, counts, names: Object.fromEntries(Object.keys(levels).map(k => [k, nameOf(k)])) }, extra));
     return true;
   };
   const runLine = (A, r) => { const st = runState(A, r); return `<b>${esc(r.items.map(x => (x.qty ? x.qty + ' ' : '') + x.name).join(', '))}</b><small>${esc(RUNS[st])}${r.driver ? ' · ' + esc(r.driver) : ''}${r.vehicle ? ' (' + esc(r.vehicle) + ')' : ''}${r.eta ? ' · due ' + esc(hm(r.eta)) : ''} · sent ${esc(hm(r.t))}${r.note ? ' · ' + esc(r.note) : ''}</small>`; };
 
+  // The station screen is three parts: what's redrawn above the bib log, the bib log (never redrawn, so the box keeps
+  // its focus and the keyboard stays up between runners), and what's redrawn below it.
+  const topEl = document.createElement('div'), restEl = document.createElement('div'), bibEl = document.createElement('section');
+  bibEl.className = 'fd-card stn-bibs';
+  bibEl.innerHTML = `<h2>Bib log</h2><p class="fd-hint">Type each runner's bib as they come through, then tap Log. Typed a wrong one? Tap Undo next to it.</p>
+    <form id="bibForm" class="stn-bibform" autocomplete="off"><input id="bibIn" class="stn-in stn-bibin" type="text" inputmode="numeric" maxlength="8" placeholder="Bib" enterkeyhint="go" aria-label="Bib"><button class="btn primary" type="submit">Log</button></form>
+    <p class="stn-bibmsg" role="status"></p><div class="stn-biblist"></div>`;
+  const bibMsg = t => { bibEl.querySelector('.stn-bibmsg').textContent = t; };
+  // This post's bib log, newest first, less any undone.
+  function myBibs() { const A = all(), gone = new Set(A.filter(x => x.kind === 'bibx').map(x => x.of)); return A.filter(x => x.kind === 'bib' && x.post === me.post && !gone.has(x.id)).sort((a, b) => b.t - a.t); }
+  function drawBibs() {
+    const L = myBibs(), n = new Set(L.map(x => x.bib)).size;
+    bibEl.querySelector('.stn-biblist').innerHTML = L.length ? `<p class="stn-bibn"><b>${n}</b> runner${n === 1 ? '' : 's'} logged here${L.length > n ? ' (' + L.length + ' logs, some runners twice)' : ''}</p>
+      <ul class="care-list stn-bibl">${L.slice(0, 15).map(x => `<li><b>${esc(x.bib)}</b> <span>${esc(hm(x.t))}${q.some(y => y.id === x.id) ? ' · not sent yet' : ''}</span><button class="btn small" type="button" data-unbib="${esc(x.id)}">Undo</button></li>`).join('')}</ul>` : '<p class="fd-hint">No runners logged yet.</p>';
+  }
+  bibEl.querySelector('#bibForm').addEventListener('submit', ev => {
+    ev.preventDefault();
+    const i = bibEl.querySelector('#bibIn'), v = i.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, '').slice(0, 8);
+    i.value = ''; i.focus();
+    if (!v || v === '0') return;
+    if (v.length > 6 && !confirm('Bib ' + v + ' is a very long number. Log it anyway?')) return;
+    const before = myBibs().filter(x => x.bib === v);
+    add({ kind: 'bib', bib: v }, true);
+    // A place some race passes twice (Mt Stirling out and back): a second log is expected, so say so.
+    const twice = (isAid(me.post) ? passes() : cpPasses()).some(p => p.pass);
+    bibMsg(!before.length ? 'Bib ' + v + ' logged at ' + hm(clk()) + '.' : twice && before.length === 1 ? 'Bib ' + v + ': second time through (first at ' + hm(before[0].t) + '). That\'s right, keep it.'
+      : 'Bib ' + v + ' was already logged here' + (before.length > 1 ? ' ' + before.length + ' times, last' : '') + ' at ' + hm(before[0].t) + '. If that was a double tap, tap Undo on the top one.');
+    drawBibs();
+  });
+  bibEl.addEventListener('click', e => {
+    const b = e.target.closest('button[data-unbib]'); if (!b) return;
+    const x = myBibs().find(y => y.id === b.dataset.unbib); if (!x || !confirm('Remove bib ' + x.bib + ' logged at ' + hm(x.t) + '?')) return;
+    // Not sent yet: just drop it. Sent: send the undo.
+    if (!busy && q.some(y => y.id === x.id && !y.tried)) { q = q.filter(y => y.id !== x.id); save('q', q); } else add({ kind: 'bibx', of: x.id }, true);
+    bibMsg('Removed bib ' + x.bib + ' (logged ' + hm(x.t) + ').'); drawBibs();
+  });
+  // Put the three parts in place (sign-in and the yard replace the whole box).
+  function frame(withBibs) {
+    const want = withBibs ? [topEl, bibEl, restEl] : [topEl, restEl];
+    if (box.children.length !== want.length || want.some((el, k) => box.children[k] !== el)) box.replaceChildren(...want);
+  }
+  const holdCards = H => H.map(h => `<section class="fd-card stn-hold${h.acked ? ' acked' : ''}"><h2>Hold</h2><p>${esc(h.text)}</p><p class="fd-hint">Called ${esc(hm(h.t))}${h.who ? ' by ' + esc(h.who) : ''}.</p>
+        ${h.acked ? '<p><b>You confirmed you\'re holding.</b> Keep runners here until ' + esc(ST.hq) + ' releases the hold.</p>' : `<button class="btn primary" data-hold="${esc(h.hold)}" type="button">We're holding runners</button>`}</section>`).join('');
+  const wdCard = () => { if (!on('withdraw')) return ''; const L = wdlog();
+    return `<section class="fd-card"><h2>Runner pulling out</h2><label class="fd-label" for="stnBib">Their bib</label><input id="stnBib" class="stn-in" inputmode="numeric" maxlength="8" value="${esc(wd.bib)}">
+        <p class="fd-label">Why?</p>${chips('reason', ['Injury', 'Unwell', 'Missed cut-off', 'Chose to stop', 'Other'].map(r => [r, r]), wd.reason)}
+        <p class="fd-hint">Unwell or injured: get the medic or first aider to them first. This tells ${esc(ST.hq)} straight away.</p><button class="btn primary" id="stnWd" type="button">Runner is out</button>${ml('wdMsg')}
+        ${L.length ? `<p class="fd-label">Logged here</p><ul class="care-list">${L.slice(0, 8).map(x => `<li><b>Bib ${esc(x.bib)}</b>${x.reason ? ' ' + esc(x.reason) : ''}<small>${esc(hm(x.t))}</small></li>`).join('')}</ul><p class="fd-hint">Logged the wrong bib? Tell ${esc(ST.hq)}.</p>` : ''}</section>`; };
+  const callCard = () => { const ph = (window.GPT100_CONFIG || {}).hqPhone;
+    return `<section class="fd-card stn-calls"><a class="btn stn-call000" href="tel:000">Emergency: call 000</a>${ph ? `<a class="btn" href="tel:${esc(ph.replace(/[^0-9+]/g, ''))}">Call ${esc(ST.hq)} (${esc(ph)})</a>` : ''}
+      <button type="button" class="btn small" id="stnRef">Refresh</button><button type="button" class="btn stn-out" id="stnOut">Sign out of ${esc(me.post)}</button></section>`; };
+  // A checkpoint on the bib log: holds, who's signed in, the bib log and withdrawals.
+  function renderPost() {
+    const now = clk(), unsent = unsentLine();
+    const ps = cpPasses();
+    frame(true);
+    topEl.innerHTML = `${holdCards(holds())}<section class="fd-card"><h2>${esc(me.post)}</h2><p class="fd-hint">Signed in: ${esc(me.who)}</p>${unsent}
+      ${ps.length ? `<table class="stn-t"><thead><tr><th>Race</th><th>First runner</th><th>Cut-off</th></tr></thead><tbody>${ps.map(p => `<tr class="${p.cut && now > p.cut ? 'past' : ''}"><td>${esc(p.race)}${p.pass ? ' (' + esc(p.pass) + ')' : ''}</td><td>${esc(hm(p.first))}</td><td>${p.cut ? esc(hm(p.cut)) : 'None'}</td></tr>`).join('')}</tbody></table><p class="fd-hint">First runners are the race sheet's prediction.</p>` : ''}
+      ${ml('stnMsg')}</section>`;
+    restEl.innerHTML = `${wdCard()}${callCard()}`;
+    drawBibs(); bind();
+  }
+  // Races passing a checkpoint: its name in races.js less any bracket, e.g. Craig's Hut gate (turnaround).
+  function cpPasses() {
+    const bare = n => clean(n).replace(/\s*\([^)]*\)\s*$/, ''), out = [];
+    Object.values(R.stages || {}).forEach(st => (st.points || []).forEach(p => {
+      if (bare(p.name) !== bare(me.post) || p.kind === 'start') return;
+      const r = (R.races || []).find(x => x.stages.length === 1 && x.stages[0] === st.id);
+      out.push({ race: r ? r.short : st.label, pass: /second|way back/i.test(p.name) ? 'way back' : '', first: mel(p.first), cut: mel(p.cutoff) });
+    }));
+    return out.sort((a, b) => a.first - b.first);
+  }
+
   function render() {
     if (!me.post) return signIn();
     if (isYard()) return renderYard();
+    if (!isAid(me.post)) return renderPost();
     const now = clk(), rnow = now, A = all(), H = holds(), ss = sessions(), ps = passes(), th = thr(me.post, rnow);
     const thOf = p => th && th.passes.find(x => x.race === p.race && x.pass === p.pass && x.first === p.first);
     const reports = A.filter(x => x.kind === 'report' && x.post === me.post).sort((a, b) => b.t - a.t), last = reports[0];
@@ -159,29 +270,29 @@
     const due = isOpen ? last.t + REPORT_MS : null;
     const reqs = A.filter(x => x.kind === 'request' && x.post === me.post).sort((a, b) => b.t - a.t).slice(0, 8);
     const hand = A.filter(x => x.kind === 'handover' && x.post === me.post).sort((a, b) => b.t - a.t)[0];
-    const unsent = q.length || msg ? `<p class="care-unsent">${q.length ? q.length + ' waiting to send. ' : ''}${esc(msg)}</p>` : '';
-    box.innerHTML = `${H.map(h => `<section class="fd-card stn-hold${h.acked ? ' acked' : ''}"><h2>Hold</h2><p>${esc(h.text)}</p><p class="fd-hint">Called ${esc(hm(h.t))}${h.who ? ' by ' + esc(h.who) : ''}.</p>
-        ${h.acked ? '<p><b>You confirmed you\'re holding.</b> Keep runners here until ' + esc(ST.hq) + ' releases the hold.</p>' : `<button class="btn primary" data-hold="${esc(h.hold)}" type="button">We're holding runners</button>`}</section>`).join('')}
-      <section class="fd-card"><h2>${esc(me.post)}</h2><p class="fd-hint">${esc(me.who)} · <button type="button" class="linkbtn" id="stnOut">Sign out</button></p>${unsent}
+    const unsent = unsentLine();
+    // Report in asks Open until the station has opened, then Update; the manager can pick another.
+    rep.auto = rep.type || (isOpen ? 'status' : 'open');
+    frame(BIBP.includes(me.post));
+    topEl.innerHTML = `${holdCards(H)}
+      <section class="fd-card"><h2>${esc(me.post)}</h2><p class="fd-hint">Signed in: ${esc(me.who)}</p>${unsent}
         <p>${openNow ? `Session now: <b>${esc(hm(openNow.a))} to ${esc(hm(openNow.z))}</b>.` : next ? `Next session: <b>${esc(hm(next.a))} to ${esc(hm(next.z))}</b> (in ${dur(next.a - rnow)}).` : 'No more sessions in the plan.'}
           ${th ? '<p class="stn-through">' + thLine(th) + '</p>' : ''}${isOpen ? ` Last report ${esc(hm(last.t))}. ${now > due ? '<b class="stn-late">Report due now.</b>' : 'Next report due ' + esc(hm(due)) + '.'}` : ' Not reported open yet.'}</p>
         ${ps.length ? `<table class="stn-t"><thead><tr><th>Race</th><th>First runner</th><th>Cut-off</th>${th ? '<th>Through</th>' : ''}</tr></thead><tbody>${ps.map(p => `<tr class="${p.cut && rnow > p.cut ? 'past' : ''}"><td>${esc(p.race)}${p.pass ? ' (' + esc(p.pass) + ')' : ''}${p.drop ? '<small>Drop bags</small>' : ''}${p.team ? '<small>Relay change</small>' : ''}${p.pacer ? '<small>Pacers</small>' : ''}</td><td>${esc(hm(p.first))}</td><td>${p.cut ? esc(hm(p.cut)) + (rnow < p.cut && p.cut - rnow < 6 * 3600e3 ? '<small>in ' + dur(p.cut - rnow) + '</small>' : '') : 'None'}</td>${th ? `<td>${thOf(p) ? TH.pc(thOf(p).pct) + '<small>' + thOf(p).through + ' of ' + thOf(p).total + '</small>' : ''}</td>` : ''}</tr>`).join('')}</tbody></table>
-          <p class="fd-hint">First runners are the race sheet's prediction. Live counts of who's due come with the tracking feed.</p>` : ''}</section>
-      <section class="fd-card"><h2>Report in</h2><p class="fd-hint">When you open, every 2 hours, whenever something changes, and when you close.</p>
-        ${chips('type', [['open', 'Open'], ['status', 'Update'], ['close', 'Closed']], rep.type)}
-        <p class="fd-label">Stock</p>${chips('stock', LVLS, rep.stock)}<p class="fd-label">Staff</p>${chips('staff', LVLS, rep.staff)}<p class="fd-label">Crowding</p>${chips('crowd', LVLS, rep.crowd)}
+          <p class="fd-hint">First runners are the race sheet's prediction.${ST.has('timing') ? ' Live counts of who\'s due come with the tracking feed.' : ''}</p>` : ''}${on('report') ? '' : ml('stnMsg')}</section>`;
+    restEl.innerHTML = `${wdCard()}${on('report') ? `<section class="fd-card"><h2>Report in</h2><p class="fd-hint">When you open, every 2 hours, whenever something changes, and when you close.</p>
+        ${chips('type', [['open', 'We\'re open'], ['status', 'Update'], ['close', 'We\'ve closed']], rep.auto)}
+        <p class="fd-label">Food and drink</p>${chips('stock', LVQ.stock, rep.stock)}<p class="fd-label">Helpers</p>${chips('staff', LVQ.staff, rep.staff)}<p class="fd-label">How busy</p>${chips('crowd', LVQ.crowd, rep.crowd)}
         <input id="stnNote" class="stn-in" maxlength="300" placeholder="Anything else (optional)" value="${esc(rep.note)}">
-        <button class="btn primary care-save" id="stnReport" type="button">Send report</button><p id="stnMsg" class="fd-hint care-msg" role="status">${now - flashT < 8000 ? esc(flash) : ''}</p></section>
-      ${stockCard(A, now)}
-      <section class="fd-card"><h2>Ask the yard</h2><p class="fd-hint">The yard answers; ${esc(ST.hq)} sees it too.</p>${chips('items', ITEMS.map(i => [i, i]), ask.items, true)}
-        <input id="stnAsk" class="stn-in" maxlength="300" placeholder="How much, or what else" value="${esc(ask.note)}"><button class="btn" id="stnSendAsk" type="button">Send request</button>
-        ${reqs.length ? `<ul class="care-list">${reqs.map(r => `<li><b>${esc(r.items.join(', ') || 'Request')}</b>${r.note ? ' ' + esc(r.note) : ''}<small>Sent ${esc(hm(r.t))} · ${r.state === 'done' ? 'done' : r.state === 'onway' ? '<b>on its way</b> (' + esc(hm(r.st_t)) + ')' : 'waiting for the yard'}</small></li>`).join('')}</ul>` : ''}</section>
-      <section class="fd-card"><h2>Runner pulling out</h2><input id="stnBib" class="stn-in" inputmode="numeric" maxlength="8" placeholder="Bib" value="${esc(wd.bib)}">
-        ${chips('reason', ['Injury', 'Unwell', 'Missed cut-off', 'Chose to stop', 'Other'].map(r => [r, r]), wd.reason)}
-        <p class="fd-hint">Unwell or injured: the Medical Team sees them first. This tells ${esc(ST.hq)}, timing and the runner's crew straight away.</p><button class="btn" id="stnWd" type="button">Log withdrawal</button></section>
-      <section class="fd-card"><h2>Shift handover</h2>${hand ? `<p class="fd-hint">Last handover, ${esc(hm(hand.t))}${hand.who ? ' from ' + esc(hand.who) : ''}:</p><p class="stn-hand">${esc(hand.note)}</p>` : '<p class="fd-hint">No handover yet.</p>'}
-        <textarea id="stnHand" class="stn-in" rows="3" maxlength="1000" placeholder="For the next shift: what's running low, who's still due, anything to watch">${esc(handover)}</textarea><button class="btn" id="stnSendHand" type="button">Save handover</button>
-        <button type="button" class="btn small" id="stnRef">Refresh</button></section>`;
+        <button class="btn primary care-save" id="stnReport" type="button">Send report</button>${ml('stnMsg')}</section>` : ''}
+      ${on('ask') ? `<section class="fd-card"><h2>Ask ${HASYARD ? 'the yard' : esc(ST.hq)}</h2><p class="fd-hint">${HASYARD ? 'The yard answers; ' + esc(ST.hq) + ' sees it too.' : esc(ST.hq) + ' answers here.'}</p>${chips('items', ITEMS.map(i => [i, i]), ask.items, true)}
+        <input id="stnAsk" class="stn-in" maxlength="300" placeholder="How much, or what else" value="${esc(ask.note)}"><button class="btn primary" id="stnSendAsk" type="button">Send request</button>${ml('askMsg')}
+        ${reqs.length ? `<ul class="care-list">${reqs.map(r => `<li><b>${esc(r.items.join(', ') || 'Request')}</b>${r.note ? ' ' + esc(r.note) : ''}<small>Sent ${esc(hm(r.t))} · ${r.state === 'done' ? 'done' : r.state === 'onway' ? '<b>on its way</b> (' + esc(hm(r.st_t)) + ')' : 'waiting for ' + esc(TO)}</small></li>`).join('')}</ul>` : ''}</section>` : ''}
+      ${on('stock') ? stockCard(A, now) : ''}
+      ${on('handover') ? `<section class="fd-card"><h2>Shift handover</h2>${hand ? `<p class="fd-hint">Last handover, ${esc(hm(hand.t))}${hand.who ? ' from ' + esc(hand.who) : ''}:</p><p class="stn-hand">${esc(hand.note)}</p>` : '<p class="fd-hint">No handover yet.</p>'}
+        <textarea id="stnHand" class="stn-in" rows="3" maxlength="1000" placeholder="For the next shift: what's running low, who's still due, anything to watch">${esc(handover)}</textarea><button class="btn" id="stnSendHand" type="button">Save handover</button></section>` : ''}
+      ${callCard()}`;
+    if (BIBP.includes(me.post)) drawBibs();
     bind();
   }
   function stockCard(A, now) {
@@ -189,11 +300,11 @@
     const runs = A.filter(x => x.kind === 'run' && x.post === me.post).sort((a, b) => b.t - a.t);
     const inbound = runs.filter(r => runState(A, r) !== 'received'), got = runs.filter(r => runState(A, r) === 'received').slice(0, 3);
     return `${inbound.length || got.length ? `<section class="fd-card"><h2>Restock runs</h2><ul class="care-list">${inbound.map(r => `<li>${runLine(A, r)}<button class="btn small" data-got="${esc(r.id)}" type="button">Received</button></li>`).join('')}${got.map(r => `<li class="past">${runLine(A, r)}</li>`).join('')}</ul></section>` : ''}
-      ${ids.length ? `<section class="fd-card"><h2>Stocktake</h2><p class="fd-hint">Every ${Math.round(STOCK_MS / 60000 / 60 * 10) / 10} hours to the yard. A quick level for each item; a count only where it helps.
+      ${ids.length ? `<section class="fd-card"><h2>Stocktake</h2><p class="fd-hint">Every ${Math.round(STOCK_MS / 60000 / 60 * 10) / 10} hours to ${esc(TO)}. A quick level for each item; a count only where it helps.
         ${prev ? 'Last ' + esc(hm(prev.t)) + '. ' + (now > due ? '<b class="stn-late">Stocktake due now.</b>' : 'Next due ' + esc(hm(due)) + '.') : '<b>No stocktake yet.</b>'}</p>
         ${th ? `<p class="stk-sum">${thLine(th)} A count against an item tells you whether it'll last the rest.</p>` : ''}
         ${prev ? `<p class="stk-sum">${stockSummary(prev, me.post, th)}</p>` : ''}
-        <details${!prev || now > due ? ' open' : ''}><summary>Do the stocktake</summary>${stockRows(ids, stk, S.stations[me.post], prev)}<button class="btn primary care-save" id="stkSend" type="button">Send stocktake</button></details></section>` : ''}`;
+        <details${prev && now > due ? ' open' : ''}><summary>Do the stocktake</summary>${stockRows(ids, stk, S.stations[me.post], prev)}<button class="btn primary care-save" id="stkSend" type="button">Send stocktake</button></details>${ml('stkMsg')}</section>` : ''}`;
   }
 
   // ---------- the yard ----------
@@ -222,7 +333,7 @@
     const unsent = q.length || msg ? `<p class="care-unsent">${q.length ? q.length + ' waiting to send. ' : ''}${esc(msg)}</p>` : '';
     const ylocs = (S && S.yard) || [YARD], yprev = lastStock(A, YARD, ystk.loc);
     const hand = A.filter(x => x.kind === 'handover' && x.post === YARD).sort((a, b) => b.t - a.t)[0];
-    box.innerHTML = `<section class="fd-card"><h2>Yard and logistics</h2><p class="fd-hint">${esc(me.who)} · <button type="button" class="linkbtn" id="stnOut">Sign out</button></p>${unsent}<p id="stnMsg" class="fd-hint care-msg" role="status">${now - flashT < 8000 ? esc(flash) : ''}</p></section>
+    box.innerHTML = `<section class="fd-card"><h2>Yard and logistics</h2><p class="fd-hint">${esc(me.who)} · <button type="button" class="linkbtn" id="stnOut">Sign out</button></p>${unsent}${ml('stnMsg')}</section>
       <section class="fd-card"><h2>Requests${reqs.length ? ' (' + reqs.length + ')' : ''}</h2>${reqs.length ? `<ul class="care-list">${reqs.map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.join(', ') || 'request')}${r.note ? ' (' + esc(r.note) + ')' : ''}<small>Asked ${esc(hm(r.t))}${r.who ? ' by ' + esc(r.who) : ''}${r.state === 'onway' ? ' · on its way since ' + esc(hm(r.st_t)) : ''}</small>
         ${r.state !== 'onway' ? `<button class="btn small" data-req="${esc(r.id)}" data-s="onway" type="button">On its way</button>` : ''}<button class="btn small" data-req="${esc(r.id)}" data-s="done" type="button">Done</button></li>`).join('')}</ul>` : '<p class="fd-hint">Nothing waiting.</p>'}</section>
       <section class="fd-card"><h2>Stock at the stations</h2><p class="fd-hint">Each station's latest stocktake. Stations stocktake every ${Math.round(STOCK_MS / 60000)} minutes while open.</p>
@@ -253,7 +364,9 @@
     box.querySelectorAll('input[data-n]').forEach(i => i.addEventListener('input', () => { const v = i.value.replace(/[^0-9.]/g, ''); if (v === '') delete d.counts[i.dataset.n]; else d.counts[i.dataset.n] = v; }));
   }
   function bindCommon() {
-    $('stnOut').addEventListener('click', () => { if (confirm('Sign out of ' + (isYard() ? 'the yard' : me.post) + ' on this phone?')) { me = { code: '', who: me.who, post: '', last: me.post }; save('me', me); rows = []; run = null; render(); syncRole(); } });
+    $('stnOut').addEventListener('click', () => { const n = q.filter(mine).length;
+      if (confirm((n ? n + ' entries from ' + me.post + ' haven\'t sent yet. They stay on this phone and send when you sign in here again with signal.\n\n' : '') + 'Sign out of ' + (isYard() ? 'the yard' : me.post) + ' on this phone?')) { me = { code: '', who: me.who, post: '', last: me.post }; save('me', me); rows = []; since = 0; run = null; render(); syncRole(); } });
+    if (!$('stnHand')) { $('stnRef').addEventListener('click', () => { refresh(true); flush(); }); return; }
     $('stnHand').addEventListener('input', e => { handover = e.target.value; });
     $('stnSendHand').addEventListener('click', () => { if (!handover.trim()) { say('Write the handover first.'); return; } add({ kind: 'handover', note: handover.trim() }); handover = ''; say('Handover saved.'); render(); });
     $('stnRef').addEventListener('click', () => { refresh(true); flush(); });
@@ -297,29 +410,34 @@
 
   function bind() {
     bindCommon(); if (S) bindStock(stk);
-    if ($('stkSend')) $('stkSend').addEventListener('click', () => { if (sendStock(stk, {})) { say('Stocktake sent to the yard.'); stk = { levels: {}, counts: {} }; render(); } });
+    if ($('stkSend')) $('stkSend').addEventListener('click', () => { if (sendStock(stk, {})) { say('Stocktake sent to ' + TO + '.', 'stkMsg'); stk = { levels: {}, counts: {} }; render(); } });
     box.querySelectorAll('button[data-got]').forEach(b => b.addEventListener('click', () => { add({ kind: 'runstate', run: b.dataset.got, state: 'received' }); say('Marked received.'); }));
     box.querySelectorAll('.care-chips:not([data-stk])').forEach(g => g.addEventListener('click', e => {
       const b = e.target.closest('.care-chip'); if (!b) return; const f = g.dataset.f, v = b.dataset.v;
       if (f === 'items') ask.items = ask.items.includes(v) ? ask.items.filter(x => x !== v) : ask.items.concat(v);
       else if (f === 'reason') wd.reason = wd.reason === v ? '' : v;
-      else rep[f] = v;
-      g.querySelectorAll('.care-chip').forEach(c => c.classList.toggle('on', f === 'items' ? ask.items.includes(c.dataset.v) : (f === 'reason' ? wd.reason : rep[f]) === c.dataset.v));
+      else { rep[f] = v; if (f === 'type') rep.auto = v; }
+      g.querySelectorAll('.care-chip').forEach(c => c.classList.toggle('on', f === 'items' ? ask.items.includes(c.dataset.v) : (f === 'reason' ? wd.reason : f === 'type' ? rep.auto : rep[f]) === c.dataset.v));
     }));
-    $('stnNote').addEventListener('input', e => { rep.note = e.target.value; });
-    $('stnAsk').addEventListener('input', e => { ask.note = e.target.value; });
-    $('stnBib').addEventListener('input', e => { wd.bib = e.target.value.replace(/[^0-9A-Za-z]/g, ''); });
-    $('stnReport').addEventListener('click', () => {
-      add({ kind: 'report', type: rep.type, stock: rep.stock, staff: rep.staff, crowd: rep.crowd, note: rep.note.trim() });
-      const t = rep.type; Object.assign(rep, { type: 'status', note: '' }); say(t === 'open' ? 'Reported open.' : t === 'close' ? 'Reported closed.' : 'Report sent.'); render();
+    const onc = (id, ev, f) => { const el = $(id); if (el) el.addEventListener(ev, f); };
+    onc('stnNote', 'input', e => { rep.note = e.target.value; });
+    onc('stnAsk', 'input', e => { ask.note = e.target.value; });
+    onc('stnBib', 'input', e => { wd.bib = e.target.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, ''); });
+    onc('stnReport', 'click', () => {
+      const t = rep.auto;
+      add({ kind: 'report', type: t, stock: rep.stock, staff: rep.staff, crowd: rep.crowd, note: rep.note.trim() });
+      Object.assign(rep, { type: '', note: '' }); say(t === 'open' ? 'Sent: you\'re open.' : t === 'close' ? 'Sent: you\'ve closed.' : 'Report sent.'); render();
     });
-    $('stnSendAsk').addEventListener('click', () => {
-      if (!ask.items.length && !ask.note.trim()) { say('Tap what you need.'); return; }
-      add({ kind: 'request', items: ask.items, note: ask.note.trim() }); Object.assign(ask, { items: [], note: '' }); say('Request sent to the yard.'); render();
+    onc('stnSendAsk', 'click', () => {
+      if (!ask.items.length && !ask.note.trim()) { say('Tap what you need first.', 'askMsg'); return; }
+      add({ kind: 'request', items: ask.items, note: ask.note.trim() }); Object.assign(ask, { items: [], note: '' }); say('Sent to ' + TO + '. Their answer shows here.', 'askMsg'); render();
     });
-    $('stnWd').addEventListener('click', () => {
-      if (!wd.bib) { say('The bib, please.'); return; }
-      add({ to: 'care', kind: 'wd', bib: wd.bib, reason: wd.reason, post: me.post }); say('Bib ' + wd.bib + ' withdrawn.'); Object.assign(wd, { bib: '', reason: '' }); render();
+    onc('stnWd', 'click', () => {
+      if (!wd.bib) { say('Type their bib number first.', 'wdMsg'); return; }
+      if (wdlog().some(x => x.bib === wd.bib) && !confirm('Bib ' + wd.bib + ' was already logged out here. Send it again?')) return;
+      if (!confirm('Bib ' + wd.bib + ' is out of the race' + (wd.reason ? ' (' + wd.reason.toLowerCase() + ')' : '') + '. Send to ' + ST.hq + '?')) return;
+      add({ to: 'care', kind: 'wd', bib: wd.bib, reason: wd.reason, post: me.post }); save('wd.' + me.post, [{ bib: wd.bib, reason: wd.reason, t: clk() }].concat(wdlog()).slice(0, 50));
+      say('Sent: bib ' + wd.bib + ' is out.', 'wdMsg'); Object.assign(wd, { bib: '', reason: '' }); render();
     });
     box.querySelectorAll('button[data-hold]').forEach(b => b.addEventListener('click', () => { add({ kind: 'holdack', hold: b.dataset.hold }); say('Confirmed: holding.'); }));
   }
