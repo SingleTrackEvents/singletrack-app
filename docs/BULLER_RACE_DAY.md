@@ -13,12 +13,14 @@ Always use the link with `?event=buller-2026`. A phone that last opened Buffalo 
 ## Event HQ, before 07:00 Sunday (or Saturday evening)
 
 1. Open the staff app. Go to **Control**, put your name in the box and unlock with the staff password. The top right shows a green **Live**.
-2. Go to **Stations** and tap **Issue station codes**. There are six places: Howqua Gap Hut, Mt Stirling aid station, Craig's Hut gate, Mirimbah Park aid station, Northside Express and Finish line.
-3. Tap **Show codes** and write each code on that post's brief sheet. Give each person only their own code. Don't post codes in a WhatsApp group.
+2. The codes below are already set. Check them on **Stations**, then **Show codes**.
+3. Write each code on that post's brief sheet. Give each person only their own code. Don't post codes in a WhatsApp group.
 4. Don't change codes on race day: a phone with no signal that tries to send with an old code is signed out.
 5. Keep the printed start list at HQ. The app has no start list, so a runner nobody logs anywhere won't show in the app.
 
-## Who gets which code
+## Codes
+
+The codes aren't on this page because this site is public. They're in the private Google Doc **MBSR26_AppCodes_2026_v1_0** (shared Buller drive, 07 Operations & Aid Stations), and on the staff app under **Stations**, then **Show codes**. Codes work in capitals or small letters.
 
 | Place | Who | What they see |
 | --- | --- | --- |
@@ -26,7 +28,10 @@ Always use the link with `?event=buller-2026`. A phone that last opened Buffalo 
 | Mirimbah Park aid station | Aid Station Manager and a bib logger | The same |
 | Northside Express | The water point volunteer | Bib log and runner pulling out |
 | Finish line | The finish volunteer | Bib log and runner pulling out |
-| Howqua Gap Hut, Craig's Hut gate | Only if a volunteer there can log bibs | Bib log and runner pulling out |
+| Craig's Hut gate | Only if a volunteer there can log bibs | Bib log and runner pulling out |
+| Howqua Gap Hut | Only if a volunteer there can log bibs | Bib log and runner pulling out |
+
+Station codes go in the **Station** tab. The team code goes in the **Where** tab, under **Show me on the Control map**. Anyone with it (the roaming safety 4WD, sweeps, crew) shows on Event HQ's Control map.
 
 ## Every volunteer, on wifi or good signal (Saturday is best)
 
@@ -51,8 +56,7 @@ Always use the link with `?event=buller-2026`. A phone that last opened Buffalo 
 
 ## Event HQ during the day
 
-- Safety: there are no Safety Officer posts. Chad roams in the 4WD; with the field app's **Show me on the Control map** on (team code from Control), the 4WD shows on the Control map.
-
+- Safety: there are no Safety Officer posts. Chad roams in the 4WD. With the field app's **Show me on the Control map** on (with the team code), the 4WD shows on the Control map, as do the sweeps' inReach units from Saturday 06:00.
 - **Stations** shows every report, request (tap On its way, then Done), stocktake, withdrawal and hold.
 - **Bib log**: each post's count, **Find a bib** for a runner's full history, and **Not home yet**: runners logged on course but not at the finish line and not withdrawn, longest since logged first.
 - **Find** answers a bib ("#145") from the bib log, and a place name ("Craig's Hut").
