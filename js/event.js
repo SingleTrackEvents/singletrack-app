@@ -54,6 +54,11 @@
     document.querySelectorAll('[data-module]').forEach(el => { if (!window.ST.has(el.getAttribute('data-module'))) { el.hidden = true; el.style.display = 'none'; } });
     picker();
   });
+  // Offline: the service worker saves this event's whole pack (sw.js, savePack), so a phone that has opened it once
+  // with signal has it with no signal, even for an event that isn't precached.
+  try {
+    if (build && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => { if (r.active) r.active.postMessage({ st: 'pack', event: ev.id, build }); }).catch(() => { });
+  } catch (e) { }
   // ---------- the event picker ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dates = e => { const f = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Melbourne' }), a = new Date(e.from + 'T12:00:00+11:00'), b = new Date(e.to + 'T12:00:00+11:00');

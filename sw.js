@@ -6,7 +6,7 @@
 // few seconds (weak signal). Leaflet and the fonts are served with the app (lib/) and saved with each build, so nothing
 // the pages need comes from another site. Map tiles are cached as they're used; the topo map can also be saved whole
 // (js/basemap.js).
-const BUILD = '31';
+const BUILD = '32';
 const VERSION = 'st-v' + BUILD;
 const NEXT = 'st-next-v'; // + a newer build: files for its pages, fetched before that build's worker is in
 // Pages, manifests and icons, saved by their own address.
@@ -22,14 +22,16 @@ const FILES = [
   'events/events.js', 'js/event.js', 'js/viewport.js', 'js/races.js', 'js/profile.js', 'js/helipads.js', 'js/track.js', 'js/timing.js', 'js/tracking.js', 'js/fullscreen.js', 'js/runners.js', 'js/demo.js', 'js/map.js', 'js/field.js', 'js/care.js', 'js/jobs.js', 'js/station.js', 'js/through.js', 'js/sweep.js', 'js/traffic.js', 'js/runner.js', 'js/track-tab.js', 'js/heading.js', 'js/contingency.js',
 ];
 // Event packs (events/<id>/): the events marked precache in events/events.js are saved whole at install, so a phone
-// works offline before anyone opens them. Any other event's files are saved the first time a page asks for them.
+// works offline before anyone opens them. Any other event is saved whole once a page for it has been opened with
+// signal: the page tells this worker its event (js/event.js), and savePack() below fetches the lot.
 const PRECACHE_EVENTS = ['buffalo-2027'];
 const EVENT_FILES = ['config.js', 'course.js', 'courses.js', 'course-w3w.js', 'access-edits.js', 'medplan.enc.js', 'register.enc.js', 'safety-officers.js',
   'pacing.js', 'splits.js', 'contingency.js', 'tiles.js', 'helipads.js', 'track-grades.js', 'demo-runners.js', 'races.js', 'runner-courses.js',
   'runner-info.js', 'safety-cards.js', 'crew-drives.js', 'cover.js', 'conditions.js', 'stock.js', 'arrivals.js', 'traffic.js'];
 FILES.push(...PRECACHE_EVENTS.flatMap(id => EVENT_FILES.map(f => 'events/' + id + '/' + f)));
-PAGES.push(...PRECACHE_EVENTS.flatMap(id => ['logo.png', 'logo-light.png', 'icon-48.png', 'icon-180.png', 'icon-192.png', 'icon-512.png',
-  'manifest-staff.webmanifest', 'manifest-field.webmanifest', 'manifest-runner.webmanifest'].map(f => 'events/' + id + '/' + f)));
+const EVENT_PAGES = ['logo.png', 'logo-light.png', 'icon-48.png', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+  'manifest-staff.webmanifest', 'manifest-field.webmanifest', 'manifest-runner.webmanifest'];
+PAGES.push(...PRECACHE_EVENTS.flatMap(id => EVENT_PAGES.map(f => 'events/' + id + '/' + f)));
 const SHELL = PAGES.concat(FILES.map(u => u + '?v=' + BUILD));
 const TILES = 'st-tiles';
 const OFFLINE_MAP = 'st-offline-map'; // the saved topo map (js/basemap.js); kept across updates
@@ -59,7 +61,7 @@ self.addEventListener('install', e => {
           throw new Error('page ' + u + ' is build ' + b);
         }
       }
-    }).then(() => self.skipWaiting()));
+    }).then(keptPacks).then(() => self.skipWaiting()));
 });
 // Only this build's files stay (and any newer build's, fetched ahead), so a fallback to the cache is always one set.
 const ahead = k => k.startsWith(NEXT) && +k.slice(NEXT.length) > +BUILD;
@@ -68,6 +70,37 @@ self.addEventListener('activate', e => {
   // caches are its own.
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('st-') && !KEEP.includes(k) && !ahead(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
+});
+
+// A page's event, saved whole. The first page a phone opens loads before this worker is in charge, so its files go
+// straight past it and aren't saved: without this, an event that isn't precached would break with no signal until
+// a page had been opened a second time with signal. The page sends its build too: only this build's files are saved.
+const packing = new Map();
+function savePack(id) {
+  if (!/^[a-z0-9-]{1,40}$/.test(id) || PRECACHE_EVENTS.includes(id)) return Promise.resolve();
+  if (!packing.has(id)) packing.set(id, (async () => {
+    const c = await caches.open(VERSION), base = 'events/' + id + '/';
+    const want = EVENT_FILES.map(f => base + f + '?v=' + BUILD).concat(EVENT_PAGES.map(f => base + f));
+    for (const u of want) {
+      if (await c.match(u) || await isNewer()) continue;
+      try { const r = await timed(u, { cache: 'no-cache' }); if (r.ok) await c.put(u, r); } catch (e) { }  // (a file the event doesn't have, or no signal: the next page tries again)
+    }
+  })().finally(() => packing.delete(id)));
+  return packing.get(id);
+}
+// At install: the events this phone had saved under an earlier build are saved again for this one, so an update
+// doesn't take away an event the phone has been using (the earlier build's files go when this one takes over).
+async function keptPacks() {
+  const ids = new Set();
+  for (const k of await caches.keys()) {
+    if (!/^st-v\d+$/.test(k) || k === VERSION) continue;
+    for (const r of await (await caches.open(k)).keys()) { const m = r.url.match(/\/events\/([a-z0-9-]{1,40})\/config\.js/); if (m) ids.add(m[1]); }
+  }
+  await Promise.all([...ids].map(savePack));
+}
+self.addEventListener('message', e => {
+  const m = e.data;
+  if (m && m.st === 'pack' && typeof m.event === 'string' && m.build === BUILD) e.waitUntil(savePack(m.event));
 });
 
 async function trimTiles() {
