@@ -20,7 +20,7 @@ Always use the link with `?event=buller-2026`. A phone that last opened Buffalo 
 
 ## Codes
 
-The codes aren't on this page because this site is public. They're on the private code sheet Event HQ holds, and on the staff app under **Stations**, then **Show codes**. Codes work in capitals or small letters.
+The codes aren't on this page because this site is public. They're in the private Google Doc **MBSR26_AppCodes_2026_v1_0** (shared Buller drive, 07 Operations & Aid Stations), and on the staff app under **Stations**, then **Show codes**. Codes work in capitals or small letters.
 
 | Place | Who | What they see |
 | --- | --- | --- |
