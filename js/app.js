@@ -70,6 +70,7 @@
   drawCourse(true);
   // Layers from the layers button: helicopter landing sites on by default, the Parks Victoria markers off until wanted.
   if (window.GPTHelipads) GPTHelipads.overlay(map, true);
+  if (window.GPTTraffic) GPTTraffic.overlay(map, false);
   if (window.GPTTrack) { GPTBaseMap.overlay(map, 'Emergency markers', GPTTrack.overlay(['emergency']), false); GPTBaseMap.overlay(map, 'Camps and assembly areas', GPTTrack.overlay(['camp', 'assembly']), false); }
   G.BASES.forEach(b => L.marker([b.lat, b.lon], { icon: pin(b.color, 22), zIndexOffset: 500, title: b.name + ' base' }).bindPopup(`<b>${esc(b.name)} base</b><br>${w3wLink(G.data.bases_w3w && G.data.bases_w3w[b.key])}`).addTo(map));
 

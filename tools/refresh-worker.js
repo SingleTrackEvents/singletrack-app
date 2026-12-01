@@ -317,13 +317,13 @@ async function raceControl(req, env, url, c, ctx) {
     }
     const text = clip(String(body.text || '').trim(), 400);
     if (!text) return json({ error: 'Empty' }, 400);
-    const level = body.level === 'alert' ? 'alert' : 'info', aud = ['runner', 'field'].includes(body.aud) ? body.aud : 'all';
+    const level = body.level === 'alert' ? 'alert' : 'info', aud = ['runner', 'field', 'stn', 'yard', 'sweep', 'traffic', 'medical'].includes(body.aud) ? body.aud : 'all';
     const mins = Math.min(7 * 1440, Math.max(0, +body.mins || 0)), until = mins ? now + mins * 60e3 : null;
     const id = 'n' + now.toString(36) + Math.random().toString(36).slice(2, 6), data = { text, level, aud, by: who };
-    const to = aud === 'all' ? 'every phone' : aud === 'runner' ? 'runners and crews' : 'the field app';
+    const to = aud === 'all' ? 'every phone' : aud === 'runner' ? 'runners and crews' : aud === 'field' ? 'the field app' : { stn: 'the aid stations', yard: 'the yard', sweep: 'the sweeps', traffic: 'the traffic posts', medical: 'the Medical Team' }[aud];
     await db.batch([
       db.prepare('INSERT INTO notices (id, data, created, until, cleared, updated) VALUES (?1, ?2, ?3, ?4, NULL, ?3)').bind(id, JSON.stringify(data), now, until),
-      db.prepare('INSERT INTO push_msgs (bib, t, title, text, url) VALUES (?1, ?2, ?3, ?4, ?5)').bind(aud === 'all' ? '*' : aud + '*', now, level === 'alert' ? evName(env) + ': important' : evName(env) + ' ' + hqName(env), text, ''),
+      db.prepare('INSERT INTO push_msgs (bib, t, title, text, url) VALUES (?1, ?2, ?3, ?4, ?5)').bind(aud === 'all' ? '*' : ['runner', 'field'].includes(aud) ? aud + '*' : '@' + aud, now, level === 'alert' ? evName(env) + ': important' : evName(env) + ' ' + hqName(env), text, ''),
       addLog(null, 'notice', `Notice to ${to}${level === 'alert' ? ' (important)' : ''}: ${text}`)
     ]);
     // Straight to the phones with alerts on, without waiting for the next timer.
@@ -364,8 +364,11 @@ async function raceControl(req, env, url, c, ctx) {
       const row = await db.prepare("SELECT post, data FROM stn WHERE id = ?1 AND kind = 'request'").bind(clip(String(body.request), 40)).first();
       if (!row || !['onway', 'done'].includes(body.state)) return json({ error: 'Bad request' }, 400);
       const d = Object.assign(JSON.parse(row.data), { state: body.state, st_t: now, by: who });
-      await db.batch([db.prepare('UPDATE stn SET data = ?2, updated = ?3 WHERE id = ?1').bind(body.request, JSON.stringify(d), now),
-        addLog(null, 'station', row.post + ': ' + (d.items.join(', ') || 'request') + (body.state === 'onway' ? ' on its way' : ' done'))]);
+      const ops = [db.prepare('UPDATE stn SET data = ?2, updated = ?3 WHERE id = ?1').bind(body.request, JSON.stringify(d), now),
+        addLog(null, 'station', row.post + ': ' + (d.items.join(', ') || 'request') + (body.state === 'onway' ? ' on its way' : ' done'))];
+      if (body.state === 'onway') ops.push(roleMsg(db, '@stn:' + slugOf(row.post), now, evName(env) + ': on its way', (d.items.join(', ') || 'Your request') + ' is on its way to ' + row.post + '.'));
+      await db.batch(ops);
+      if (ctx) ctx.waitUntil(pushTickle(env, db, now).catch(() => { }));
       return json({ ok: true });
     }
     if (body.hold) {
@@ -374,13 +377,16 @@ async function raceControl(req, env, url, c, ctx) {
       const text = clip(String(body.text || 'Hold runners at your station until ' + hqName(env) + ' releases the hold.'), 300);
       const ops = posts.map((p, k) => db.prepare("INSERT OR IGNORE INTO stn (id, post, kind, data, who, t, updated) VALUES (?1, ?2, 'hold', ?3, ?4, ?5, ?5)").bind(k ? id + '-' + k : id, p, JSON.stringify({ hold: id, text, posts }), who, now));
       ops.push(addLog(null, 'hold', 'HOLD called at ' + tm + ' for ' + (posts.includes('*') ? 'every station' : posts.join(', ')) + ': ' + text));
+      (posts.includes('*') ? ['@stn'] : posts.map(p => '@stn:' + slugOf(p))).forEach(k => ops.push(roleMsg(db, k, now, evName(env) + ': HOLD', text + ' Confirm on the Station tab.')));
       await db.batch(ops);
+      if (ctx) ctx.waitUntil(pushTickle(env, db, now).catch(() => { }));
       return json({ ok: true });
     }
     if (body.release) {
       const id = clip(String(body.release), 40);
       await db.batch([db.prepare("INSERT OR IGNORE INTO stn (id, post, kind, data, who, t, updated) VALUES (?1, '*', 'release', ?2, ?3, ?4, ?4)").bind('rel-' + id, JSON.stringify({ hold: id }), who, now),
-        addLog(null, 'hold', 'Hold released at ' + tm)]);
+        addLog(null, 'hold', 'Hold released at ' + tm), roleMsg(db, '@stn', now, evName(env) + ': hold released', 'The hold is released at ' + tm + '. Runners can go.')]);
+      if (ctx) ctx.waitUntil(pushTickle(env, db, now).catch(() => { }));
       return json({ ok: true });
     }
     return json({ error: 'Bad request' }, 400);
@@ -864,10 +870,14 @@ async function liveApi(req, env, url, c, ctx) {
         d = { hold: txt(e.hold, 40) }; text = post + ' is holding runners';
       } else { d = { note: txt(e.note, 1000) }; if (!d.note) continue; text = post + ' handover: ' + d.note.slice(0, 160); }
       ops.push(db.prepare('INSERT INTO stn (id, post, kind, data, who, t, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)').bind(id, at, kind, JSON.stringify(d), who, t, now));
+      // Who else needs to know straight away: a request to the yard, a restock run or an answer to its station.
+      if (kind === 'request') ops.push(roleMsg(db, '@yard', now, evName(env) + ': request from ' + post, text));
+      if (kind === 'run') ops.push(roleMsg(db, '@stn:' + slugOf(at), now, evName(env) + ': restock on its way', text));
+      if (kind === 'reqstate' && e.state === 'onway') ops.push(roleMsg(db, '@stn:' + slugOf(at), now, evName(env) + ': on its way', text));
       ops.push(db.prepare('INSERT INTO log (t, incident, kind, text, who, updated) VALUES (?1, NULL, ?2, ?3, ?4, ?1)').bind(now, yard ? 'yard' : 'station', text + ' at ' + tm(t), who || post));
       saved.push(id);
     }
-    if (ops.length) await db.batch(ops);
+    if (ops.length) { await db.batch(ops); if (ctx) ctx.waitUntil(pushTickle(env, db, now).catch(() => { })); }
     return json({ ok: true, saved, post });
   }
 
@@ -924,6 +934,8 @@ async function liveApi(req, env, url, c, ctx) {
           : kind === 'seen' ? 'Runner of concern: bib ' + bib + ' seen' + (post ? ' at ' + post : '') + ' at ' + tm
           : 'Runner of concern: bib ' + bib + ', all clear at ' + tm;
         ops.push(db.prepare('INSERT INTO log (t, incident, kind, text, who, updated) VALUES (?1, NULL, ?2, ?3, ?4, ?1)').bind(now, 'concern', text, txt(e.who, 40) || role));
+        // A new runner of concern: every aid station and the Medical Team watch for them.
+        if (kind === 'concern') ['@stn', '@medical'].forEach(k => ops.push(roleMsg(db, k, now, evName(env) + ': watch for bib ' + bib, text + '. Log them on the Log tab when you see them.')));
       }
       // On and off post (cover, 3.4): into HQ's log.
       if (!del && !old && (kind === 'on' || kind === 'off')) {
@@ -933,7 +945,7 @@ async function liveApi(req, env, url, c, ctx) {
       }
       saved.push(id);
     }
-    if (ops.length) await db.batch(ops);
+    if (ops.length) { await db.batch(ops); if (ctx) ctx.waitUntil(pushTickle(env, db, now).catch(() => { })); }
     return json({ ok: true, saved, role });
   }
 
@@ -1008,9 +1020,11 @@ async function liveApi(req, env, url, c, ctx) {
       const text = (d.sweep || 'Sweep') + ' (' + race + ') ' + (step === 'start' ? 'started' : step === 'done' ? 'finished: the course is swept' : 'through ' + d.point + ': section clear') + (d.note ? ' (' + d.note + ')' : '');
       ops.push(db.prepare("INSERT INTO stn (id, post, kind, data, who, t, updated) VALUES (?1, ?2, 'sweep', ?3, ?4, ?5, ?6)").bind(id, race, JSON.stringify(d), who, t, now));
       ops.push(db.prepare('INSERT INTO log (t, incident, kind, text, who, updated) VALUES (?1, NULL, ?2, ?3, ?4, ?1)').bind(now, 'sweep', text + ' at ' + tm(t), who || 'Sweep'));
+      // Traffic posts stand down once the sweep is past them: each step goes to them.
+      if (step !== 'start') ops.push(roleMsg(db, '@traffic', now, evName(env) + ': sweep', text + ' at ' + tm(t) + '. Check the Race tab for your post.'));
       saved.push(id);
     }
-    if (ops.length) await db.batch(ops);
+    if (ops.length) { await db.batch(ops); if (ctx) ctx.waitUntil(pushTickle(env, db, now).catch(() => { })); }
     return json({ ok: true, saved });
   }
 
@@ -1073,9 +1087,12 @@ async function liveApi(req, env, url, c, ctx) {
     if (!(await allow(db, 'sub:' + ip, 40, 3600e3))) return json({ error: 'Too many changes. Try again later.' }, 429);
     const id = (await sha256(new TextEncoder().encode(ep))).slice(0, 32), app = b.app === 'field' ? 'field' : 'runner';
     const bibs = [...new Set((Array.isArray(b.bibs) ? b.bibs : []).map(x => txt(x, 8)).filter(x => /^[0-9A-Za-z]{1,8}$/.test(x)))].slice(0, 30);
+    // The phone's roles (an aid station, the yard, a sweep, a traffic post, the Medical Team), kept beside its runners
+    // as @ keys: @stn, @stn:eurobin-creek, @yard, @sweep, @traffic, @medical.
+    const roles = [...new Set((Array.isArray(b.roles) ? b.roles : []).map(x => txt(x, 50)).filter(x => /^(stn|yard|sweep|traffic|medical)(:[a-z0-9-]{1,40})?$/.test(x)))].slice(0, 6).map(x => '@' + x);
     const top = ((await db.prepare('SELECT MAX(id) AS m FROM push_msgs').first()) || {}).m || 0;
     await db.prepare('INSERT INTO push_subs (id, endpoint, app, bibs, notices, seen, tickle, created, updated) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, ?7, ?7) ON CONFLICT(id) DO UPDATE SET app = ?3, bibs = ?4, notices = ?5, updated = ?7')
-      .bind(id, ep, app, bibs.join(','), b.notices === false ? 0 : 1, top, now).run();
+      .bind(id, ep, app, bibs.concat(roles).join(','), b.notices === false ? 0 : 1, top, now).run();
     return json({ ok: true, id, bibs });
   }
   if (path === '/push/unsub') {
@@ -1123,6 +1140,10 @@ async function vapidAuth(V, env, endpoint) {
   V.jwt.set(aud, { exp, h });
   return h;
 }
+// An alert for the phones with a role (@stn, @stn:eurobin-creek, @yard, @sweep, @traffic, @medical), sent with the
+// next wake-up like any other.
+const slugOf = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const roleMsg = (db, key, now, title, text) => db.prepare("INSERT INTO push_msgs (bib, t, title, text, url) VALUES (?1, ?2, ?3, ?4, '')").bind(key, now, title, String(text).slice(0, 400));
 // What's new for one phone since it last asked: its runners' reads, and notices if it takes them.
 async function pushNews(db, id, now) {
   if (!/^[a-f0-9]{32}$/.test(id)) return { items: [] };

@@ -128,7 +128,7 @@
       if (!where) { $('stnInMsg').textContent = 'Choose where you are first.'; return; }
       if (!who || !code) { $('stnInMsg').textContent = 'Your name and the code, please.'; return; }
       $('stnInMsg').textContent = 'Checking…';
-      try { const r = await call('/stn/in', { code, post: where }); me = { code, who, post: r.post, last: r.post }; save('me', me); stk = { levels: {}, counts: {} }; render(); refresh(); flush(); }
+      try { const r = await call('/stn/in', { code, post: where }); me = { code, who, post: r.post, last: r.post }; save('me', me); stk = { levels: {}, counts: {} }; render(); refresh(); flush(); syncRole(); }
       catch (e) { $('stnInMsg').textContent = e.status ? e.message : 'No signal. Try again when there is.'; }
     });
   }
@@ -253,7 +253,7 @@
     box.querySelectorAll('input[data-n]').forEach(i => i.addEventListener('input', () => { const v = i.value.replace(/[^0-9.]/g, ''); if (v === '') delete d.counts[i.dataset.n]; else d.counts[i.dataset.n] = v; }));
   }
   function bindCommon() {
-    $('stnOut').addEventListener('click', () => { if (confirm('Sign out of ' + (isYard() ? 'the yard' : me.post) + ' on this phone?')) { me = { code: '', who: me.who, post: '', last: me.post }; save('me', me); rows = []; run = null; render(); } });
+    $('stnOut').addEventListener('click', () => { if (confirm('Sign out of ' + (isYard() ? 'the yard' : me.post) + ' on this phone?')) { me = { code: '', who: me.who, post: '', last: me.post }; save('me', me); rows = []; run = null; render(); syncRole(); } });
     $('stnHand').addEventListener('input', e => { handover = e.target.value; });
     $('stnSendHand').addEventListener('click', () => { if (!handover.trim()) { say('Write the handover first.'); return; } add({ kind: 'handover', note: handover.trim() }); handover = ''; say('Handover saved.'); render(); });
     $('stnRef').addEventListener('click', () => { refresh(true); flush(); });
@@ -323,7 +323,10 @@
     });
     box.querySelectorAll('button[data-hold]').forEach(b => b.addEventListener('click', () => { add({ kind: 'holdack', hold: b.dataset.hold }); say('Confirmed: holding.'); }));
   }
-  render(); refresh(); flush();
+  // This phone's role, for alerts (js/live.js): an aid station (holds, restock runs and answers for it) or the yard
+  // (requests from every station).
+  const syncRole = () => { if (!LV || !LV.setRole) return; LV.setRole('stn', me.post && !isYard() ? me.post : null); LV.setRole('yard', isYard() ? '' : null); };
+  render(); refresh(); flush(); syncRole();
   // Holds and answers come in quickly: every 20 seconds while the app is on screen. A new hold buzzes the phone.
   let seenHolds = new Set(holds().map(h => h.hold)), seenDue = null;
   setInterval(async () => {

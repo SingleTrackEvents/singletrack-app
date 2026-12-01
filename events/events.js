@@ -11,5 +11,5 @@ window.ST_EVENTS = [
     modules: ['find', 'weather', 'control', 'field', 'tracking'] },
   { id: 'buffalo-2027', name: 'Buffalo Stampede', short: 'Buffalo', series: 'SingleTrack', place: 'Bright, Victoria', hq: 'Event HQ', color: '#1d1d1b',
     from: '2027-03-19', to: '2027-03-21', logo: 'logo.png', logoW: 84, logoLight: 'logo-light.png', precache: true,
-    modules: ['find', 'weather', 'control', 'field', 'tracking', 'timing', 'medical', 'risk', 'runner', 'crew', 'aid', 'sweep'] }
+    modules: ['find', 'weather', 'control', 'field', 'tracking', 'timing', 'medical', 'risk', 'runner', 'crew', 'aid', 'sweep', 'traffic'] }
 ];

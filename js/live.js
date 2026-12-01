@@ -90,14 +90,28 @@
   // the rest can be put away for good. The last ones fetched stay on the phone, so they still show with no signal.
   const HIDE = 'stLiveHide';
   let host = null, showAll = false;
-  const mine = n => n && typeof n.text === 'string' && (APP === 'runner' ? n.aud !== 'field' : APP === 'field' ? n.aud !== 'runner' : true) && (!n.until || n.until > Date.now());
+  // ---------- this phone's roles ----------
+  // Set as a phone signs in to a job (an aid station, the yard, a sweep, a traffic post, the medical log): alerts for
+  // that role reach it (holds for the stations, restock runs for that station, sweep progress for traffic posts...),
+  // and so do notices Event HQ sends to the role. In the practice mode the roles are kept apart.
+  const RK = 'stRoles' + (window.GPTDemo && GPTDemo.rcBase ? '.demo' : '');
+  const roles = () => load(RK, []);
+  const ROLE_NAMES = { stn: 'aid stations', yard: 'the yard', sweep: 'sweeps', traffic: 'traffic posts', medical: 'the Medical Team' };
+  function setRole(prefix, value) {
+    // One role per kind: signing in at Eurobin replaces Clearspot. value null takes the role away.
+    const r = roles().filter(x => x !== prefix && !x.startsWith(prefix + ':')).concat(value == null ? [] : [prefix].concat(value ? [prefix + ':' + slug(value)] : []));
+    if (r.join() === roles().join()) return;
+    save(RK, r); push.setBibs(null, true); drawNotices();
+  }
+  const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const mine = n => n && typeof n.text === 'string' && (ROLE_NAMES[n.aud] ? APP !== 'field' && APP !== 'runner' || roles().includes(n.aud) : APP === 'runner' ? n.aud !== 'field' : APP === 'field' ? n.aud !== 'runner' : true) && (!n.until || n.until > Date.now());
   function drawNotices() {
     const top = document.querySelector('header.top');
     if (!top) return;
     if (!host) { host = document.createElement('div'); host.id = 'stNotices'; host.className = 'lv-notices'; host.setAttribute('role', 'status'); top.after(host); host.addEventListener('click', onNoticeClick); }
     const hidden = load(HIDE, []), list = (S.notices || []).filter(mine), shown = list.filter(n => showAll || !hidden.includes(n.id));
     const folded = list.filter(n => !showAll && hidden.includes(n.id) && n.level === 'alert').length;
-    const to = n => APP === 'staff' || APP === 'map' ? (n.aud === 'runner' ? ' · to runners and crews' : n.aud === 'field' ? ' · to the field app' : ' · to every phone') : '';
+    const to = n => APP === 'staff' || APP === 'map' ? (ROLE_NAMES[n.aud] ? ' · to ' + ROLE_NAMES[n.aud] : n.aud === 'runner' ? ' · to runners and crews' : n.aud === 'field' ? ' · to the field app' : ' · to every phone') : '';
     host.innerHTML = shown.map(n => `<div class="lv-n${n.level === 'alert' ? ' lv-alert' : ''}" data-id="${esc(n.id)}"><p><b>${ST.hq}, ${tf.format(n.t)}${to(n)}${fresh(10 * 60e3) ? '' : ' (saved)'}</b>${esc(n.text)}</p><button type="button" class="lv-n-x" data-hide="${esc(n.id)}">Hide</button></div>`).join('') +
       (folded ? `<button type="button" class="lv-n-more" data-show="1">${folded} important notice${folded > 1 ? 's' : ''} from ${ST.hq} · Show</button>` : '');
     host.hidden = !host.innerHTML;
@@ -221,14 +235,16 @@
         const c = await caches.open('st-live');
         await c.put('/__live-base', new Response(base())); await c.put('/__live-ep', new Response(hash));
       } catch (e) { }
-      const x = await call('/push/sub', { endpoint: sub.endpoint, app: APP === 'field' ? 'field' : 'runner', bibs: bibs || [], notices: true });
+      const x = await call('/push/sub', { endpoint: sub.endpoint, app: APP === 'field' ? 'field' : 'runner', bibs: bibs || [], roles: roles(), notices: true });
       if (!x.ok) throw new Error(x.j.error || 'Couldn\'t turn alerts on. Try again.');
       save(PK, { on: true, bibs: x.j.bibs || [] }); tell();
     },
-    async setBibs(bibs) {
-      const p = load(PK, {}); if (!p.on || (p.bibs || []).join() === (bibs || []).join()) return;
+    // bibs null keeps the followed runners; force sends again (the phone's roles changed).
+    async setBibs(bibs, force) {
+      const p = load(PK, {}); if (bibs == null) bibs = p.bibs || [];
+      if (!p.on || (!force && (p.bibs || []).join() === (bibs || []).join())) return;
       try { const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (!sub) return;
-        const x = await call('/push/sub', { endpoint: sub.endpoint, app: APP === 'field' ? 'field' : 'runner', bibs, notices: true }); if (x.ok) save(PK, { on: true, bibs: x.j.bibs || [] }); } catch (e) { }
+        const x = await call('/push/sub', { endpoint: sub.endpoint, app: APP === 'field' ? 'field' : 'runner', bibs, roles: roles(), notices: true }); if (x.ok) save(PK, { on: true, bibs: x.j.bibs || [] }); } catch (e) { }
     },
     async disable() {
       try { const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (sub) { await call('/push/unsub', { endpoint: sub.endpoint }).catch(() => { }); await sub.unsubscribe(); } } catch (e) { }
@@ -288,5 +304,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
-  window.GPTLive = { app: APP, build: BUILD, base, state: () => S, fresh, refresh, onChange: fn => { subs.push(fn); }, help, field, push, awake, tf, fault };
+  window.GPTLive = { app: APP, build: BUILD, base, state: () => S, fresh, refresh, onChange: fn => { subs.push(fn); }, help, field, push, awake, tf, fault, roles, setRole, slug, ROLE_NAMES };
 })();
