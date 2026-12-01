@@ -438,9 +438,10 @@
       else if (h <= SO.n / 4) extra += `<p>Safety Officers on post now at <b>${st.filter(s => SO.posts.some(p => p.station === s.name && p.a <= h && p.z > h)).length} of ${st.length}</b> stations.</p>`;
     }
     if (here && mapNow && Date.now() - here.t < 30 * 60e3) extra += `<p class="rn-hero-now"><span class="rn-dim">Where you were at ${tf.format(new Date(here.t))}:</span><br>${mapNow}</p>`;
+    const nAid = RX.aidCount ? RX.aidCount(S) : 0;
     $('fdHero').innerHTML = `<p class="rn-hero-race">${esc(race.label)}${race.stages.length > 1 ? ' · ' + esc(stage.label) : ''}</p>
       <p class="rn-hero-count">${count}</p>
-      <div class="rn-hero-facts"><span><b>${one(fin.km)}</b> km</span><span><b>+${fin.up.toLocaleString('en-AU')}</b> m</span><span><b>${P.length - 2}</b> aid points</span></div>
+      <div class="rn-hero-facts"><span><b>${one(fin.km)}</b> km</span><span><b>+${fin.up.toLocaleString('en-AU')}</b> m</span>${nAid ? `<span><b>${nAid}</b> aid point${nAid === 1 ? '' : 's'}</span>` : ''}</div>
       <p>Start <b>${RX.when(P[0].ft)}</b> at ${esc(P[0].name)}${fin.noCut ? '' : `<br>Final cut-off <b>${RX.when(fin.ct)}</b> at ${esc(fin.name)}`}</p>${extra}${RX.ridge ? RX.ridge(S) : ''}`;
     // The next cut-offs on this race (for sweeps), with how long until each.
     const nxt = P.filter((x, i) => i && x.ct && !x.noCut && x.ct.getTime() > now).slice(0, 3);

@@ -23,7 +23,9 @@ const FILES = [
 ];
 // Event packs (events/<id>/): the events marked precache in events/events.js are saved whole at install, so a phone
 // works offline before anyone opens them. Any other event's files are saved the first time a page asks for them.
-const PRECACHE_EVENTS = ['buller-2026', 'buffalo-2027'];
+// Keep this to the next event or two: every precached pack is downloaded at install, which matters on weak signal.
+// Buller only until after Sun 6 Dec 2026, then put buffalo-2027 back (and its precache flag in events/events.js).
+const PRECACHE_EVENTS = ['buller-2026'];
 const EVENT_FILES = ['config.js', 'course.js', 'courses.js', 'course-w3w.js', 'access-edits.js', 'medplan.enc.js', 'register.enc.js', 'safety-officers.js',
   'pacing.js', 'splits.js', 'contingency.js', 'tiles.js', 'helipads.js', 'track-grades.js', 'demo-runners.js', 'races.js', 'runner-courses.js',
   'runner-info.js', 'safety-cards.js', 'crew-drives.js', 'cover.js', 'conditions.js', 'stock.js', 'arrivals.js'];
@@ -125,7 +127,7 @@ function netFirst(e, net, saved, fallback, wait, patient) {
   });
 }
 const offline = (status, html) => new Response(html || '', { status, headers: html ? { 'Content-Type': 'text/html; charset=utf-8' } : {} });
-const none = nav => !nav ? offline(504) : offline(503, '<!DOCTYPE html><meta name="viewport" content="width=device-width, initial-scale=1"><title>GPT100 Safety</title><p style="font:16px sans-serif;margin:24px">This page isn\'t saved on this device and there\'s no signal. Try again with signal, or <a href="./">open the staff app</a>.</p>');
+const none = nav => !nav ? offline(504) : offline(503, '<!DOCTYPE html><meta name="viewport" content="width=device-width, initial-scale=1"><title>SingleTrack</title><p style="font:16px sans-serif;margin:24px">This page isn\'t saved on this device and there\'s no signal. Try again with signal, or <a href="./">open the staff app</a>.</p>');
 
 // A page: from the network (asked each time, the server answers "not modified" when nothing changed), or the saved
 // copy when the network hasn't answered in time. A missing page falls back to the staff app (not admin).

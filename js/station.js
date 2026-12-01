@@ -64,7 +64,7 @@
   const thLine = th => th ? `<b>${TH.pc(th.pct)}</b> of this session's runners through (${th.through} of ${th.live && !th.estimate ? '' : 'about '}${th.total})${th.estimate ? '<small>Estimated from how the 2026 field ran (the race sheet where there are no 2026 tracks), until the timing mats are live.</small>' : '<small>From the timing mats.</small>'}` : '';
   const melDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Australia/Melbourne' }).format(new Date());
 
-  let me = load('me', { code: '', who: '', post: '' }), q = load('q', []), rows = [], since = 0, busy = false, msg = '', flash = '', flashT = 0;
+  let me = load('me', { code: '', who: '', post: '' }), q = load('q', []), rows = me.post ? load('rows.' + me.post, []) : [], since = 0, busy = false, msg = '', flash = '', flashT = 0;
   const rep = { type: '', stock: 'green', staff: 'green', crowd: 'green', note: '' }, ask = { items: [], note: '' }, wd = { bib: '', reason: '' };
   let handover = '';
   // Stocktake drafts (the station's, and the yard's by location), the run being built, and whether a render is waiting
@@ -75,7 +75,7 @@
   const say = (t, k) => { k = k || 'stnMsg'; fl[k] = { t, at: clk() }; const m = $(k); if (m) m.textContent = t; };
   const ml = k => `<p id="${k}" class="fd-hint care-msg" role="status">${fl[k] && clk() - fl[k].at < 10000 ? esc(fl[k].t) : ''}</p>`;
   // Entries carry the place they were made (src), so a phone signed in somewhere else never sends them as its own.
-  const mine = e => e.to === 'care' || (e.src || me.post) === me.post;
+  const mine = e => (e.src || me.post) === me.post;
   const unsentLine = () => { const n = q.filter(mine).length, other = q.filter(e => !mine(e));
     return n || msg || other.length ? `<p class="care-unsent">${n ? n + ' waiting to send. ' : ''}${esc(msg)}${other.length ? ' ' + other.length + ' from ' + esc([...new Set(other.map(e => e.src))].join(', ')) + ' still to send: sign in there again to send them.' : ''}</p>` : ''; };
   const wdlog = () => load('wd.' + me.post, []);
@@ -93,7 +93,9 @@
       // Station entries and withdrawals (which go to the medical log) are sent each to their own place.
       // In batches of 20, so a bib log kept through a long spell with no signal goes in one go.
       for (let n = 0; n < 25 && q.length; n++) {
-        const s = q.filter(e => e.to !== 'care' && mine(e)), c = q.filter(e => e.to === 'care');
+        const s = q.filter(e => e.to !== 'care' && mine(e)), c = q.filter(e => e.to === 'care' && mine(e));
+        // Marked as tried before sending: if the reply is lost, an Undo still sends its undo.
+        s.slice(0, 20).concat(c.slice(0, 20)).forEach(e => { e.tried = 1; }); save('q', q);
         const done = new Set();
         if (s.length) (await call('/stn/add', { code: me.code, post: me.post, entries: s.slice(0, 20) })).saved.forEach(id => done.add(id));
         if (c.length) (await call('/care/add', { code: me.code, entries: c.slice(0, 20).map(e => Object.assign({}, e, { to: undefined })) })).saved.forEach(id => done.add(id));
@@ -101,9 +103,11 @@
         if (!done.size || !q.some(mine)) break;
       }
       msg = '';
-      await refresh(true);
+      await refresh();
     } catch (e) { msg = e.status === 401 ? 'Your station code has changed. Sign in again.' : e.status ? e.message : 'No signal. Kept on this phone and sent when there is.'; if (e.status === 401) { me.post = ''; save('me', me); } }
-    busy = false; render();
+    // Redrawn only when nobody is typing, so the keyboard stays up. Anything added meanwhile goes straight away.
+    busy = false; draw();
+    if (me.post && q.some(mine) && navigator.onLine !== false && !msg) setTimeout(flush, 800);
   }
   // Don't redraw under the manager's thumb: while they're typing, the redraw waits until they leave the box.
   // The bib box is never redrawn (it sits in its own card), so it doesn't hold the rest back.
@@ -116,6 +120,8 @@
     try {
       const r = await call('/stn/list', { code: me.code, post: me.post, since }), m = new Map(rows.map(x => [x.id, x]));
       (r.rows || []).forEach(x => m.set(x.id, x)); rows = [...m.values()]; if (r.now) since = r.now - 120000;
+      // The bib log is kept on the phone too, so the count survives a reload with no signal.
+      save('rows.' + me.post, rows.filter(x => x.kind === 'bib' || x.kind === 'bibx').slice(-4000));
     } catch (e) { }
     now ? render() : draw();
   }
@@ -145,7 +151,9 @@
   }
 
   function signIn() {
-    box.innerHTML = `<section class="fd-card"><h2>Aid station</h2>
+    const waiting = q.filter(e => e.src).reduce((m, e) => (m[e.src] = (m[e.src] || 0) + 1, m), {});
+    box.innerHTML = `<section class="fd-card"><h2>Aid station</h2>${msg ? `<p class="care-unsent">${esc(msg)}</p>` : ''}
+      ${Object.keys(waiting).length ? `<p class="care-unsent">Still to send from this phone: ${Object.keys(waiting).map(k => waiting[k] + ' from ' + esc(k)).join(', ')}. Sign in there again to send them.</p>` : ''}
       <p class="fd-hint">For aid station${BIBP.length ? ' and checkpoint' : ''} crews${HASYARD ? ' and the yard team' : ''}. Pick where you are, then put in that place's code from ${esc(ST.hq)}. This phone then only shows your station${BIBP.length ? ': the bib log' : ':'}${on('report') ? ', reports' : ''}${S && on('stock') ? ', stocktakes' : ''}${on('ask') ? ', supplies' : ''}, holds${on('withdraw') ? ', withdrawals' : ''}${on('handover') ? ' and the handover' : ''}.</p>
       <form id="stnIn"><label class="fd-label" for="stnWhere">Where are you?</label><select id="stnWhere" class="stn-in"><option value="">Choose your station</option>${PLACES.map(p => `<option${me.last === p ? ' selected' : ''}>${esc(p)}</option>`).join('')}${HASYARD ? `<option value="${YARD}"${me.last === YARD ? ' selected' : ''}>Yard and logistics</option>` : ''}</select>
       <label class="fd-label" for="stnWho">Your name</label><input id="stnWho" type="text" maxlength="40" value="${esc(me.who)}" autocomplete="name">
@@ -157,7 +165,7 @@
       if (!where) { $('stnInMsg').textContent = 'Choose where you are first.'; return; }
       if (!who || !code) { $('stnInMsg').textContent = 'Your name and the code, please.'; return; }
       $('stnInMsg').textContent = 'Checking…';
-      try { const r = await call('/stn/in', { code, post: where }); me = { code, who, post: r.post, last: r.post }; save('me', me); stk = { levels: {}, counts: {} }; rows = []; since = 0; Object.keys(fl).forEach(k => delete fl[k]); bibMsg(''); rep.type = ''; render(); refresh(); flush(); }
+      try { const r = await call('/stn/in', { code, post: where }); me = { code, who, post: r.post, last: r.post }; save('me', me); stk = { levels: {}, counts: {} }; rows = load('rows.' + r.post, []); since = 0; msg = ''; Object.keys(fl).forEach(k => delete fl[k]); bibMsg(''); rep.type = ''; render(); refresh(); flush(); }
       catch (e) { $('stnInMsg').textContent = e.status ? e.message : 'No signal. Try again when there is.'; }
     });
   }
@@ -209,7 +217,7 @@
     const b = e.target.closest('button[data-unbib]'); if (!b) return;
     const x = myBibs().find(y => y.id === b.dataset.unbib); if (!x || !confirm('Remove bib ' + x.bib + ' logged at ' + hm(x.t) + '?')) return;
     // Not sent yet: just drop it. Sent: send the undo.
-    if (!busy && q.some(y => y.id === x.id)) { q = q.filter(y => y.id !== x.id); save('q', q); } else add({ kind: 'bibx', of: x.id }, true);
+    if (!busy && q.some(y => y.id === x.id && !y.tried)) { q = q.filter(y => y.id !== x.id); save('q', q); } else add({ kind: 'bibx', of: x.id }, true);
     bibMsg('Removed bib ' + x.bib + ' (logged ' + hm(x.t) + ').'); drawBibs();
   });
   // Put the three parts in place (sign-in and the yard replace the whole box).
@@ -355,7 +363,7 @@
     box.querySelectorAll('input[data-n]').forEach(i => i.addEventListener('input', () => { const v = i.value.replace(/[^0-9.]/g, ''); if (v === '') delete d.counts[i.dataset.n]; else d.counts[i.dataset.n] = v; }));
   }
   function bindCommon() {
-    $('stnOut').addEventListener('click', () => { const n = q.filter(e => e.to !== 'care' && mine(e)).length;
+    $('stnOut').addEventListener('click', () => { const n = q.filter(mine).length;
       if (confirm((n ? n + ' entries from ' + me.post + ' haven\'t sent yet. They stay on this phone and send when you sign in here again with signal.\n\n' : '') + 'Sign out of ' + (isYard() ? 'the yard' : me.post) + ' on this phone?')) { me = { code: '', who: me.who, post: '', last: me.post }; save('me', me); rows = []; since = 0; run = null; render(); } });
     if (!$('stnHand')) { $('stnRef').addEventListener('click', () => { refresh(true); flush(); }); return; }
     $('stnHand').addEventListener('input', e => { handover = e.target.value; });
@@ -413,7 +421,7 @@
     const onc = (id, ev, f) => { const el = $(id); if (el) el.addEventListener(ev, f); };
     onc('stnNote', 'input', e => { rep.note = e.target.value; });
     onc('stnAsk', 'input', e => { ask.note = e.target.value; });
-    onc('stnBib', 'input', e => { wd.bib = e.target.value.replace(/[^0-9A-Za-z]/g, ''); });
+    onc('stnBib', 'input', e => { wd.bib = e.target.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, ''); });
     onc('stnReport', 'click', () => {
       const t = rep.auto;
       add({ kind: 'report', type: t, stock: rep.stock, staff: rep.staff, crowd: rep.crowd, note: rep.note.trim() });

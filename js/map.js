@@ -113,11 +113,13 @@
   if (SO) { drawSO(); GPTBaseMap.overlay(map, 'Safety Officer posts', soLayer, true); setInterval(drawSO, 5 * 60e3); }
 
   // The key folds away (a button) so it doesn't cover the map on a phone; open to start with on a big screen.
+  // The main course's own name in the key (course.js label, e.g. 45km), GPT100 when it has none.
+  const MAIN_LABEL = (window.GPT100_DATA && GPT100_DATA.label) || 'GPT100';
   const legend = L.control({ position: 'bottomleft' });
   legend.onAdd = () => {
     const only = CG && CG.only();
     return G.foldKey(L.DomUtil.create('div', 'map-legend'), G.BASES.map(b => `<i style="background:${b.color}"></i>${esc(b.name)} base`).join('<br>') +
-      `<br><i class="ln" style="background:${COL.main}"></i>${only ? 'GPT100 on the ' + esc(CG.data.name.toLowerCase()) : 'GPT100'}${CG && CG.mode() === 'both' ? '<br>' + CG.legendHTML() : ''}${courses.length > 1 ? `<br><i class="ln" style="background:${COL.other}"></i>${esc(courses.filter(c => !c.main).map(c => c.label).join(', '))}` : ''}` +
+      `<br><i class="ln" style="background:${COL.main}"></i>${esc(MAIN_LABEL)}${only ? ' on the ' + esc(CG.data.name.toLowerCase()) : ''}${CG && CG.mode() === 'both' ? '<br>' + CG.legendHTML() : ''}${courses.length > 1 ? `<br><i class="ln" style="background:${COL.other}"></i>${esc(courses.filter(c => !c.main).map(c => c.label).join(', '))}` : ''}` +
       '<br><i style="background:#111"></i>Aid station or water point<br><i style="background:#888"></i>Access point<br><i style="background:#6d3b8e"></i>Gated access' +
       `<br><i class="ln" style="background:#e00000;opacity:.5"></i>Over ${G.fmt(C.redMin)} to reach` +
       (SO ? '<br><span class="so-mark on" style="display:inline-block;width:22px;margin-right:5px">SO</span>Safety Officers' : '') +

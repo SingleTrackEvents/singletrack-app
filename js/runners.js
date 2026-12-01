@@ -50,7 +50,7 @@
     function render() {
       if (P.hidden) return;
       const el = $('#mpLive');
-      if (!TR) { el.innerHTML = o.none || `<p class="muted">No live tracking feed is set (<code>tracking.gps</code> and <code>tracking.chip</code> in the config). To see how it looks, <a href="${esc(location.pathname.replace(/.*\//, '') || 'index.html')}?demo=1">run the demo</a>: made-up runners on the course, GPS and chips both.</p>`; return; }
+      if (!TR) { el.innerHTML = o.none || `<p class="muted">Live runner positions aren't available for this event. To see how it looks, <a href="${esc(location.pathname.replace(/.*\//, '') || 'index.html')}?demo=1">run the demo</a>: made-up runners on the course, GPS and chips both.</p>`; return; }
       if (!TR.ready()) { el.innerHTML = `<p class="muted">${esc(TR.status())}</p>` + TR.links(); return; }
       const w = TR.watch();
       const go = r => `<button class="btn small trk-go" type="button" data-bib="${esc(r.bib)}">Show</button>`;

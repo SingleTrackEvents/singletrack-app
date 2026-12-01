@@ -5,6 +5,9 @@
 (function () {
   const C = window.GPT100_CONFIG, MAIN = window.GPT, R = window.GPT_RACES, INFO = window.GPT_RUNNER_INFO || {};
   const $ = id => document.getElementById(id);
+  // Live tracking: js/tracking.js leaves GPTTracking null when there's no GPS or chip source (config tracking.gps and
+  // tracking.chip, ?gps= or ?chip=, or the demo). Without it the Track tab and the live-tracking lines aren't shown.
+  const LIVE = !!window.GPTTracking;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const one = x => (Math.round(x * 10) / 10).toFixed(1);
   // A stored null, or the wrong type (a corrupt or hand-edited value: text for a list, a list for a set of ticks), gives the default.
@@ -37,8 +40,8 @@
   let tab = store.get('tab', 'course');
   // Each tab change is a history step, so the phone's back button goes back a tab rather than out of the app.
   function setTab(t, pop) {
-    // Older phones remember 'course' or 'where'.
-    if (t === 'course' || t === 'where' || !document.querySelector(`.rn-tab[data-tab="${t}"]`)) t = 'home';
+    // Older phones remember 'course' or 'where'. No live tracking: no Track tab.
+    if (t === 'course' || t === 'where' || (t === 'track' && !LIVE) || !document.querySelector(`.rn-tab[data-tab="${t}"]`)) t = 'home';
     try { if (pop !== true) (history.state && history.state.rnTab && t !== tab ? history.pushState : history.replaceState).call(history, { rnTab: t }, ''); } catch (e) { }
     tab = t; store.set('tab', t);
     document.querySelectorAll('.rn-tab').forEach(el => el.hidden = el.dataset.tab !== t);
@@ -54,6 +57,12 @@
     scrollTo(0, 0);
   }
   document.querySelectorAll('.rn-nav button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  if (!LIVE) {
+    const nav = document.querySelector('.rn-nav'), tb = nav && nav.querySelector('button[data-tab="track"]');
+    if (tb) { tb.hidden = true; nav.style.gridTemplateColumns = `repeat(${nav.querySelectorAll('button:not([hidden])').length}, 1fr)`; }
+  }
+  // Crews: where the expected times come from.
+  if ($('rnCrewHint')) $('rnCrewHint').textContent = LIVE ? 'Their expected times come from live tracking when you follow them on the Track tab, or from where they were last seen.' : 'Their expected times come from where they were last seen. Add the place and time below.';
   addEventListener('popstate', e => { if (e.state && e.state.rnTab) setTab(e.state.rnTab, true); });
 
   function setMode(m) {
@@ -74,7 +83,7 @@
     $('rnStages').innerHTML = list.map(s => `<button type="button" data-s="${s.id}"${s === S ? ' class="on"' : ''}>${esc(s.label)}</button>`).join('');
     $('rnStages').querySelectorAll('button').forEach(b => b.onclick = () => { here = null; store.set('stage.' + race.id, { id: b.dataset.s, day: ymd.format(new Date()) }); setStage(R.stages[b.dataset.s]); });
     const P = S.points, fin = P[P.length - 1];
-    $('rnStart').textContent = `${one(fin.km)} km, +${fin.up} m. Starts ${when(P[0].ft)} at ${P[0].name}. Final cut-off ${when(fin.ct)}.`;
+    $('rnStart').textContent = `${one(fin.km)} km, +${fin.up} m. Starts ${when(P[0].ft)} at ${P[0].name}.${fin.noCut ? ' No cut-off.' : ` Final cut-off ${when(fin.ct)}.`}`;
     $('rnMapFor').textContent = `${race.label}${race.stages.length > 1 ? ', ' + S.label : ''}: ${one(fin.km)} km`;
     $('rnTarget').value = store.get('target.' + KEY(), '');
     $('rnSeenAt').innerHTML = '<option value="">(not yet)</option>' + P.slice(1).map((p, i) => `<option value="${i + 1}">${esc(p.name)}</option>`).join('');
@@ -369,7 +378,7 @@
       count = d >= 1 ? `${d} day${d > 1 ? 's' : ''} to go` : `Starts in ${dur(ms)}`;
     } else if (now < t1) count = `Race on · ${dur(now - t0)} in`;
     else count = 'Finished';
-    const tp = targetPace(), tgt = $('rnTarget').value.trim();
+    const tp = targetPace(), tgt = $('rnTarget').value.trim(), nAid = window.GPTRaces.aidCount(S);
     let extra = '';
     if (mode === 'runner' && tp != null && tgt) extra = `<p>Your target <b>${esc(tgt)}</b>: finish about <b>${when(new Date(timeAt(S, fin.km, tp)))}</b>.</p>`;
     else if (mode === 'runner') extra = '<p class="fd-hint">Add a target time on the Aid tab to see your splits.</p>';
@@ -378,8 +387,8 @@
     if (mode === 'runner' && whereNow && here && Date.now() - here.t < 30 * 60e3) extra += `<p class="rn-hero-now"><span class="rn-dim">Where you were at ${hm.format(new Date(here.t))}:</span><br>${whereNow}</p>`;
     $('rnHero').innerHTML = `<p class="rn-hero-race">${esc(race.label)}${race.stages.length > 1 ? ' · ' + esc(S.label) : ''}</p>
       <p class="rn-hero-count">${count}</p>
-      <div class="rn-hero-facts"><span><b>${one(fin.km)}</b> km</span><span><b>+${nf.format(fin.up)}</b> m</span><span><b>${P.length - 2}</b> aid points</span></div>
-      <p>Start <b>${when(P[0].ft)}</b> at ${esc(P[0].name)}<br>Final cut-off <b>${when(fin.ct)}</b> at ${esc(fin.name)}</p>${extra}${window.GPTRaces.ridge ? window.GPTRaces.ridge(S) : ''}`;
+      <div class="rn-hero-facts"><span><b>${one(fin.km)}</b> km</span><span><b>+${nf.format(fin.up)}</b> m</span>${nAid ? `<span><b>${nAid}</b> aid point${nAid === 1 ? '' : 's'}</span>` : ''}</div>
+      <p>Start <b>${when(P[0].ft)}</b> at ${esc(P[0].name)}<br>${fin.noCut ? 'No cut-off' : `Final cut-off <b>${when(fin.ct)}</b> at ${esc(fin.name)}`}</p>${extra}${window.GPTRaces.ridge ? window.GPTRaces.ridge(S) : ''}`;
     // Up next on the schedule for this race (and crews).
     const nxt = events().filter(e => wanted(e, race.id) && e.start > now - 20 * 60e3).slice(0, 2);
     $('rnHomeNext').innerHTML = `<h2>Up next</h2>` + (nxt.length ? nxt.map(e => `<div class="rn-now-i rn-home-i"><b>${when(new Date(e.start))}</b><span>${esc(e.what)}</span><em>${e.start <= now ? 'now' : until(e.start - now)}</em></div>`).join('') : '<p class="muted">Nothing more on the schedule.</p>') +
@@ -529,7 +538,7 @@
     // For crews going by where the runner was last seen, the note goes there, not by the target time box.
     $('rnSeenMsg').textContent = seen ? `Expected times below are from ${P[seen.i].name} at ${when(new Date(seen.at))}. ${note} ${stale(seen)}`.trim() : '';
     $('rnSeenMsg').classList.toggle('rn-warn', !!seen && (p > 1 || !!stale(seen)));
-    $('rnTargetMsg').textContent = seen ? '' : tv && tp == null ? targetHint() : p == null ? 'Add a time (hours:minutes) to see when you\'d reach each one.' : note;
+    $('rnTargetMsg').textContent = seen ? '' : tv && tp == null ? targetHint() : p == null ? `Add a time (hours:minutes) to see when ${crew ? 'they' : 'you'}'d reach each one.` : note;
     $('rnTargetMsg').classList.toggle('bad', !seen && (!!tv && tp == null || p > 1));
     // Crews: where the runner is now (live, or where they were last seen), the crew points still ahead of them, and
     // where the crew is driving from: the point picked, else the crew point nearest their own ◎ fix, else the last
@@ -591,7 +600,7 @@
     }).join('');
     // A non-crewed race (Stage 4 and the GPT33k): say so above the list.
     const fin = P[P.length - 1], solo = crew && S.crewed === false ? `<p class="notice">${esc(race.stages.length > 1 ? S.label : race.label)} is non-crewed: there's no crew access at the aid stations. You can meet your runner at the finish in ${esc(fin.name)}.</p>` : '';
-    $('rnPlan').innerHTML = solo + rows;
+    $('rnPlan').innerHTML = solo + rows + (INFO.aidNote ? `<p class="fd-hint">${esc(INFO.aidNote)}</p>` : '');
     // Where the drive starts is only asked when there's a crew point still to drive to.
     if ($('rnCrewFromRow')) $('rnCrewFromRow').hidden = !crew || !(nextUp || ask);
     // The next crew point, up top: when they're expected and when to leave.
@@ -682,7 +691,7 @@
   const viewLang = () => flipEn ? 'en' : cardLang();
   const T = () => (CARDS.cards[viewLang()] || CARDS.cards.en || { ui: {} }).ui;
   const fill = (s, o) => String(s || '').replace(/\{(\w+)\}/g, (m, k) => k in o ? o[k] : m);
-  const phoneRe = /\b(000|112|1300 375 352)\b/g;
+  const phoneRe = new RegExp('\\b(000|112|1[38]00 \\d{3} \\d{3}|0\\d \\d{4} \\d{4}' + (INFO.medicalPhone ? '|' + INFO.medicalPhone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : '') + ')\\b', 'g');
   const rich = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(phoneRe, m => `<a href="tel:${m.replace(/\s/g, '')}">${m}</a>`);
   function helpTab() {
     const sel = $('rnLang'), tabEl = document.querySelector('.rn-helptab');
@@ -698,7 +707,7 @@
     $('rnHelpTitle').textContent = U.needHelp;
     $('rnCall000').textContent = U.call000; $('rnCall000Sub').innerHTML = rich(U.call000Sub);
     if (INFO.medicalPhone) $('rnCallMed').innerHTML = `${esc(U.callMed)}<small>${esc(INFO.medicalPhone)}</small>`;
-    $('rnCallMedSub').innerHTML = rich(U.callMedSub);
+    $('rnCallMedSub').innerHTML = rich(U.callMedSub) + (INFO.helpNote ? `<br>${rich(INFO.helpNote)}` : '');
     $('rnInterp').innerHTML = `<h4>${rich(H.interp.title)}</h4>` + H.interp.text.map(t => `<p>${rich(t)}</p>`).join('');
     // Tell us where you are
     $('rnWhereTitle').textContent = U.whereTitle; $('rnW3wTitle').textContent = U.w3wTitle;
@@ -883,14 +892,14 @@
       if (!st) h += '<p class="muted">This browser can\'t save the map. Try Safari or Chrome.</p>';
       else if (st.saved) h += '<p class="rn-ok">✓ The map is saved on this phone.</p>';
       else if (installFirst()) h += '<p class="notice warn">Install the app first (step 1), then open it from your home screen. You\'ll see this guide again there, with the Save button.</p>';
-      else h += '<button type="button" class="fd-big" id="rnIntroSave">Save map now</button><div class="fd-bar" hidden><i></i></div><p class="fd-hint" id="rnIntroSaveMsg">You can also do this later on the Course tab.</p>';
+      else h += '<button type="button" class="fd-big" id="rnIntroSave">Save map now</button><div class="fd-bar" hidden><i></i></div><p class="fd-hint" id="rnIntroSaveMsg">You can also do this later on the Map tab.</p>';
     } else h = `<h2 id="rnIntroTitle">3. How it works</h2>
       <ul class="rn-tablist">
         <li><b>Home</b> Your race at a glance: the countdown, start and cut-off, and what's on next.</li>
         <li><b>Map</b> Your race on a big topo map. Tap <b>◎</b> to see where you are: your race km, the next aid station, the climb to it, its cut-off and when you'll get there show under the profile.</li>
-        <li><b>${mode === 'crew' ? 'Crew' : 'Aid'}</b> ${mode === 'crew' ? 'Crew points with directions, your runner’s expected times (live, once you follow them on the Track tab), the drive between crew points and when to leave for the next one.' : 'Every aid station with cut-offs. Add a target time to see your splits.'}</li>
+        <li><b>${mode === 'crew' ? 'Crew' : 'Aid'}</b> ${mode === 'crew' ? `Crew points with directions, your runner’s expected times${LIVE ? ' (live, once you follow them on the Track tab)' : ' from where they were last seen'}${DRV ? ', the drive between crew points and when to leave for the next one' : ''}.` : 'Every aid station with cut-offs. Add a target time to see your splits.'}</li>
         <li><b>Help</b> Your safety tab, in English, Japanese, Chinese, Russian or Polish: call 000 or race medical, find your three words (what3words) and GPS numbers to read out, share your location, and what to do if you're lost, bitten, or helping another runner.</li>
-        <li><b>Track</b> Follow runners live by bib or name: where they are, their place, their time at each checkpoint, when they're expected next and the time they have in hand at the next cut-off, and the live order of each race. Turn on alerts to hear when they reach a checkpoint. Once you've tapped <b>◎</b> on the map, tap any runner to see how far they are from you and when they'll reach you. Share a runner's link with family and friends.</li>
+        ${LIVE ? `<li><b>Track</b> Follow runners live by bib or name: where they are, their place, their time at each checkpoint, when they're expected next and the time they have in hand at the next cut-off, and the live order of each race. Turn on alerts to hear when they reach a checkpoint. Once you've tapped <b>◎</b> on the map, tap any runner to see how far they are from you and when they'll reach you. Share a runner's link with family and friends.</li>` : ''}
         <li><b>Schedule</b> What's on now, what's next, and the full schedule.</li>
         <li><b>Gear</b> Tick off your mandatory gear.</li>
       </ul><p class="fd-hint">Tap <b>?</b> at the top any time to see this again. A guide only: follow the course markings and the race briefing.${C.tracking && C.tracking.credit && C.tracking.credit.name ? ` Timing and tracking by ${C.tracking.credit.url ? `<a href="${esc(C.tracking.credit.url)}" target="_blank" rel="noopener">${esc(C.tracking.credit.name)}</a>` : esc(C.tracking.credit.name)}.` : ''}</p>`;

@@ -199,5 +199,8 @@
   const stagesOf = r => r.stages.map(id => prepare(R.stages[id], r.course));
   // A stage race opens on today's stage (or the next one).
   const currentStage = (r, now) => { const list = stagesOf(r); return list.find(s => s.points[s.points.length - 1].ct.getTime() > (now || Date.now())) || list[0]; };
-  window.GPTRaces = { R, mel, fmt, hm, when, dur, words, engineFor, prepare, stagesOf, currentStage, toRace, toCourse, timeAt, interpKm, paceAt, livePace, liveEta, ridge };
+  // Distinct aid stations on a stage: points of kind 'aid', one per place (a "(second pass)" or "(second visit)" is the
+  // same aid station again). Water points, checkpoints, the start and the finish don't count.
+  const aidCount = S => new Set(S.points.filter(p => p.kind === 'aid').map(p => p.name.replace(/\s*\((?:second|third|\d+(?:st|nd|rd|th)) (?:pass|visit)\)\s*$/i, '').trim().toLowerCase())).size;
+  window.GPTRaces = { R, mel, fmt, hm, when, dur, words, engineFor, prepare, stagesOf, currentStage, toRace, toCourse, timeAt, interpKm, paceAt, livePace, liveEta, ridge, aidCount };
 })();

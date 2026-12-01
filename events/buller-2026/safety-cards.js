@@ -1,6 +1,7 @@
 // The runner app's Help tab, in five languages: English, Japanese, Simplified Chinese, Russian and Polish.
-// It carries the GPT100 emergency card for international runners (GPT100_InternationalRunners_EmergencyCard_2026_v0_5
-// and its translations, Drive: GPT100 / International Runners Emergency), rewritten around the app's own tools: Call 000
+// Mt Buller SkyRun 2026 copy. It started from the GPT100 emergency card for international runners (v0.5 and its
+// translations), with Buller's course marking (orange flags and reflective markers) and Event HQ in place of the
+// GPT100's wording. The medical number is still to be confirmed. Rewritten around the app's own tools: Call 000
 // and Call race medical, Find my 3 words (what3words and GPS numbers), Share my location, the Map tab's Where am I,
 // and the Gear tab. Where the printed card says Emergency+ or TERRAiNAV, the app says its own button; Emergency+ stays
 // as the backup. The weather, snake bite and helping-another-runner text is the card's, word for word.
@@ -10,7 +11,7 @@
 // the app's buttons) are new and still need the interpreter check, as is w3wStored (24 October 2026, the saved
 // three words shown with no signal), and w3wNoLive, w3wStoredNoLive and the off-course lines on the map (offBy, offBack,
 // offLine, offFar, dirs; 26 October 2026), and the map's position and arrival lines and the far-off Share lines (located
-// to foundFar, also 26 October 2026), and the Tell Race Control lines (rcTitle to rcCancel, 10 November 2026, the message
+// to foundFar, also 26 October 2026), and the Tell Event HQ lines (rcTitle to rcCancel, 10 November 2026, the message
 // a runner can send to the Control board). Keep this file in step with the documents.
 // Markup in the text: **bold**. 000, 112 and the Medical Team number become tap-to-call links. {km} {acc} {time} {send}
 // {m} {dist} {dir} {race} {len} {name} {dur} are filled in by the app.
@@ -55,19 +56,19 @@ window.GPT_SAFETY_CARDS = {
         foundFar: `Found you, {dist} from the {race} course (GPS ±{acc} m). Check the race picked at the top, then tap {send} again to send it.`,
         lostTitle: `Lost or stopping`, openMap: `Open the map`, gearTab: `Mandatory gear is on the Gear tab.`,
         summaryTitle: `In an emergency`, showEnglish: `Show in English`, backTo: `English`,
-        rcTitle: `Tell Race Control`,
-        rcIntro: `Puts your bib number, your position and a short message on the Race Control team's screen. **In an emergency call 000 first.** This does not replace a phone call.`,
+        rcTitle: `Tell Event HQ`,
+        rcIntro: `Puts your bib number, your position and a short message on the Event HQ team's screen. **In an emergency call 000 first.** This does not replace a phone call.`,
         rcBib: `Bib number`, rcWhat: `What's happening?`,
         rcHurt: `I'm hurt or sick`, rcOther: `Another runner needs help`, rcLost: `I'm lost`, rcElse: `Something else`,
-        rcNote: `Add a few words (optional)`, rcSend: `Send to Race Control`, rcPick: `Choose what's happening first.`,
+        rcNote: `Add a few words (optional)`, rcSend: `Send to Event HQ`, rcPick: `Choose what's happening first.`,
         rcQueued: `**No signal yet.** Your message is saved and will send by itself when the phone finds signal. Keep the app open. If it's urgent, call 000.`,
-        rcSent: `**Sent at {time}.** Waiting for Race Control to answer. If it's urgent, or nobody answers in a few minutes, call 000 or the Medical Team on 1300 375 352.`,
-        rcAck: `**Race Control has your message** (answered {time}). Stay where you are, on the course, and keep warm.`,
-        rcOnWay: `Help is on the way (sent {time}).`, rcClosed: `Race Control has closed this message.`,
-        rcRefused: `Race Control can't take messages from the app right now. Call the Medical Team on 1300 375 352, or 000 in an emergency.`,
+        rcSent: `**Sent at {time}.** Waiting for Event HQ to answer. If it's urgent, or nobody answers in a few minutes, call 000 or the Medical Team on 1300 375 352.`,
+        rcAck: `**Event HQ has your message** (answered {time}). Stay where you are, on the course, and keep warm.`,
+        rcOnWay: `Help is on the way (sent {time}).`, rcClosed: `Event HQ has closed this message.`,
+        rcRefused: `Event HQ can't take messages from the app right now. Call the Medical Team on 1300 375 352, or 000 in an emergency.`,
         rcWith: `With it: km {km}, GPS ±{acc} m.`, rcWithPos: `With it: your position, GPS ±{acc} m.`, rcNoPos: `Your position couldn't be found, so the message goes without it.`,
         rcSending: `Sending…`, rcNew: `Send another message`, rcCancel: `Cancel`,
-        note: `Based on the GPT100 Emergency Card v0.5 (October 2026), which is also printed and handed out at registration.`
+        note: `Mt Buller SkyRun 2026. Follow the race briefing and the instructions of event crew.`
       },
       help: {
         interp: { title: `Life-threatening emergency: call 000 first`, text: [
@@ -85,7 +86,7 @@ window.GPT_SAFETY_CARDS = {
           `The Emergency+ app shows the same three words and numbers, if this app can't.`
         ] },
         lost: [
-          `**Lost?** Stop. Go back to the last marker you saw. Open the **Map** tab and tap ◎: it shows how far you are from the course and which way it is. Follow the orange reflective markers and the yellow Grampians Peaks Trail triangles. A red cross means wrong way.`,
+          `**Lost?** Stop. Go back to the last marker you saw. Open the **Map** tab and tap ◎: it shows how far you are from the course and which way it is. Follow the orange course flags and reflective markers. A red cross means wrong way.`,
           `**Stopping the race?** Tell the aid station crew your bib number. If you leave the course anywhere else, you must phone your Race Manager. If you do not tell us, we start a search for you.`,
           `**Hurt?** Stay on the course if you can: it is where we will look for you. Keep warm and stop the next runner.`
         ],
@@ -173,19 +174,19 @@ window.GPT_SAFETY_CARDS = {
         foundFar: `現在地を確認しました。{race}のコースから{dist}離れています（GPS誤差±{acc}m）。上で選んだレースを確認してから、もう一度「{send}」をタップして送信してください。`,
         lostTitle: `道に迷ったとき・レースをやめるとき`, openMap: `地図を開く`, gearTab: `必携装備はGearタブにあります。`,
         summaryTitle: `緊急時は`, showEnglish: `Show in English`, backTo: `日本語で表示`,
-        rcTitle: `レースコントロールに知らせる`,
-        rcIntro: `あなたのゼッケン番号、現在地、短いメッセージをレースコントロールの画面に送ります。**緊急の場合は、まず000に電話してください。** これは電話の代わりにはなりません。`,
+        rcTitle: `イベント本部に知らせる`,
+        rcIntro: `あなたのゼッケン番号、現在地、短いメッセージをイベント本部（Event HQ）の画面に送ります。**緊急の場合は、まず000に電話してください。** これは電話の代わりにはなりません。`,
         rcBib: `ゼッケン番号`, rcWhat: `何が起きていますか？`,
         rcHurt: `けが・体調不良です`, rcOther: `他のランナーが助けを必要としています`, rcLost: `道に迷いました`, rcElse: `その他`,
-        rcNote: `ひとこと追加（任意、できれば英語で）`, rcSend: `レースコントロールに送信`, rcPick: `まず、何が起きているかを選んでください。`,
+        rcNote: `ひとこと追加（任意、できれば英語で）`, rcSend: `イベント本部に送信`, rcPick: `まず、何が起きているかを選んでください。`,
         rcQueued: `**まだ電波がありません。** メッセージは保存され、電波が入ると自動で送信されます。アプリを開いたままにしてください。緊急の場合は000に電話してください。`,
-        rcSent: `**{time}に送信しました。** レースコントロールの返事を待っています。緊急の場合、または数分たっても返事がない場合は、000またはメディカルチーム（1300 375 352）に電話してください。`,
-        rcAck: `**レースコントロールがメッセージを確認しました**（{time}）。コース上のその場所にとどまり、体を冷やさないようにしてください。`,
-        rcOnWay: `救助が向かっています（{time}に出発）。`, rcClosed: `レースコントロールがこのメッセージを終了しました。`,
-        rcRefused: `現在、レースコントロールはアプリからのメッセージを受け付けていません。メディカルチーム（1300 375 352）に電話してください。緊急の場合は000へ。`,
+        rcSent: `**{time}に送信しました。** イベント本部の返事を待っています。緊急の場合、または数分たっても返事がない場合は、000またはメディカルチーム（1300 375 352）に電話してください。`,
+        rcAck: `**イベント本部がメッセージを確認しました**（{time}）。コース上のその場所にとどまり、体を冷やさないようにしてください。`,
+        rcOnWay: `救助が向かっています（{time}に出発）。`, rcClosed: `イベント本部がこのメッセージを終了しました。`,
+        rcRefused: `現在、イベント本部はアプリからのメッセージを受け付けていません。メディカルチーム（1300 375 352）に電話してください。緊急の場合は000へ。`,
         rcWith: `位置情報：{km} km地点、GPS ±{acc} m。`, rcWithPos: `位置情報：現在地、GPS ±{acc} m。`, rcNoPos: `現在地を取得できなかったため、位置情報なしのメッセージです。`,
         rcSending: `送信中…`, rcNew: `別のメッセージを送る`, rcCancel: `取り消す`,
-        note: `GPT100緊急時カード v0.5（2026年10月）に基づいています。同じカードを印刷したものを受付で配布します。`
+        note: `Mt Buller SkyRun 2026。レースブリーフィングとイベントスタッフの指示に従ってください。`
       },
       help: {
         interp: { title: `命に関わる緊急事態：まず000に電話`, text: [
@@ -203,7 +204,7 @@ window.GPT_SAFETY_CARDS = {
           `このアプリで表示できないときは、Emergency+アプリでも同じ3つの単語と数字が確認できます。`
         ] },
         lost: [
-          `**道に迷ったら：** 止まってください。最後に見たマーカーまで戻ってください。**Map**タブを開いて◎をタップすると、コースからどれだけ離れているか、どの方向にあるかが表示されます。オレンジ色の反射マーカーと、黄色い三角形のGrampians Peaks Trail標識をたどってください。赤い×印は間違った方向という意味です。`,
+          `**道に迷ったら：** 止まってください。最後に見たマーカーまで戻ってください。**Map**タブを開いて◎をタップすると、コースからどれだけ離れているか、どの方向にあるかが表示されます。オレンジ色のコースフラッグと反射マーカーをたどってください。赤い×印は間違った方向という意味です。`,
           `**レースをやめるとき：** エイドステーションのスタッフにゼッケン番号を伝えてください。それ以外の場所でコースを離れる場合は、必ずレースマネージャーに電話してください。連絡がないと、私たちは捜索を開始します。`,
           `**けがをしたら：** できればコース上にとどまってください。私たちはコース上を捜索します。体を温かく保ち、次に来たランナーを呼び止めてください。`
         ],
@@ -291,19 +292,19 @@ window.GPT_SAFETY_CARDS = {
         foundFar: `已定位，你离{race}赛道有{dist}（GPS误差±{acc}米）。请先检查顶部选择的比赛，再次点按“{send}”即可发送。`,
         lostTitle: `迷路或退赛`, openMap: `打开地图`, gearTab: `强制装备清单在Gear标签页。`,
         summaryTitle: `紧急情况下`, showEnglish: `Show in English`, backTo: `显示中文`,
-        rcTitle: `通知赛事指挥中心`,
-        rcIntro: `把你的号码布号码、位置和一条简短信息发送到赛事指挥中心（Race Control）的屏幕上。**紧急情况请先拨打000。** 这不能代替电话。`,
+        rcTitle: `通知赛事总部`,
+        rcIntro: `把你的号码布号码、位置和一条简短信息发送到赛事总部（Event HQ）的屏幕上。**紧急情况请先拨打000。** 这不能代替电话。`,
         rcBib: `号码布号码`, rcWhat: `发生了什么？`,
         rcHurt: `我受伤或生病了`, rcOther: `另一名选手需要帮助`, rcLost: `我迷路了`, rcElse: `其他情况`,
-        rcNote: `补充几句（可选，尽量用英语）`, rcSend: `发送给赛事指挥中心`, rcPick: `请先选择发生了什么。`,
+        rcNote: `补充几句（可选，尽量用英语）`, rcSend: `发送给赛事总部`, rcPick: `请先选择发生了什么。`,
         rcQueued: `**暂时没有信号。** 信息已保存，手机有信号时会自动发送。请保持应用打开。如情况紧急，请拨打000。`,
-        rcSent: `**已于{time}发送。** 正在等待赛事指挥中心回复。如情况紧急，或几分钟内无人回复，请拨打000或医疗团队电话1300 375 352。`,
-        rcAck: `**赛事指挥中心已收到你的信息**（{time}回复）。请留在赛道上的原地，注意保暖。`,
-        rcOnWay: `救援正在赶来（{time}出发）。`, rcClosed: `赛事指挥中心已关闭这条信息。`,
-        rcRefused: `赛事指挥中心目前无法接收应用发来的信息。请拨打医疗团队电话1300 375 352，紧急情况请拨打000。`,
+        rcSent: `**已于{time}发送。** 正在等待赛事总部回复。如情况紧急，或几分钟内无人回复，请拨打000或医疗团队电话1300 375 352。`,
+        rcAck: `**赛事总部已收到你的信息**（{time}回复）。请留在赛道上的原地，注意保暖。`,
+        rcOnWay: `救援正在赶来（{time}出发）。`, rcClosed: `赛事总部已关闭这条信息。`,
+        rcRefused: `赛事总部目前无法接收应用发来的信息。请拨打医疗团队电话1300 375 352，紧急情况请拨打000。`,
         rcWith: `附带位置：第{km}公里，GPS ±{acc}米。`, rcWithPos: `附带位置：你的位置，GPS ±{acc}米。`, rcNoPos: `无法获取你的位置，这条信息不含位置。`,
         rcSending: `正在发送…`, rcNew: `再发一条信息`, rcCancel: `取消`,
-        note: `基于GPT100紧急情况卡 v0.5（2026年10月）。同一张卡也会印刷并在报到时发放。`
+        note: `Mt Buller SkyRun 2026。请遵守赛前说明会的内容和赛事工作人员的指示。`
       },
       help: {
         interp: { title: `危及生命的紧急情况：先拨打000`, text: [
@@ -321,7 +322,7 @@ window.GPT_SAFETY_CARDS = {
           `如果本应用无法显示，Emergency+应用也会显示同样的三个单词和数字。`
         ] },
         lost: [
-          `**迷路了？** 停下来。回到你最后看到的标记处。打开**Map**标签页并点按◎：应用会显示你离赛道多远、赛道在哪个方向。沿着橙色反光标记和黄色的Grampians Peaks Trail三角标志前进。红色叉号表示走错方向。`,
+          `**迷路了？** 停下来。回到你最后看到的标记处。打开**Map**标签页并点按◎：应用会显示你离赛道多远、赛道在哪个方向。沿着橙色赛道旗和反光标记前进。红色叉号表示走错方向。`,
           `**要退赛？** 请把你的号码布号码告诉补给站工作人员。如果你在其他地方离开赛道，必须打电话给你的赛事经理。如果你不告诉我们，我们会开始搜寻你。`,
           `**受伤了？** 尽量留在赛道上：我们会沿赛道搜寻。注意保暖，并拦住下一位跑者。`
         ],
@@ -410,7 +411,7 @@ window.GPT_SAFETY_CARDS = {
         lostTitle: `Заблудились или сходите с дистанции`, openMap: `Открыть карту`, gearTab: `Обязательное снаряжение: вкладка Gear.`,
         summaryTitle: `В экстренной ситуации`, showEnglish: `Show in English`, backTo: `Показать по-русски`,
         rcTitle: `Сообщить в штаб забега`,
-        rcIntro: `Отправляет ваш стартовый номер, местоположение и короткое сообщение на экран штаба забега (Race Control). **В экстренной ситуации сначала звоните 000.** Это не заменяет телефонный звонок.`,
+        rcIntro: `Отправляет ваш стартовый номер, местоположение и короткое сообщение на экран штаба забега (Event HQ). **В экстренной ситуации сначала звоните 000.** Это не заменяет телефонный звонок.`,
         rcBib: `Стартовый номер`, rcWhat: `Что случилось?`,
         rcHurt: `Я травмирован или мне плохо`, rcOther: `Другому бегуну нужна помощь`, rcLost: `Я заблудился`, rcElse: `Другое`,
         rcNote: `Добавьте пару слов (необязательно, лучше по-английски)`, rcSend: `Отправить в штаб забега`, rcPick: `Сначала выберите, что случилось.`,
@@ -421,7 +422,7 @@ window.GPT_SAFETY_CARDS = {
         rcRefused: `Сейчас штаб забега не принимает сообщения из приложения. Звоните медицинской бригаде: 1300 375 352, в экстренной ситуации: 000.`,
         rcWith: `Вместе с ним: {km} км, GPS ±{acc} м.`, rcWithPos: `Вместе с ним: ваше местоположение, GPS ±{acc} м.`, rcNoPos: `Не удалось определить ваше местоположение: сообщение без него.`,
         rcSending: `Отправляем…`, rcNew: `Отправить ещё одно сообщение`, rcCancel: `Отмена`,
-        note: `По карточке GPT100 Emergency Card v0.5 (октябрь 2026). Та же карточка печатается и выдаётся при регистрации.`
+        note: `Mt Buller SkyRun 2026. Следуйте инструкциям брифинга и указаниям персонала соревнований.`
       },
       help: {
         interp: { title: `Угроза жизни: сначала звоните 000`, text: [
@@ -439,7 +440,7 @@ window.GPT_SAFETY_CARDS = {
           `Если это приложение не может их показать, те же три слова и координаты есть в приложении Emergency+.`
         ] },
         lost: [
-          `**Заблудились?** Остановитесь. Вернитесь к последней увиденной метке. Откройте вкладку **Map** и нажмите ◎: приложение покажет, как далеко вы от трассы и в какой она стороне. Следуйте оранжевым светоотражающим меткам и жёлтым треугольникам Grampians Peaks Trail. Красный крест: неверное направление.`,
+          `**Заблудились?** Остановитесь. Вернитесь к последней увиденной метке. Откройте вкладку **Map** и нажмите ◎: приложение покажет, как далеко вы от трассы и в какой она стороне. Следуйте оранжевым флажкам трассы и светоотражающим меткам. Красный крест: неверное направление.`,
           `**Сходите с дистанции?** Сообщите стартовый номер на пункте питания. Сходите в другом месте? Обязательно позвоните менеджеру забега, иначе мы начнём поиски.`,
           `**Травма?** По возможности оставайтесь на трассе: именно там мы будем вас искать. Не замерзайте и остановите следующего бегуна.`
         ],
@@ -528,7 +529,7 @@ window.GPT_SAFETY_CARDS = {
         lostTitle: `Zgubiony szlak lub zejście z trasy`, openMap: `Otwórz mapę`, gearTab: `Sprzęt obowiązkowy jest w zakładce Gear.`,
         summaryTitle: `W nagłej sytuacji`, showEnglish: `Show in English`, backTo: `Pokaż po polsku`,
         rcTitle: `Powiadom centrum zawodów`,
-        rcIntro: `Wysyła Twój numer startowy, pozycję i krótką wiadomość na ekran centrum zawodów (Race Control). **W nagłym wypadku najpierw dzwoń pod 000.** To nie zastępuje rozmowy telefonicznej.`,
+        rcIntro: `Wysyła Twój numer startowy, pozycję i krótką wiadomość na ekran centrum zawodów (Event HQ). **W nagłym wypadku najpierw dzwoń pod 000.** To nie zastępuje rozmowy telefonicznej.`,
         rcBib: `Numer startowy`, rcWhat: `Co się dzieje?`,
         rcHurt: `Jestem ranny lub chory`, rcOther: `Inny biegacz potrzebuje pomocy`, rcLost: `Zgubiłem się`, rcElse: `Coś innego`,
         rcNote: `Dodaj kilka słów (opcjonalnie, najlepiej po angielsku)`, rcSend: `Wyślij do centrum zawodów`, rcPick: `Najpierw wybierz, co się dzieje.`,
@@ -539,7 +540,7 @@ window.GPT_SAFETY_CARDS = {
         rcRefused: `Centrum zawodów nie przyjmuje teraz wiadomości z aplikacji. Dzwoń do zespołu medycznego: 1300 375 352, a w nagłym wypadku pod 000.`,
         rcWith: `Razem z nią: km {km}, GPS ±{acc} m.`, rcWithPos: `Razem z nią: Twoja pozycja, GPS ±{acc} m.`, rcNoPos: `Nie udało się ustalić Twojej pozycji: wiadomość jest bez niej.`,
         rcSending: `Wysyłanie…`, rcNew: `Wyślij kolejną wiadomość`, rcCancel: `Anuluj`,
-        note: `Na podstawie karty GPT100 Emergency Card v0.5 (październik 2026). Ta sama karta jest drukowana i rozdawana przy rejestracji.`
+        note: `Mt Buller SkyRun 2026. Stosuj się do odprawy przed biegiem i poleceń obsługi zawodów.`
       },
       help: {
         interp: { title: `Zagrożenie życia: najpierw dzwoń pod 000`, text: [
@@ -557,7 +558,7 @@ window.GPT_SAFETY_CARDS = {
           `Jeśli ta aplikacja nie może ich pokazać, te same trzy słowa i współrzędne pokazuje aplikacja Emergency+.`
         ] },
         lost: [
-          `**Zgubiony szlak?** Zatrzymaj się. Wróć do ostatniego widzianego oznaczenia. Otwórz zakładkę **Map** i stuknij ◎: aplikacja pokaże, jak daleko jesteś od trasy i w którą stronę iść. Kieruj się pomarańczowymi oznaczeniami odblaskowymi i żółtymi trójkątami Grampians Peaks Trail. Czerwony krzyżyk oznacza złą drogę.`,
+          `**Zgubiony szlak?** Zatrzymaj się. Wróć do ostatniego widzianego oznaczenia. Otwórz zakładkę **Map** i stuknij ◎: aplikacja pokaże, jak daleko jesteś od trasy i w którą stronę iść. Kieruj się pomarańczowymi chorągiewkami na trasie i oznaczeniami odblaskowymi. Czerwony krzyżyk oznacza złą drogę.`,
           `**Schodzisz z trasy?** Podaj swój numer startowy obsłudze punktu odżywczego. Jeśli opuszczasz trasę w innym miejscu, musisz zadzwonić do kierownika biegu. Jeśli nam nie powiesz, rozpoczniemy poszukiwania.`,
           `**Masz uraz?** Jeśli możesz, zostań na trasie: tam będziemy cię szukać. Nie wychładzaj się i zatrzymaj następnego biegacza.`
         ],
