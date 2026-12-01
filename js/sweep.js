@@ -83,7 +83,7 @@
         const race = $('swRace').value, sweep = $('swName').value.trim(), who = $('swWho').value.trim(), code = $('swCode').value.trim();
         if (!sweep || !who || !code) { $('swMsg').textContent = 'Your sweep, your names and the team code, please.'; return; }
         $('swMsg').textContent = 'Checking…';
-        try { rows = (await call('/sweep/list', { code })).rows || []; me = { code, who, race, sweep }; save('me', me); if (!mine().some(x => x.step === 'start')) add({ step: 'start' }); else render(); }
+        try { rows = (await call('/sweep/list', { code })).rows || []; me = { code, who, race, sweep }; save('me', me); if (LV && LV.setRole) LV.setRole('sweep', ''); if (!mine().some(x => x.step === 'start')) add({ step: 'start' }); else render(); }
         catch (e) { $('swMsg').textContent = e.status ? e.message : 'No signal. Try again when there is.'; }
       });
       return;
@@ -98,7 +98,7 @@
       <ul class="sw-pts">${pts.map((p, i) => { const c = cleared(p), last = i === pts.length - 1;
         return `<li class="${c ? 'done' : i === nextIdx ? 'next' : ''}"><span><b>${esc(p.name)}</b><small>km ${p.km}${p.cutoff ? ' · cut-off ' + esc(hm(mel(p.cutoff))) : ''}</small></span>${c ? `<span class="sw-ok">Clear ${esc(hm(c.t))}</span>` : i === nextIdx ? `<button class="btn primary" type="button" data-pt="${i}">${last ? 'Finished: course swept' : 'Section clear'}</button>` : ''}</li>`; }).join('')}</ul>
       <p class="fd-hint">Tap when you're through each checkpoint with nobody left behind on the section before it. No signal: carry on, it sends when there is, and keep the inReach on.</p></section>`;
-    $('swOut').addEventListener('click', () => { if (confirm('Stop sweeping on this phone?')) { me = { code: '', who: me.who, race: '', sweep: me.sweep }; save('me', me); open = false; render(); } });
+    $('swOut').addEventListener('click', () => { if (confirm('Stop sweeping on this phone?')) { me = { code: '', who: me.who, race: '', sweep: me.sweep }; save('me', me); open = false; render(); if (LV && LV.setRole) LV.setRole('sweep', null); } });
     box.querySelectorAll('button[data-pt]').forEach(b => b.addEventListener('click', () => {
       const i = +b.dataset.pt, p = pts[i], last = i === pts.length - 1, F2 = field(me.race, p.gk != null ? p.gk : p.km);
       if (F2 && F2.behind.length && !confirm(F2.behind.length + ' runner' + (F2.behind.length === 1 ? ' is' : 's are') + ' shown behind this point. Section clear anyway?')) return;

@@ -250,6 +250,7 @@
       // Aid stations and checkpoints, named on hover.
       places().forEach(p => L.circleMarker([p.lat, p.lon], { radius: 4, color: '#222', weight: 1.5, fillColor: '#fff', fillOpacity: 1 }).bindTooltip(esc(p.name)).addTo(map));
       if (window.GPTHelipads) GPTHelipads.overlay(map, true);
+      if (window.GPTTraffic) GPTTraffic.overlay(map, false);
       layer = L.layerGroup().addTo(map);
       runnerLayer = L.layerGroup().addTo(map);
       map.fitBounds(L.latLngBounds(G.route.map(p => [p[0], p[1]])).pad(0.04));
@@ -540,11 +541,11 @@
     el.innerHTML = `<div class="hq-set-grid">
       <section><h4>Notice to the phones</h4>
         <form id="rcNotice" class="rc-notice"><textarea id="rcNoticeText" rows="2" maxlength="280" placeholder="e.g. Course change at Craig's Hut: follow the pink tape.">${esc(noticeDraft.text)}</textarea>
-        <div class="rc-notice-row"><select id="rcNoticeAud"><option value="all"${noticeDraft.aud === 'all' ? ' selected' : ''}>Every phone</option><option value="runner"${noticeDraft.aud === 'runner' ? ' selected' : ''}>Runners and crews</option><option value="field"${noticeDraft.aud === 'field' ? ' selected' : ''}>The field app</option></select>
+        <div class="rc-notice-row"><select id="rcNoticeAud"><option value="all"${noticeDraft.aud === 'all' ? ' selected' : ''}>Every phone</option><option value="runner"${noticeDraft.aud === 'runner' ? ' selected' : ''}>Runners and crews</option><option value="field"${noticeDraft.aud === 'field' ? ' selected' : ''}>The field app</option>${[['stn', 'Aid stations'], ['yard', 'The yard'], ['sweep', 'Sweeps'], ['traffic', 'Traffic posts'], ['medical', 'Medical Team']].map(([k, l]) => `<option value="${k}"${noticeDraft.aud === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
         <select id="rcNoticeMins">${[['60', 'for 1 hour'], ['180', 'for 3 hours'], ['720', 'for 12 hours'], ['0', 'until taken down']].map(([v, l]) => `<option value="${v}"${noticeDraft.mins === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
         <label class="rc-check"><input id="rcNoticeAlert" type="checkbox"${noticeDraft.level === 'alert' ? ' checked' : ''}> Important (red)</label>
         <button class="btn small primary" type="submit">Send notice</button></form>
-        ${N.length ? N.map(n => `<div class="rc-switch"><span>${n.level === 'alert' ? '<b>Important:</b> ' : ''}${esc(n.text)} <small>(${n.aud === 'runner' ? 'runners and crews' : n.aud === 'field' ? 'field app' : 'every phone'}, ${hm(n.t)}${n.until ? ' to ' + hm(n.until) : ''})</small></span><button class="btn small" type="button" data-clear="${esc(n.id)}">Take down</button></div>`).join('') : '<p class="rc-small">No notice showing on the phones.</p>'}
+        ${N.length ? N.map(n => `<div class="rc-switch"><span>${n.level === 'alert' ? '<b>Important:</b> ' : ''}${esc(n.text)} <small>(${n.aud === 'runner' ? 'runners and crews' : n.aud === 'field' ? 'field app' : { stn: 'aid stations', yard: 'the yard', sweep: 'sweeps', traffic: 'traffic posts', medical: 'Medical Team' }[n.aud] || 'every phone'}, ${hm(n.t)}${n.until ? ' to ' + hm(n.until) : ''})</small></span><button class="btn small" type="button" data-clear="${esc(n.id)}">Take down</button></div>`).join('') : '<p class="rc-small">No notice showing on the phones.</p>'}
       </section>
       <section><h4>Help requests from the apps</h4>
         <div class="rc-switch"><span>${live.help_on ? '<b>On.</b> The runner and field apps can send a help request to HQ.' : '<b>Off.</b> The apps only offer Call 000 and Call race medical.'}</span><button class="btn small${live.help_on ? '' : ' primary'}" id="rcHelpOn" type="button">${live.help_on ? 'Turn off' : 'Turn on'}</button></div>

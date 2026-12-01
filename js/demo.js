@@ -353,7 +353,7 @@
       const L = liveStore();
       if (body.clear) L.notices = L.notices.filter(n => n.id !== body.id);
       else { const text = String(body.text || '').trim().slice(0, 280); if (!text) return json({ error: 'Empty' }, 400);
-        L.notices.unshift({ id: 'n' + now.toString(36), text, level: body.level === 'alert' ? 'alert' : 'info', aud: /^(runner|field)$/.test(body.aud) ? body.aud : 'all', by: who, t: now, until: +body.mins > 0 ? now + body.mins * 60e3 : null });
+        L.notices.unshift({ id: 'n' + now.toString(36), text, level: body.level === 'alert' ? 'alert' : 'info', aud: /^(runner|field|stn|yard|sweep|traffic|medical)$/.test(body.aud) ? body.aud : 'all', by: who, t: now, until: +body.mins > 0 ? now + body.mins * 60e3 : null });
         addLog(null, 'notice', 'Notice to ' + (body.aud === 'runner' ? 'runners and crews' : body.aud === 'field' ? 'the field app' : 'every phone') + ': ' + text); }
       saveLive(L); saveRC();
       return json({ ok: true });

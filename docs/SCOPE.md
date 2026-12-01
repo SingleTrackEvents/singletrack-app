@@ -141,7 +141,7 @@ Everything the GPT100 field app does (Where am I?, nearest way out, carry-out, S
 - **Welfare check.** Flag a runner who looks unwell but carries on. Their bib goes on the HQ watch list and the next station is told to look out for them.
 - **Sweep progress.** The sweep pair confirms each section clear (STE-SOP-103). Runners not yet passed by the sweep stay on the "still out" list. On the 100k the app knows which way the sweep is going. The inReach stays their backup with no signal.
 - **Assigned to an incident.** When HQ sends someone, their phone shows the casualty, the route, what's known so far, and steps to tap (on my way, on scene, leaving scene).
-- **Traffic marshals** at Buckland Valley Road, Harris Lane and Egglestons Lane get their post, shift and the runners due.
+- **Traffic marshals** at Buckland Valley Road, Harris Lane and Egglestons Lane get their post, shift and the runners due. Built from the Traffic Management Plan's posts (Harris Ln x Egglestons Ln, the Big Walk and Monolith Track crossings, the Chalet turnoff, Coronation Ave, White Star Rd, and the Buckland and Eurobin parking), with the sweep telling them when they can stand down.
 
 ### 4.5 Medical Team
 
