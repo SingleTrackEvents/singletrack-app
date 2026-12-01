@@ -12,6 +12,7 @@ The GPT100's `gpt100-refresh` and Running Wild's `runningwild-live` are separate
 - **Aid stations** (`stn` table): reports, supply requests, holds and handovers from the field app's Station tab. Each Aid Station Manager picks their station and signs in with its code (setting `stn_codes`, issued on the staff app's Stations tab) and only sees their own station. Stocktakes, restock runs, restock triggers and sweep progress (`/sweep/add`, `/sweep/list`, with the team code) are in the same table; the yard signs in with the `Yard` code and sees every station.
 - **Its own staff password.** The secret `RC_PASSWORD_<EVENT ID>`, for example `RC_PASSWORD_BUFFALO_2027`. There is no shared staff password: an event without its own can't unlock Control.
 - **Its own secrets** where it needs them, with the same ending: `TIMING_URL_`, `NTFY_TOPIC_`, `GARMIN_PASSWORD_`, `ARCHIVE_GPS_`. Without one, the Worker-wide secret of that name is used (except the staff password).
+- **One MapShare password for every event:** the Worker-wide secret `GARMIN_PASSWORD`. The sweeps' inReach units are shared, so each event reads MapShare only from a day before its race window (`ARCHIVE_FROM`) to 12 hours after it (`ARCHIVE_TO`), and one event's sweep tracks never land in another's database. `GARMIN_PASSWORD_<EVENT ID>` still wins for an event if it's set.
 - **Its settings** (race window for the archive, the app's published config, the Garmin MapShare name) are in `EVENTS` at the bottom of `refresh-worker.js`.
 
 ## Set up so far (24 November 2026)

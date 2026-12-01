@@ -216,7 +216,7 @@ async function raceControl(req, env, url, c, ctx) {
       log: log.results,
       live: {
         help_on: S.help_on === '1', field_code: S.field_code || '', med_code: S.med_code || '',
-        garmin: { on: !!env.GARMIN_PASSWORD, last: +S.garmin_last || 0, err: S.garmin_err || '' },
+        garmin: { on: !!env.GARMIN_PASSWORD && garminWindow(cfg(env), Date.now()), last: +S.garmin_last || 0, err: S.garmin_err || '' },
         notices: nt.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, t: r.created, until: r.until })),
         field: fp.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, name: r.name, t: r.t })),
         faults: fa.results[0] || { n: 0 }, alerts: (ps.results[0] || {}).n || 0,
@@ -738,9 +738,13 @@ async function liveState(env) {
 // new point goes into field_track (app 'garmin') and the latest of each unit into field_pos, so they show on the
 // Control map with the field phones and come out in Download tracks. Only points newer than the last one seen are
 // asked for. An inReach in SOS is flagged (sos) on the board.
+// One MapShare password serves every event (the Worker-wide GARMIN_PASSWORD secret; an event's own
+// GARMIN_PASSWORD_<ID> wins if set). The sweeps' units are shared between events, so each event reads them only around
+// its own race: from a day before its race window (ARCHIVE_FROM, for set-up and test messages) to 12 hours after it.
+const garminWindow = (c, now) => { const a = Date.parse(c.ARCHIVE_FROM), z = Date.parse(c.ARCHIVE_TO); return !(a && z) || (now >= a - 24 * 3600e3 && now <= z + 12 * 3600e3); };
 async function garminPoll(env, db, now) {
   const c = cfg(env);
-  if (!env.GARMIN_PASSWORD || !c.GARMIN_SHARE || now - mem(db).garminAt < 55e3) return null;
+  if (!env.GARMIN_PASSWORD || !c.GARMIN_SHARE || !garminWindow(c, now) || now - mem(db).garminAt < 55e3) return null;
   mem(db).garminAt = now;
   await ensureLive(db);
   const last = +(await getSetting(db, 'garmin_last')) || 0;
@@ -1303,6 +1307,7 @@ const ONE = {
 // Each event has its own address (https://singletrack-live.chad-ad3.workers.dev/e/<event id>/...), its own D1 database
 // (bound as DB_<EVENT_ID>, for example DB_BUFFALO_2027) and, if set, its own secrets with the same suffix
 // (RC_PASSWORD_BUFFALO_2027, TIMING_URL_..., NTFY_TOPIC_..., GARMIN_PASSWORD_...). An event's settings are in EVENTS.
+// GARMIN_PASSWORD is normally one Worker-wide secret for every event: each event reads MapShare only around its race.
 // Adding an event: an entry here, a new D1 database bound as DB_<ID>, and its RC_PASSWORD_<ID> secret
 // (tools/SINGLETRACK_WORKER.md).
 const EVENTS = {
