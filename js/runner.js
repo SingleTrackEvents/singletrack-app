@@ -839,7 +839,8 @@
     else { btn.textContent = 'Map saved ✓'; btn.disabled = true; out.textContent = 'Saved. The map now works without signal.'; }
     offlineCard();
   }
-  const iosSteps = '<ol class="rn-steps"><li>Tap <b>Share</b> <span class="rn-ico">⬆︎</span> at the bottom of Safari (or the top on iPad).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>' + ST.appName + '</b> from your home screen and save the map there.</li></ol>';
+  // The iPhone steps end with "I've added it", which shows how to open the app from the home screen (js/install.js).
+  const iosSteps = STInstall.steps();
   async function offlineCard() {
     const el = $('fdOffline');
     if (!OM || !OM.available()) { el.hidden = true; return; }
@@ -911,7 +912,7 @@
       body.querySelectorAll('.rn-intro-mode button').forEach(b => b.onclick = () => { setMode(b.dataset.m); introDraw(); });
       $('rnIntroRace').onchange = () => { $('rnRace').value = $('rnIntroRace').value; $('rnRace').dispatchEvent(new Event('change')); };
     }
-    if ($('rnInstall')) $('rnInstall').onclick = async () => { installPrompt.prompt(); const c = await installPrompt.userChoice.catch(() => null); installPrompt = null; $('rnInstallMsg') && ($('rnInstallMsg').textContent = c && c.outcome === 'accepted' ? 'Installed. You can open it from your home screen.' : ''); };
+    if ($('rnInstall')) $('rnInstall').onclick = async () => { installPrompt.prompt(); const c = await installPrompt.userChoice.catch(() => null); installPrompt = null; $('rnInstallMsg') && ($('rnInstallMsg').textContent = c && c.outcome === 'accepted' ? 'Installed. Now open it from your home screen.' : ''); };
     if ($('rnIntroSave')) $('rnIntroSave').onclick = () => saveMap($('rnIntroSave'), body.querySelector('.fd-bar'), $('rnIntroSaveMsg'));
   }
   // A quick double tap shouldn't skip a step.
