@@ -493,10 +493,16 @@
       if (!L.field_code) return json({ off: true, error: '' + ST.hq + ' hasn\'t turned on position sharing' }, 409);
       if (txt(b.code, 20).toLowerCase() !== L.field_code.toLowerCase()) return json({ error: 'That team code isn\'t right' }, 401);
       if (name === 'field/check') return json({ ok: true });
-      if (typeof b.lat !== 'number' || typeof b.lon !== 'number' || !b.id || !b.name) return json({ error: 'Bad request' }, 400);
-      L.field[txt(b.id, 40)] = { id: txt(b.id, 40), name: txt(b.name, 40), lat: b.lat, lon: b.lon, acc: +b.acc || 0, km: typeof b.km === 'number' ? b.km : null, course: txt(b.course, 12), offM: +b.offM || 0, t: now };
+      // One fix, or a batch, as the Worker takes them (the field app sends a batch: fixes kept with no signal go together).
+      // The board shows the newest.
+      const list = (Array.isArray(b.fixes) ? b.fixes.slice(0, 120) : [b]).filter(f => f && typeof f.lat === 'number' && typeof f.lon === 'number' && isFinite(f.lat) && isFinite(f.lon))
+        .sort((x, y) => (+x.t || 0) - (+y.t || 0));
+      if (!list.length || !b.id || !b.name) return json({ error: 'Bad request' }, 400);
+      const f = list[list.length - 1], id = txt(b.id, 40);
+      L.field[id] = { id, name: txt(b.name, 40), lat: f.lat, lon: f.lon, acc: +f.acc || 0, km: typeof f.km === 'number' ? f.km : null, course: txt(f.course, 12), offM: +f.offM || 0,
+        bat: typeof f.bat === 'number' ? f.bat : null, src: b.src === 'apk' ? 'apk' : 'web', unit: ['vehicle', 'medical'].includes(b.unit) ? b.unit : 'foot', t: now };
       saveLive(L);
-      return json({ ok: true });
+      return json({ ok: true, n: list.length });
     }
     if (name.startsWith('push/')) return json({ error: 'Alerts aren\'t part of the demo' }, 400);
     return json({ error: 'Not found' }, 404);

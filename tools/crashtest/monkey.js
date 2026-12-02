@@ -1,11 +1,12 @@
 // Crash test: the monkey. Hundreds of random taps, typing, map moves, picker changes, resizes, back and forward on
 // each app with the demo race running, from fixed seeds, so anything it breaks can be done again.
 //   node tools/crashtest/monkey.js [index,map,field,runner] [steps, default 350] [seeds, default 1,2,3]
-const { launch, open, sleep, BASE, FEEDS } = require('./lib');
+// EVENT picks the event (event.js).
+const { launch, open, sleep, BASE, FEEDS, EV } = require('./lib');
 const issues = [];
 const quiet = x => /Service Worker registration blocked|status of 401|ERR_FAILED|ERR_ABORTED|Failed to load resource|ERR_CONNECTION|ERR_NAME_NOT_RESOLVED/.test(x);
 function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const TEXT = ['', '1010', '87.3', '12,5', 'abc', '#1004', '32:00', '3200', '-1', '99999', '<img src=x onerror=alert(1)>', '///word.word.word', 'smith', '🏃', ' ', '0', '-37.14, 142.52', 'x'.repeat(300)];
+const TEXT = ['', EV.BIB, String(EV.r1(EV.TOTAL * 0.53)), '12,5', 'abc', '#' + EV.BIB2, '32:00', '3200', '-1', '99999', '<img src=x onerror=alert(1)>', '///word.word.word', 'smith', '🏃', ' ', '0', `${EV.ON.latitude.toFixed(2)}, ${EV.ON.longitude.toFixed(2)}`, 'x'.repeat(300)];
 const INIT = () => {
   window.__xss = 0; window.alert = () => { window.__xss++; }; window.confirm = () => Math.random() < 0.5; window.prompt = () => null; window.print = () => { };
   window.open = () => null;
@@ -20,9 +21,9 @@ const only = (process.argv[2] || 'index,map,field,runner').split(','), N = +(pro
   for (const app of only) for (const seed of SEEDS) {
     const phone = app === 'field' || app === 'runner' || (app === 'map' && seed % 2 === 0) || (app === 'index' && seed % 3 === 0);
     const where = `${app} seed ${seed}${phone ? ' phone' : ''}`;
-    const { ctx, page, log } = await open(b, null, { phone, init: INIT, dark: seed % 2 === 0, storage: { gptIntroSafety: '1', gptIntroMap: '1', gptIntroField: '1', 'rn.introDone': 'true' }, geo: { latitude: -37.14067, longitude: 142.51921, accuracy: 8 } });
+    const { ctx, page, log } = await open(b, null, { phone, init: INIT, dark: seed % 2 === 0, storage: EV.SEEN, geo: EV.geo(EV.ON) });
     await ctx.route(/workers\.dev/, r => r.abort());
-    const url = `${BASE}${app}.html?demo=1&speed=${[1, 10, 60][seed % 3]}`;
+    const url = BASE + EV.url(`${app}.html?demo=1&speed=${[1, 10, 60][seed % 3]}`);
     await page.goto(url, { waitUntil: 'load' }); await sleep(2500);
     const R = rng(seed * 7919), trail = [];
     let bad = 0;
@@ -30,7 +31,8 @@ const only = (process.argv[2] || 'index,map,field,runner').split(','), N = +(pro
       const roll = R();
       let act = '';
       try {
-        if (!page.url().startsWith(BASE + app + '.html')) { act = 'left the page (' + page.url().slice(0, 80) + '), going back'; await page.goto(url, { waitUntil: 'load' }); await sleep(1500); }
+        // (The event picker can open the page for another event: back to this one.)
+        if (!page.url().startsWith(BASE + app + '.html') || !page.url().includes('event=' + EV.EVENT)) { act = 'left the page (' + page.url().slice(0, 80) + '), going back'; await page.goto(url, { waitUntil: 'load' }); await sleep(1500); }
         else if (roll < 0.62) {
           // tap something that can be tapped
           act = await page.evaluate(r => {
@@ -86,7 +88,9 @@ const only = (process.argv[2] || 'index,map,field,runner').split(','), N = +(pro
       if (errs.length) { bad++; const m = `${where} step ${i}: ${errs[0].slice(0, 500)}\n      after: ${trail.join(' → ')}`; issues.push(m); console.log('  !! ' + m); }
     }
     // Still alive and answering?
-    const alive = await page.evaluate(() => ({ ok: !!window.GPT, body: document.body.innerText.length })).catch(e => ({ dead: e.message }));
+    // (Once the page has finished loading, and a second look 2 s later: a last reload or back may still be on its way.)
+    const look = async () => { await page.waitForLoadState('load', { timeout: 15000 }).catch(() => { }); return page.evaluate(() => ({ ok: !!window.GPT, body: document.body.innerText.length, url: location.href.slice(0, 160), text: document.body.innerText.slice(0, 200) })).catch(e => ({ dead: e.message })); };
+    let alive = await look(); if (alive.dead || !alive.ok) { await sleep(2000); alive = await look(); }
     if (alive.dead || !alive.ok) { issues.push(where + ': page not answering at the end ' + JSON.stringify(alive)); console.log('  !! ' + where + ' dead at the end'); }
     console.log(`${where}: ${bad} problem step(s)`);
     await ctx.close();
