@@ -112,15 +112,15 @@ const only = process.argv[2] || '';
   ]) {
     for (const path of ['staff-field.html?demo=1', 'runner.html?demo=1', 'staff-hq.html?demo=1']) {
       const where = `gps ${name} ${path}`;
-      const { ctx, page, log } = await open(b, null, Object.assign({ phone: !/index/.test(path), init: INIT, storage: SEEN }, opts));
+      const { ctx, page, log } = await open(b, null, Object.assign({ phone: !/staff-hq/.test(path), init: INIT, storage: SEEN }, opts));
       if (pre) await ctx.addInitScript(pre);
       await block(ctx);
       await page.goto(app(path), { waitUntil: 'load' }); await sleep(2500);
-      if (/index/.test(path)) { await page.click('#btnGps').catch(e => note(where, e.message)); await sleep(2500); }
+      if (/staff-hq/.test(path)) { await page.click('#btnGps').catch(e => note(where, e.message)); await sleep(2500); }
       else {
         await page.click('.rn-nav button[data-tab="map"]'); await sleep(400); await page.click('.rn-locbtn'); await sleep(2500);
         if (/field/.test(path)) { await page.click('.rn-nav button[data-tab="where"]'); await sleep(300); await page.click('#fdLocate'); await sleep(2000); await page.check('#fdFollow').catch(() => { }); await sleep(800); await page.uncheck('#fdFollow').catch(() => { }); }
-        else { await page.click('.rn-nav button[data-tab="help"]'); await sleep(300); await page.click('#rnW3wGet'); await sleep(1500); await page.click('#rnShare').catch(() => { }); await sleep(800); await page.click('.rn-nav button[data-tab="track"]'); await sleep(500); }
+        else { await page.click('.rn-nav button[data-tab="help"]'); await sleep(300); await page.click('#rnW3wGet'); await sleep(1500); await page.click('#rnShare').catch(() => { }); await sleep(800); await page.click('.rn-nav button[data-tab="track"]:not([hidden])', { timeout: 3000 }).catch(() => { }); await sleep(500); }
       }
       drain(log, where);
       await ctx.close();

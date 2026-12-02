@@ -131,6 +131,8 @@ const only = process.argv[2] || '';
     await block(ctx);
     await page.goto(app('runner.html?demo=1'), { waitUntil: 'load' }); await sleep(3000); drain(log, where + ' load');
     const races = await page.$$eval('#rnRace option', o => o.map(x => x.value));
+    // The tabs this event's runner app shows (Track is hidden for an event with no live tracking, such as Mt Buller).
+    const TABS = await page.$$eval('.rn-nav button[data-tab]', l => l.filter(b => !b.hidden).map(b => b.dataset.tab)), TRACK = TABS.includes('track');
     for (const mode of ['runner', 'crew']) {
       await page.click(`.rn-mode button[data-m="${mode}"]`); await sleep(200);
       for (const r of races) {
@@ -138,7 +140,7 @@ const only = process.argv[2] || '';
         const n = await page.evaluate(() => document.getElementById('rnStages').hidden ? 0 : document.querySelectorAll('#rnStages button').length);
         for (let i = 0; i < Math.max(1, n); i++) {
           if (n) { await page.locator('#rnStages button').nth(i).click(); await sleep(150); }
-          for (const t of ['home', 'map', 'aid', 'help', 'track', 'schedule', 'gear']) { await page.click(`.rn-nav button[data-tab="${t}"]`); await sleep(160); }
+          for (const t of TABS) { await page.click(`.rn-nav button[data-tab="${t}"]`); await sleep(160); }
           await page.click('.rn-nav button[data-tab="map"]'); await sleep(250);
           await page.click('.rn-locbtn').catch(() => { }); await sleep(900);
           await page.click('.rn-nav button[data-tab="home"]'); await sleep(100);
@@ -154,6 +156,7 @@ const only = process.argv[2] || '';
     for (const l of await page.$$eval('#rnLang option', o => o.map(x => x.value))) { await page.selectOption('#rnLang', l); await sleep(300); await page.click('#rnLangFlip').catch(() => { }); await sleep(150); await page.click('#rnLangFlip').catch(() => { }); await page.click('#rnW3wGet'); await sleep(700); drain(log, where + ' lang ' + l); }
     await page.selectOption('#rnLang', 'en');
     await page.evaluate(() => document.querySelectorAll('.rn-card summary, .rn-card details').forEach(d => d.click && d.click()));
+    if (TRACK) {
     await page.click('.rn-nav button[data-tab="track"]'); await sleep(400);
     for (const q of ['1', '10', B, 'a', 'smith', 'zzzz', '<img src=x onerror=alert(1)>', '#1004', 'bib 1013', ' ', 'é', '(', '[', '\\', '.*']) { await page.fill('#tkFind', q); await sleep(120); }
     if (await page.evaluate(() => window.__xss)) note(where, 'XSS in track search');
@@ -165,6 +168,7 @@ const only = process.argv[2] || '';
     for (const g of ['F', 'M', '']) { await page.click(`.tk-filter button[data-g="${g}"]`).catch(() => { }); await sleep(150); }
     await page.click('button[data-all]').catch(() => { }); await sleep(300);
     drain(log, where + ' track');
+    }
     for (const h of ['#bib=' + B, '#bib=abc', '#bib=', '#bib=99999999999999999999']) { await page.goto(app('runner.html?demo=1' + h), { waitUntil: 'load' }); await page.reload({ waitUntil: 'load' }); await sleep(1500); drain(log, where + ' link ' + h); }
     await ctx.close();
   }

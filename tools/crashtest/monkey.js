@@ -23,7 +23,9 @@ const only = (process.argv[2] || 'index,map,field,runner').split(','), N = +(pro
     const where = `${app} seed ${seed}${phone ? ' phone' : ''}`;
     const { ctx, page, log } = await open(b, null, { phone, init: INIT, dark: seed % 2 === 0, storage: EV.SEEN, geo: EV.geo(EV.ON) });
     await ctx.route(/workers\.dev/, r => r.abort());
-    const url = BASE + EV.url(`${app}.html?demo=1&speed=${[1, 10, 60][seed % 3]}`);
+    // (index, map and field are the staff app's staff-hq.html, staff-map.html and staff-field.html since build 40.)
+    const file = { index: 'staff-hq', map: 'staff-map', field: 'staff-field' }[app] || app;
+    const url = BASE + EV.url(`${file}.html?demo=1&speed=${[1, 10, 60][seed % 3]}`);
     await page.goto(url, { waitUntil: 'load' }); await sleep(2500);
     const R = rng(seed * 7919), trail = [];
     let bad = 0;
@@ -32,7 +34,7 @@ const only = (process.argv[2] || 'index,map,field,runner').split(','), N = +(pro
       let act = '';
       try {
         // (The event picker can open the page for another event: back to this one.)
-        if (!page.url().startsWith(BASE + app + '.html') || !page.url().includes('event=' + EV.EVENT)) { act = 'left the page (' + page.url().slice(0, 80) + '), going back'; await page.goto(url, { waitUntil: 'load' }); await sleep(1500); }
+        if (!page.url().startsWith(BASE + file + '.html') || !page.url().includes('event=' + EV.EVENT)) { act = 'left the page (' + page.url().slice(0, 80) + '), going back'; await page.goto(url, { waitUntil: 'load' }); await sleep(1500); }
         else if (roll < 0.62) {
           // tap something that can be tapped
           act = await page.evaluate(r => {

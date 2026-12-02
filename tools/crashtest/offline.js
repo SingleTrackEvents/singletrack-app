@@ -34,13 +34,13 @@ const quiet = x => /status of 401|ERR_INTERNET_DISCONNECTED|ERR_FAILED|ERR_ABORT
     const st = await page.evaluate(() => ({ L: !!window.L, G: !!window.GPT, body: document.body.innerText.length, course: document.querySelectorAll('.leaflet-overlay-pane path, .leaflet-overlay-pane canvas').length, text: document.fonts.check('600 14px Montserrat') })).catch(e => ({ err: e.message }));
     console.log(`  ${path || '/'}: ${JSON.stringify(st)}`);
     // (The map page on a phone is nearly all map, about 90 characters of text even with signal: there the course on the map counts.)
-    const thin = /^map/.test(path) ? !st.course : st.body < 100;
+    const thin = /^staff-map/.test(path) ? !st.course : st.body < 100;
     if (st.err || !st.L || (!/admin/.test(path) && !st.G) || thin) note(w, 'broken with no signal: ' + JSON.stringify(st));
     if (!st.text) note(w, 'the text font is missing with no signal');
     const tabs = await page.evaluate(() => document.querySelectorAll('.rn-nav button, .tab-btn[data-tab]').length).catch(() => 0);
     for (let i = 0; i < tabs; i++) { await page.evaluate(i => { const b = document.querySelectorAll('.rn-nav button, .tab-btn[data-tab]')[i]; if (b) b.click(); }, i); await sleep(350); }
-    if (/^index/.test(path)) { await page.evaluate(() => document.querySelector('.tab-btn[data-tab="find"]').click()); await page.fill('#q', KM); await page.evaluate(() => document.getElementById('findForm').requestSubmit()); await sleep(1200); const r = await page.evaluate(() => document.getElementById('result').innerText.slice(0, 60)); if (!r.includes(KM)) note(w, 'Find gave: ' + r); }
-    if (/^(field|runner)/.test(path)) { await page.evaluate(() => { const b = document.querySelector('.rn-nav button[data-tab="map"]'); if (b) b.click(); }); await sleep(300); await page.evaluate(() => { const l = document.querySelector('.rn-locbtn'); if (l) l.click(); }); await sleep(2500); }
+    if (/^staff-hq/.test(path)) { await page.evaluate(() => document.querySelector('.tab-btn[data-tab="find"]').click()); await page.fill('#q', KM); await page.evaluate(() => document.getElementById('findForm').requestSubmit()); await sleep(1200); const r = await page.evaluate(() => document.getElementById('result').innerText.slice(0, 60)); if (!r.includes(KM)) note(w, 'Find gave: ' + r); }
+    if (/^(staff-field|runner)/.test(path)) { await page.evaluate(() => { const b = document.querySelector('.rn-nav button[data-tab="map"]'); if (b) b.click(); }); await sleep(300); await page.evaluate(() => { const l = document.querySelector('.rn-locbtn'); if (l) l.click(); }); await sleep(2500); }
     drain(w);
   }
   await b.close();
