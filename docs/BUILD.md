@@ -47,6 +47,10 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **No flash of every tab.** The staff pages showed all their tabs (Medical, Risk, Log) for a moment before hiding the ones the event doesn't use. They now stay invisible (`html.st-ready`, css/app.css) until js/event.js has hidden the others, which it does as soon as it runs.
 - **The weather watch is started by the Worker.** `singletrack-live` has its `GITHUB_TOKEN` secret, so it starts the watch when GitHub skips the scheduled runs (first run it started: 2 December, 2:20 pm). The token expires (set to after Buffalo): make a new one and replace the secret before then.
 
+## Done (2 December 2026, later): build 44
+
+- **The event line is only on the Home tab.** Pages without a Home tab (the map, the staff launcher) had it dropped into the page; the map showed it alone in its side panel.
+
 ## Next, for the shared core
 
 | # | What | Why |
