@@ -1060,6 +1060,21 @@ body.on-rc .foot { display: none; }
 .st-evrow span { font-size: 13px; opacity: .75; }
 .st-evrow.on { border: 2px solid var(--gold, #f2a531); }
 .st-evclose { margin-top: 6px; }
+.st-evother { margin: 8px 0 4px; font-weight: 600; }
+/* The event the app chose for itself, until the person says OK or picks another */
+.st-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: #fff4df; color: #1b1305; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.35; }
+.st-suggest > span:first-child { flex: 1 1 220px; }
+.st-sgbtns { display: flex; gap: 8px; }
+.st-suggest button { font: 700 14px Montserrat, sans-serif; border-radius: 10px; padding: 8px 14px; cursor: pointer; border: 1px solid #1b1305; background: transparent; color: #1b1305; min-height: 40px; }
+.st-suggest .st-sgok { background: var(--gold); border-color: var(--gold); }
+/* The staff app's first screen (staff.html) */
+.st-launch { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
+.st-launch h1 { font-size: 22px; margin: 4px 0 4px; }
+.st-launch .st-when { margin: 0 0 20px; opacity: .8; }
+.st-go { display: block; text-decoration: none; color: inherit; border: 2px solid var(--line); border-radius: 14px; padding: 16px; margin: 0 0 12px; background: var(--paper); }
+.st-go b { display: block; font-size: 18px; margin-bottom: 4px; }
+.st-go span { font-size: 14px; opacity: .8; }
+.st-go:hover, .st-go:focus-visible { border-color: var(--gold); }
 
 /* ---------- Medical tab (js/care-hq.js) ---------- */
 #tab-medlog { padding: 16px; }

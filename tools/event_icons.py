@@ -5,6 +5,8 @@
 The icon is the event's header logo (logo.png, light on dark) centred on the event's colour (color in events.js).
 An event can supply its own icon-512.png instead: put it in the event's folder and it is used for every size.
 The install files open the app on that event (start_url ...?event=<id>), with the event's own name.
+No longer linked by the pages (since 2 December 2026 every page uses the two SingleTrack apps, tools/app_icons.mjs): kept so
+phones that installed an event's own app still open.
 """
 import json, os, re, sys
 from PIL import Image

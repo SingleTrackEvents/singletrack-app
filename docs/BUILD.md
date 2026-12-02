@@ -13,6 +13,13 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **Fixes on the way:** the field app crashed for an event with no Safety Officer posts yet; the admin page crashed for any event without the GPT100's three bases.
 - **Checks:** `node tools/smoke.mjs <event>` opens every page in a real browser and lists errors. All five pages pass for both events.
 
+## Done (2 December 2026): one app to install, not one per event
+
+- **Two apps, each for every event**: **SingleTrack** (runners and crews, `runner.html`, `manifest-app.webmanifest`) and **SingleTrack Staff** (`staff.html`, `manifest-staff.webmanifest`). Icons in `icons/`, made by `node tools/app_icons.mjs` from the SingleTrack Events logo (`icons/singletrack-white.svg`).
+- **Staff app start** (`staff.html`): asks once, "On the course" (Field) or "Event HQ", then opens whichever the phone used last. The event menu in the header has the way across to the other one.
+- **Event suggested, not forced**: with nothing picked on the phone (or the last pick more than 3 days over), the app opens the event on now or next with a bar under the header: "Showing Mt Buller SkyRun, 6 Dec 2026. Not your event? Change / OK". Links with `?event=` skip it.
+- **Old installs still open.** `events/<id>/manifest-*.webmanifest` stay, so a phone that installed "Buller Field" before this keeps working. New installs get the SingleTrack apps.
+
 ## Next, for the shared core
 
 | # | What | Why |
@@ -27,7 +34,7 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 
 ## Done (24 November 2026, later)
 
-- **Per-event branding**: names, logos, home screen icons, install files and the control room's name come from the event. Nothing in one event's app names another.
+- **Per-event branding**: names, logos and the control room's name come from the event. Nothing in one event's app names another. (Home screen icons and install files were per event too, until 2 December: now one SingleTrack set for every event.)
 - **Find** marks the casualty clearly on the map for every event.
 - **Event picker** on every page, and tabs switched on per event (`data-module`).
 - **Medical log and withdrawals** (docs/MEDICAL_AND_RISK.md, section 7): the field app's Log tab and the staff app's Medical tab, on the Worker's `care` table.

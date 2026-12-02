@@ -6,12 +6,16 @@
 // few seconds (weak signal). Leaflet and the fonts are served with the app (lib/) and saved with each build, so nothing
 // the pages need comes from another site. Map tiles are cached as they're used; the topo map can also be saved whole
 // (js/basemap.js).
-const BUILD = '36';
+const BUILD = '37';
 const VERSION = 'st-v' + BUILD;
 const NEXT = 'st-next-v'; // + a newer build: files for its pages, fetched before that build's worker is in
 // Pages, manifests and icons, saved by their own address.
-// (Each event's own logos, icons and install files are added below, with its event pack.)
-const PAGES = ['./', 'index.html', 'field.html', 'runner.html', 'map.html', 'admin.html',
+// (Each event's own logos are added below, with its event pack. Its old install files and icons stay saved too, for
+// phones that installed an event's own app before there was one SingleTrack app.)
+const PAGES = ['./', 'index.html', 'staff.html', 'field.html', 'runner.html', 'map.html', 'admin.html',
+  // The two apps' install files and home screen icons (SingleTrack and SingleTrack Staff, the same for every event).
+  'manifest-app.webmanifest', 'manifest-staff.webmanifest', 'icons/app-48.png', 'icons/app-180.png', 'icons/app-192.png', 'icons/app-512.png',
+  'icons/staff-48.png', 'icons/staff-180.png', 'icons/staff-192.png', 'icons/staff-512.png',
   // The Leaflet images and the fonts (asked for by lib/leaflet.css and lib/fonts.css, by their own address).
   'lib/images/layers.png', 'lib/images/layers-2x.png', 'lib/images/marker-icon.png', 'lib/images/marker-icon-2x.png', 'lib/images/marker-shadow.png',
   'lib/fonts/bebas-neue-latin.woff2', 'lib/fonts/bebas-neue-latin-ext.woff2', 'lib/fonts/montserrat-latin.woff2', 'lib/fonts/montserrat-latin-ext.woff2',

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<script>
+// The SingleTrack Staff app opens here. It goes straight on to whichever staff page this phone used last (js/event.js
+// keeps it); staff.html?choose=1 always shows the choice.
+(function () {
+  let p = null; try { p = localStorage.getItem('stStaffPage'); } catch (e) { }
+  const q = new URLSearchParams(location.search);
+  if (!q.has('choose') && (p === 'field' || p === 'hq')) location.replace((p === 'field' ? 'field.html' : 'index.html') + location.search);
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SingleTrack Staff</title>
+<meta name="description" content="SingleTrack Staff: for volunteers, Safety Officers, medics and Event HQ, at every SingleTrack event.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#223c2c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12231a" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="lib/fonts.css?v=37">
+<link rel="stylesheet" href="css/app.css?v=37">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="staff.html?choose=1" aria-label="SingleTrack Staff"><img class="brand-logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="77" height="34"><span class="brand-app">Staff</span></a>
+</header>
+<main class="st-launch">
+  <h1 id="stName">SingleTrack</h1>
+  <p class="st-when" id="stWhen"></p>
+  <p>Where are you working?</p>
+  <a class="st-go" id="stField" href="field.html"><b>On the course</b><span>Aid stations, bib logging, sweeps, Safety Officers, medics and marshals.</span></a>
+  <a class="st-go" id="stHq" href="index.html"><b>Event HQ</b><span>The control room and the medical team. You'll need the staff password.</span></a>
+  <p class="muted">The app remembers your choice and opens there next time. To switch, tap the event name at the top.</p>
+</main>
+<script src="events/events.js?v=37"></script>
+<script src="js/event.js?v=37"></script>
+<script>
+(function () {
+  const ev = ST.event, q = location.search.replace(/([?&])choose=[^&]*&?/, '$1').replace(/[?&]$/, '');
+  document.getElementById('stName').textContent = ev.name;
+  document.getElementById('stWhen').textContent = ev.place || '';
+  document.getElementById('stHq').querySelector('b').textContent = ST.hq;
+  document.getElementById('stField').href = 'field.html' + q;
+  document.getElementById('stHq').href = 'index.html' + q;
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+})();
+</script>
+</body>
+</html>

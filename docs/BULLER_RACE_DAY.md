@@ -35,7 +35,7 @@ Station codes go in the **Station** tab. The team code goes in the **Where** tab
 
 ## Every volunteer, on wifi or good signal (Saturday is best)
 
-1. Open the field app link. On iPhone, add it to the home screen first and use the home screen app from then on.
+1. Open the field app link. On iPhone, add it to the home screen first and use the home screen app from then on. It installs as **SingleTrack Staff**. If it asks where you're working, tap **On the course**. (A phone that already has the Buller Field app can keep using it.)
 2. Close it and open it once more. The app saves itself for use without signal.
 3. Check **Station** is in the bottom bar.
 4. **Station**: pick your place, type your name and your code, tap **Sign in**.
