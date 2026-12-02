@@ -32,6 +32,11 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **Each app covers only its own pages.** With both apps covering the whole site, Android opened the runner link inside an installed Staff app. Now SingleTrack covers `runner.html` and SingleTrack Staff covers the pages starting `staff`: `staff-hq.html` (was `index.html`), `staff-field.html` (was `field.html`), `staff-map.html` and `staff-admin.html`. The old addresses forward, with `?event=` and `#`, so printed QR codes, the codes doc and apps installed before the change still open.
 - A phone that already has ST Staff installed picks up the change when Chrome next updates the app (it checks about once a day). To fix it straight away, remove ST Staff from the home screen and add it again.
 
+## Done (2 December 2026, later): build 41
+
+- **Event HQ unlocks for Buller again.** The right password was taken by the Worker, then the app fell over because Buller has no Safety Officer posts (build 34), so every unlock said "Couldn't check the password". An event with no medical plan and no posts now gets an empty plan: the password opens Control, and the phone stays unlocked after a restart.
+- **A failed unlock says why**: no internet on the device, the server can't be reached, the server won't take requests from this page, a character the app can't send, or the server's own error with its code. "That password didn't work" still only means a wrong password.
+
 ## Next, for the shared core
 
 | # | What | Why |
