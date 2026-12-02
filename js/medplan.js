@@ -36,12 +36,26 @@
   const Q = new URLSearchParams(location.search), W = (window.GPT100_CONFIG || {}).weather || {};
   const localUrl = u => /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(u || '');
   const WORKER = ((localUrl(Q.get('rcapi')) ? Q.get('rcapi') : W.refreshUrl) || '').replace(/\/$/, '');
-  const postsOnly = () => SO && { t0: SO.t0, n: SO.n, stations: SO.stations.map(s => Object.assign({}, s)), st: SO.posts.slice(), pos: [], veh: {}, mv: [], arr: {}, races: [], grades: {} };
+  // An event with no posts either (Mt Buller 2026) gets an empty plan, so the password still unlocks Control and Risk.
+  const postsOnly = () => SO ? { t0: SO.t0, n: SO.n, stations: SO.stations.map(s => Object.assign({}, s)), st: SO.posts.slice(), pos: [], veh: {}, mv: [], arr: {}, races: [], grades: {} }
+    : { t0: new Date().toISOString(), n: 0, stations: [], st: [], pos: [], veh: {}, mv: [], arr: {}, races: [], grades: {} };
+  // A failed check says why (err.why), so a problem on the day can be told from a wrong password.
+  const why = (msg, e) => Object.assign(e || new Error(msg), { why: msg });
   async function checkWithWorker(pw) {
-    if (!WORKER) throw new Error('no Worker');
-    const r = await fetch(WORKER + '/rc/state?since=' + Date.now(), { headers: { 'X-RC-Password': pw }, cache: 'no-store' });
+    if (!WORKER) throw why('Couldn\'t check the password: this event isn\'t linked to the SingleTrack server.');
+    // A browser can only send plain letters, numbers and symbols in the password header.
+    if (/[^\x20-\x7e\xa0-\xff]/.test(pw)) throw why('Couldn\'t check the password: it has a character the app can\'t send (a curly quote, long dash or emoji?). Type it again with plain characters.');
+    let r;
+    try { r = await fetch(WORKER + '/rc/state?since=' + Date.now(), { headers: { 'X-RC-Password': pw }, cache: 'no-store' }); }
+    catch (e) {
+      throw why(navigator.onLine === false ? 'Couldn\'t check the password: this device has no internet connection.'
+        : 'Couldn\'t reach the SingleTrack server from this device (' + (e.message || 'network error') + '). Check the internet connection, then try again.');
+    }
     if (r.status === 401) throw new Error('wrong password');
-    if (!r.ok) throw new Error('Worker ' + r.status);
+    if (r.ok) return;
+    const j = await r.json().catch(() => ({}));
+    throw why(r.status === 403 ? 'The SingleTrack server won\'t take requests from this page (' + location.origin + '). Open the app from the usual link.'
+      : 'The SingleTrack server had a problem checking the password: ' + (j.error || 'error') + ' (' + r.status + ').');
   }
   async function unlock(pw) {
     if (!ENC) { await checkWithWorker(pw); P = place(postsOnly()); try { localStorage.setItem(LS, pw); } catch (e) { } lockNote = ''; init(); return; }
@@ -52,7 +66,7 @@
   async function unlockStored() {
     let pw = null;
     try { pw = localStorage.getItem(LS); } catch (e) { }
-    if (pw && !ENC && SO) { P = place(postsOnly()); init(); return true; }
+    if (pw && !ENC) { P = place(postsOnly()); init(); return true; }
     if (!pw || !ENC || !window.crypto || !crypto.subtle) return false;
     try { P = place(await decrypt(await keyFromPassword(pw))); init(); return true; }
     catch (e) { try { localStorage.removeItem(LS); } catch (x) { } return false; } // password changed: ask again
@@ -159,7 +173,7 @@
         e.preventDefault(); const pw = $('medPw').value; if (!pw) return;
         $('medMsg').classList.add('ok'); $('medMsg').textContent = 'Unlocking...';
         try { await unlock(pw); render(); refreshFind(); }
-        catch (err) { $('medMsg').classList.remove('ok'); $('medMsg').textContent = !ENC && !/wrong password/.test(err.message) ? 'Couldn\'t check the password: no signal, or the Worker isn\'t set up yet.' : window.crypto && crypto.subtle ? 'That password didn\'t work.' : 'This browser can\'t unlock the plan. Open the app over https.'; }
+        catch (err) { $('medMsg').classList.remove('ok'); $('medMsg').textContent = !ENC && !/wrong password/.test(err.message) ? err.why || 'Couldn\'t check the password: ' + err.message : window.crypto && crypto.subtle ? 'That password didn\'t work.' : 'This browser can\'t unlock the plan. Open the app over https.'; }
       });
       return;
     }
