@@ -919,7 +919,7 @@
     steps: [
       () => ({ title: ST.app('Safety'), html: `<p>The staff app for ${ST.hq}.</p>
         <p>Find any spot on the course, keep an eye on the weather triggers, and run ${ST.hq} on the Control tab: where the crew are, what's open, and one quick log.</p>` }),
-      GPTIntro.installStep(ST.app('Safety')),
+      GPTIntro.installStep(ST.appName),
       () => ({ title: '2. Find a casualty', html: `<ol class="rn-steps">
         <li>Type what you've been told: a <b>km</b> (pick the runner's race first if it's a stage or shorter race), a <b>place</b>, <b>coordinates</b> or a <b>what3words</b> address${BIBLOG && !window.GPTTracking ? ', or a <b>#bib</b> to see where it was last logged' : ''}. Or use <b>My location</b>, or <b>Pick on map</b>.</li>
         ${DRIVE ? '<li>You get one answer: <b>which team to send</b>, where to park (gated roads flagged), the walk in and the <b>ETA</b>, with the backup team and the stretcher carry-out time.</li>'

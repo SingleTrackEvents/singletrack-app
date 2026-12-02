@@ -1,0 +1,29 @@
+{
+  "name": "SingleTrack Staff",
+  "short_name": "ST Staff",
+  "description": "SingleTrack Events, for volunteers, Safety Officers, medics and Event HQ. One app for every SingleTrack event.",
+  "id": "./staff.html",
+  "start_url": "./staff.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1d1d1b",
+  "theme_color": "#1d1d1b",
+  "icons": [
+    {
+      "src": "icons/staff-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/staff-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/staff-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

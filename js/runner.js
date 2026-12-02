@@ -839,7 +839,7 @@
     else { btn.textContent = 'Map saved ✓'; btn.disabled = true; out.textContent = 'Saved. The map now works without signal.'; }
     offlineCard();
   }
-  const iosSteps = '<ol class="rn-steps"><li>Tap <b>Share</b> <span class="rn-ico">⬆︎</span> at the bottom of Safari (or the top on iPad).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>' + ST.app('Runner') + '</b> from your home screen and save the map there.</li></ol>';
+  const iosSteps = '<ol class="rn-steps"><li>Tap <b>Share</b> <span class="rn-ico">⬆︎</span> at the bottom of Safari (or the top on iPad).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>' + ST.appName + '</b> from your home screen and save the map there.</li></ol>';
   async function offlineCard() {
     const el = $('fdOffline');
     if (!OM || !OM.available()) { el.hidden = true; return; }
@@ -852,7 +852,7 @@
     el.className = 'fd-offline fd-card todo';
     if (installFirst()) {
       el.innerHTML = `<h2>Install the app first</h2>
-        <p>Add ${ST.app('Runner')} to your home screen, then save the map from there. On iPhone a map saved in Safari isn't shared with the home screen app, so it would download twice (about ${mb} MB).</p>${iosSteps}
+        <p>Add ${ST.appName} to your home screen, then save the map from there. On iPhone a map saved in Safari isn't shared with the home screen app, so it would download twice (about ${mb} MB).</p>${iosSteps}
         <button type="button" class="fd-linkbtn" id="fdSaveHere">Save in Safari anyway</button>`;
       $('fdSaveHere').onclick = () => { store.set('saveInBrowser', true); offlineCard(); };
       return;

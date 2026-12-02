@@ -11,7 +11,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
 }).listen(0);
 const port = server.address().port, ev = process.argv[2];
-const pages = ['index.html', 'field.html', 'map.html', 'runner.html', 'admin.html'];
+const pages = ['index.html', 'staff.html?choose=1', 'field.html', 'map.html', 'runner.html', 'admin.html'];
 const browser = await chromium.launch(); let bad = 0;
 for (const page of pages) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' }); const pg = await ctx.newPage(); const errs = [];
@@ -19,7 +19,7 @@ for (const page of pages) {
   pg.on('pageerror', e => errs.push('error: ' + e.message + (process.env.STACK ? '\n' + e.stack : '')));
   pg.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource|net::/.test(m.text())) errs.push('console: ' + m.text()); });
   pg.on('response', r => { if (r.status() >= 400 && r.url().includes(`localhost:${port}`)) errs.push(r.status() + ' ' + r.url().replace(`http://localhost:${port}/`, '')); });
-  await pg.goto(`http://localhost:${port}/${page}${ev ? '?event=' + ev : ''}`, { waitUntil: 'load' }).catch(e => errs.push('goto: ' + e.message));
+  await pg.goto(`http://localhost:${port}/${page}${ev ? (page.includes('?') ? '&' : '?') + 'event=' + ev : ''}`, { waitUntil: 'load' }).catch(e => errs.push('goto: ' + e.message));
   await pg.waitForTimeout(2500);
   const title = await pg.title().catch(() => '');
   console.log((errs.length ? 'FAIL ' : 'ok   ') + page + '  [' + title + ']'); errs.slice(0, 8).forEach(e => console.log('     ' + e.slice(0, 200)));

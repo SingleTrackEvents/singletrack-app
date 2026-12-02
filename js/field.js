@@ -750,7 +750,7 @@
     // iPhone in Safari: install first, or the map downloads twice (js/intro.js).
     if (window.GPTIntro && GPTIntro.installFirst()) {
       el.innerHTML = `<h2>Install the app first</h2>
-        <p>Add ${ST.app('Field')} to your home screen, then save the map from there. On iPhone a map saved in Safari isn't shared with the home screen app, so it would download twice (about ${mb} MB).</p>${GPTIntro.iosSteps(ST.app('Field'))}
+        <p>Add ${ST.appName} to your home screen, then save the map from there. On iPhone a map saved in Safari isn't shared with the home screen app, so it would download twice (about ${mb} MB).</p>${GPTIntro.iosSteps(ST.appName)}
         <button type="button" class="fd-linkbtn" id="fdSaveHere">Save in Safari anyway</button>`;
       $('fdSaveHere').onclick = () => { GPTIntro.allowBrowserSave(); offlineCard(); };
       return;
@@ -836,7 +836,7 @@
     steps: [
       () => ({ title: ST.app('Field'), html: `<p>For Safety Officers, sweeps, aid station crews and medics out on the course.</p>
         <p>It tells you exactly where you are on the course, the quickest way out, and sends your location to ${esc(ST.hq)} in one tap. Once it's set up it works with no signal.</p>` }),
-      GPTIntro.installStep(ST.app('Field'), 'Do this first, before saving the map. On iPhone, the home screen app keeps its own copy, so a map saved here in the browser would have to download again.'),
+      GPTIntro.installStep(ST.appName, 'Do this first, before saving the map. On iPhone, the home screen app keeps its own copy, so a map saved here in the browser would have to download again.'),
       GPTIntro.saveStep(offlineCard),
       () => ({ title: '3. How to use it', html: `<ul class="rn-tablist">
         <li><b>Home</b> Your race at a glance: the race clock, the next cut-offs, Safety Officers on post, and big buttons to the map, cut-offs and Send my location.</li>
