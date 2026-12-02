@@ -560,12 +560,18 @@
 
   // The last location (with its time), the note and Keep updating are kept on this phone through a reload.
   function keep() {
-    rstore.set('here', here && { lat: here.lat, lon: here.lon, cid: here.E.id, ic: here.r.ic, offM: here.offM, gps: here.gps, t: here.t, manual: here.manual, mk: here.mk });
+    rstore.set('here', here && { ev: ST.event.id, lat: here.lat, lon: here.lon, cid: here.E.id, ic: here.r.ic, offM: here.offM, gps: here.gps, t: here.t, manual: here.manual, mk: here.mk });
   }
   function restore() {
     const o = rstore.get('here', null), E = o && MAIN.courses.find(x => x.id === o.cid);
-    if (!E || !(Date.now() - o.t < DAY)) return;
-    setHere(E, o.ic, o.lat, o.lon, { offM: o.offM, gps: o.gps, t: o.t, manual: o.manual, mk: o.mk });
+    if (!E || !(Date.now() - o.t < DAY) || typeof o.lat !== 'number' || typeof o.lon !== 'number' || (o.ev && o.ev !== ST.event.id)) return;
+    // The course point it was at. Every event calls its main course '100', so a place saved before saves named their
+    // event can be another event's point (and a course can change between builds): one that isn't at the saved
+    // position is found again from the position, and a position more than 2 km from this course isn't this event's.
+    let ic = o.ic;
+    const p = Number.isInteger(ic) && E.route[ic], m = (a, b, c, d) => Math.hypot((d - b) * Math.cos(a * Math.PI / 180), c - a) * 111320;
+    if (!p || m(o.lat, o.lon, p[0], p[1]) > (+o.offM || 0) + 300) { const s = E.snap(o.lat, o.lon); if (s.offM > 2000) return; ic = s.ic; }
+    setHere(E, ic, o.lat, o.lon, { offM: o.offM, gps: o.gps, t: o.t, manual: o.manual, mk: o.mk });
     msg(`Your last location, from ${tf.format(new Date(o.t))} (${ago(Date.now() - o.t)}). Tap Where am I? for a new one.`);
     render(); lookupW3w(o.lat, o.lon);
   }
