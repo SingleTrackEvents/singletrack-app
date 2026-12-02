@@ -42,6 +42,11 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **Buller's weather is this repository's.** The Buller pack still read the Running Wild repository's weather, which stopped updating on 1 December. It now reads `weather-data/buller-2026/` from this repository's own weather watch (same files, same layout).
 - **The inReach line says what's true.** Outside race weekend the Control board said the Garmin password wasn't set up, when the Worker only reads MapShare from the day before the race. The Worker now says whether the password is set (`garmin.set`; needs the Worker redeployed), and the board tells the two apart.
 
+## Done (2 December 2026, later): build 43
+
+- **No flash of every tab.** The staff pages showed all their tabs (Medical, Risk, Log) for a moment before hiding the ones the event doesn't use. They now stay invisible (`html.st-ready`, css/app.css) until js/event.js has hidden the others, which it does as soon as it runs.
+- **The weather watch is started by the Worker.** `singletrack-live` has its `GITHUB_TOKEN` secret, so it starts the watch when GitHub skips the scheduled runs (first run it started: 2 December, 2:20 pm). The token expires: renew it before then (see tools/SINGLETRACK_WORKER.md).
+
 ## Next, for the shared core
 
 | # | What | Why |
