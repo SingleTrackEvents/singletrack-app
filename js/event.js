@@ -82,13 +82,21 @@
   meta.name = 'apple-mobile-web-app-title'; meta.content = window.ST.appName;
   // The event's own logo and name in the header and the page title (the pages themselves only say "SingleTrack").
   const NAMES = { staff: 'Safety', field: 'Field', runner: 'Runner' };
+  // The parts this event doesn't use (the tabs in the header) go as soon as this runs, since the header is already on
+  // the page, and again once the whole page is in. Until then css/app.css keeps them all invisible (html.st-ready),
+  // so the phone never shows every tab and then takes some away.
+  function modules() {
+    document.querySelectorAll('[data-module]').forEach(el => { if (!window.ST.has(el.getAttribute('data-module'))) { el.hidden = true; el.style.display = 'none'; } });
+    document.documentElement.classList.add('st-ready');
+  }
+  modules();
   document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('img.brand-logo').forEach(img => { if (ev.logo) { img.src = base + ev.logo; img.width = ev.logoW || img.width; } img.alt = ev.name; });
     document.querySelectorAll('img.gate-logo').forEach(img => { if (ev.logoLight) img.src = base + ev.logoLight; img.alt = ev.name; });
     document.querySelectorAll('a.brand').forEach(a => a.setAttribute('aria-label', ev.name + ' ' + NAMES[kind]));
     document.querySelectorAll('[data-st-name]').forEach(el => { el.textContent = ev.name + ' ' + el.getAttribute('data-st-name'); });
     document.title = document.title.replace(/^SingleTrack\b/, ev.name);
-    document.querySelectorAll('[data-module]').forEach(el => { if (!window.ST.has(el.getAttribute('data-module'))) { el.hidden = true; el.style.display = 'none'; } });
+    modules();
     footer();
     suggest();
   });

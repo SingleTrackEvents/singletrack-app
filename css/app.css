@@ -1,3 +1,6 @@
+/* The event's own tabs show once js/event.js has hidden the ones it doesn't use (no flash of every tab). */
+html:not(.st-ready) [data-module] { visibility: hidden; }
+
 :root {
   --ink: #111;
   --paper: #fff;
