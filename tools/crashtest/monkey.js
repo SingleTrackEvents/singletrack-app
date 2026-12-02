@@ -88,7 +88,9 @@ const only = (process.argv[2] || 'index,map,field,runner').split(','), N = +(pro
       if (errs.length) { bad++; const m = `${where} step ${i}: ${errs[0].slice(0, 500)}\n      after: ${trail.join(' → ')}`; issues.push(m); console.log('  !! ' + m); }
     }
     // Still alive and answering?
-    const alive = await page.evaluate(() => ({ ok: !!window.GPT, body: document.body.innerText.length })).catch(e => ({ dead: e.message }));
+    // (Once the page has finished loading, and a second look 2 s later: a last reload or back may still be on its way.)
+    const look = async () => { await page.waitForLoadState('load', { timeout: 15000 }).catch(() => { }); return page.evaluate(() => ({ ok: !!window.GPT, body: document.body.innerText.length, url: location.href.slice(0, 160), text: document.body.innerText.slice(0, 200) })).catch(e => ({ dead: e.message })); };
+    let alive = await look(); if (alive.dead || !alive.ok) { await sleep(2000); alive = await look(); }
     if (alive.dead || !alive.ok) { issues.push(where + ': page not answering at the end ' + JSON.stringify(alive)); console.log('  !! ' + where + ' dead at the end'); }
     console.log(`${where}: ${bad} problem step(s)`);
     await ctx.close();
