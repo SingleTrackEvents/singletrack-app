@@ -37,6 +37,11 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **Event HQ unlocks for Buller again.** The right password was taken by the Worker, then the app fell over because Buller has no Safety Officer posts (build 34), so every unlock said "Couldn't check the password". An event with no medical plan and no posts now gets an empty plan: the password opens Control, and the phone stays unlocked after a restart.
 - **A failed unlock says why**: no internet on the device, the server can't be reached, the server won't take requests from this page, a character the app can't send, or the server's own error with its code. "That password didn't work" still only means a wrong password.
 
+## Done (2 December 2026, later): build 42
+
+- **Buller's weather is this repository's.** The Buller pack still read the Running Wild repository's weather, which stopped updating on 1 December. It now reads `weather-data/buller-2026/` from this repository's own weather watch (same files, same layout).
+- **The inReach line says what's true.** Outside race weekend the Control board said the Garmin password wasn't set up, when the Worker only reads MapShare from the day before the race. The Worker now says whether the password is set (`garmin.set`; needs the Worker redeployed), and the board tells the two apart.
+
 ## Next, for the shared core
 
 | # | What | Why |

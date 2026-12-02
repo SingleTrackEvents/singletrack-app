@@ -216,7 +216,7 @@ async function raceControl(req, env, url, c, ctx) {
       log: log.results,
       live: {
         help_on: S.help_on === '1', field_code: S.field_code || '', med_code: S.med_code || '',
-        garmin: { on: !!env.GARMIN_PASSWORD && garminWindow(cfg(env), Date.now()), last: +S.garmin_last || 0, err: S.garmin_err || '' },
+        garmin: { set: !!env.GARMIN_PASSWORD, on: !!env.GARMIN_PASSWORD && garminWindow(cfg(env), Date.now()), last: +S.garmin_last || 0, err: S.garmin_err || '' },
         notices: nt.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, t: r.created, until: r.until })),
         field: fp.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, name: r.name, t: r.t })),
         faults: fa.results[0] || { n: 0 }, alerts: (ps.results[0] || {}).n || 0,

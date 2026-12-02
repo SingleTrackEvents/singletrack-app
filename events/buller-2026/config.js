@@ -25,7 +25,7 @@ window.GPT100_CONFIG = {
   // Weather. The trigger levels are the GPT100's (Risk Management Plan v3.2): to confirm against the Buller plan.
   weather: {
     // Where the hourly weather watch publishes (.github/workflows/weather.yml, a separate branch so the site isn't rebuilt).
-    dataUrl: 'https://raw.githubusercontent.com/SingleTrackEvents/runningwild/weather-data/',
+    dataUrl: 'https://raw.githubusercontent.com/SingleTrackEvents/singletrack-app/weather-data/buller-2026/',
     // The SingleTrack Worker (tools/SINGLETRACK_WORKER.md): the Control board, the line to the phones, the tracking
     // test's position history, the aid stations and the bib log.
     refreshUrl: 'https://singletrack-live.chad-ad3.workers.dev/e/buller-2026',

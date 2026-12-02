@@ -724,7 +724,9 @@
   // The sweeps' Garmin inReach units: whether the Worker is reading their MapShare, and the MapShare page itself.
   function garminHTML() {
     const g = (live && live.garmin) || {}, M = C.tracking && C.tracking.mapshare;
-    const state = !g.on ? 'Not set up on the Worker yet (the GARMIN_PASSWORD secret, tools/SINGLETRACK_WORKER.md).'
+    // Off is either no password on the Worker, or (with one) outside race weekend: the Worker says which when it can.
+    const state = !g.on ? (g.set === false ? 'Not set up on the Worker yet (the GARMIN_PASSWORD secret, tools/SINGLETRACK_WORKER.md).'
+        : 'Not reading MapShare yet. The Worker reads the sweeps\' inReach units from the day before the race until the evening after it.')
       : g.err ? 'The Worker can\'t read MapShare: ' + esc(g.err) + '.'
       : !g.last ? 'The Worker is reading MapShare; no points in the last 24 hours.'
       : now() - g.last < 6 * 3600e3 ? 'On the map in purple. Last inReach point ' + ageOf(g.last) + '.'
