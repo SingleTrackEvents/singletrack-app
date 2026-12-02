@@ -4,7 +4,7 @@
 // It serves the apps itself on http://127.0.0.1:8765/, the stand-in feeds on :8766 and the Worker's stand-in on :8787
 // (APP_PORT, FEEDS_PORT and WORKER_PORT move them),
 // runs each test in turn, and ends with the list of problems found (and a non-zero exit code if there are any).
-//   node tools/crashtest/run.js quick     the short set (about 25 minutes): inputs for each app, the feeds, no signal
+//   node tools/crashtest/run.js quick     the short set (about 20 minutes): inputs for each app, the feeds, no signal
 //   node tools/crashtest/run.js only inputs.js runner     one test (here the runner app's inputs)
 const http = require('http'), fs = require('fs'), path = require('path'), { spawn } = require('child_process');
 const ROOT = path.join(__dirname, '../..'), HERE = __dirname;

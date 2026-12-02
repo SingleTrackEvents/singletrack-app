@@ -14,7 +14,7 @@ npx playwright install chromium
 Then, from the repo:
 
 ```
-node tools/crashtest/run.js quick    # about 35 minutes: bad input in each app, broken feeds, no signal, the line to the phones
+node tools/crashtest/run.js quick    # about 20 minutes: bad input in each app, broken feeds, no signal, the line to the phones
 node tools/crashtest/run.js          # everything, about an hour and a half
 ```
 
@@ -23,6 +23,12 @@ Each run is for one event. `EVENT` picks it (the default is `buffalo-2027`); eve
 ```
 EVENT=buller-2026 node tools/crashtest/run.js quick
 ```
+
+Use `buffalo-2027` for a full check: it switches on every part of the app (`modules` in `events/events.js`), so Event HQ has all six tabs (Find, Weather, Control, Stations, Medical, Risk). Other events switch some off (Mt Buller has no Medical or Risk tab), so the tests visit the tabs each page actually shows rather than a fixed list.
+
+The tests open the pages by their names since 2 December 2026: `staff-hq.html` (Event HQ), `staff-map.html`, `staff-field.html`, `staff-admin.html` and `runner.html`. The old names (`index.html`, `map.html`, `field.html`, `admin.html`) only forward to these, so the tests don't use them.
+
+Each page is opened as if the first-time guide has already been seen, using the app's own keys: `stIntroSafety` (`js/app.js`), `stIntroMap` (`js/map.js`), `stIntroField` (`js/field.js`) and `strn.introDone` (`js/runner.js`), listed once as `SEEN` in `event.js`. If one of those keys changes in the app, change it there too: otherwise the guide opens over the page, every click times out and the run reports a page of false faults (on 2 December 2026 the tests still set the GPT100's `gptIntro*` keys, and Event HQ gave 18 of them, such as "tab wx page.click: Timeout 30000ms exceeded").
 
 An event with no demo runners (Mt Buller) skips `live.js demo`, which needs the demo to stand in for the Worker. The other tests still open `?demo=1`, which then shows the app with no runners.
 
