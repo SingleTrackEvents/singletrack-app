@@ -112,7 +112,8 @@
   // The quiet line at the bottom of the Home tab (Find on Event HQ; the page itself where there are no tabs): the
   // event, the way to change it, and (staff pages) the way across.
   function footer() {
-    const main = document.querySelector('.rn-tab[data-tab="home"], #tab-find') || document.querySelector('main');
+    // Only on the Home tab (Find on Event HQ): pages without one, like the map, have no event line.
+    const main = document.querySelector('.rn-tab[data-tab="home"], #tab-find');
     if (!main || document.getElementById('stEvFoot')) return;
     const other = /staff-field\.html$/.test(path) ? ['staff-hq.html', 'Open ' + (ev.hq || 'Event HQ')] : /staff-hq\.html$/.test(path) ? ['staff-field.html', 'Open the Field app'] : null;
     const p = document.createElement('p');
