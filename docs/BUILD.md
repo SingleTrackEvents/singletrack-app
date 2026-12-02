@@ -22,7 +22,7 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 
 ## Done (2 December 2026, later): build 38
 
-- **Changing event is out of the way.** No event button in the header. A quiet line at the bottom of each page ("Mt Buller SkyRun, 6 Dec 2026 · Change event", and on staff pages the way across to Field or Event HQ), then the list, then "Switch to ...?" to confirm, with a warning if the current event is on now.
+- **Changing event is out of the way.** No event button in the header. A quiet line at the bottom of the Home tab only (Find on Event HQ) ("Mt Buller SkyRun, 6 Dec 2026 · Change event", and on staff pages the way across to Field or Event HQ), then the list, then "Switch to ...?" to confirm, with a warning if the current event is on now.
 - **From the web page to the app** (`js/install.js`). The iPhone install steps end with **I've added it**; Android tells the page itself. Then a screen shows the app's own icon: leave the browser, find this icon, tap it. Back in the browser later, a bar says the app is on the phone and to open it from there.
 - **Each event in its own colours** (`theme` in `events/events.js`). Running Wild events take the Running Wild logo's green and cream; Buffalo takes its logo's charcoal and green.
 - **QR codes for Buller** in `docs/qr/` (made with `tools/qr.py`).

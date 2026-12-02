@@ -21,8 +21,8 @@
 //   ST.choose()            opens the event list.
 //   ST.hq                  the event's own name for its control room ("Event HQ", "Race Control", "Race HQ").
 //   data-module="medical"  on any element: shown only for an event that switches that module on.
-// Changing event is kept out of the way, so nobody swaps by accident on race day: a quiet line at the bottom of each
-// page ("Mt Buller SkyRun, 6 Dec 2026 · Change event"), then a list, then "Switch to ...?" to confirm. The header shows
+// Changing event is kept out of the way, so nobody swaps by accident on race day: a quiet line at the bottom of the
+// Home tab only (Find on Event HQ) ("Mt Buller SkyRun, 6 Dec 2026 · Change event"), then a list, then "Switch to ...?" to confirm. The header shows
 // the event's logo only. (The first-open bar, below, also offers Change.)
 // Colours: each event's from its own logo (theme in events/events.js; a Running Wild event takes the series colours).
 // Nothing here names any event but the one picked: each event keeps its own name, logo, icon and install file.
@@ -93,9 +93,10 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dates = e => { const f = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Melbourne' }), a = new Date(e.from + 'T12:00:00+11:00'), b = new Date(e.to + 'T12:00:00+11:00');
     return e.from === e.to ? f.format(a) : a.getMonth() === b.getMonth() ? a.getDate() + ' to ' + f.format(b) : f.format(a) + ' to ' + f.format(b); };
-  // The quiet line at the bottom of the page: the event, the way to change it, and (staff pages) the way across.
+  // The quiet line at the bottom of the Home tab (Find on Event HQ; the page itself where there are no tabs): the
+  // event, the way to change it, and (staff pages) the way across.
   function footer() {
-    const main = document.querySelector('main');
+    const main = document.querySelector('.rn-tab[data-tab="home"], #tab-find') || document.querySelector('main');
     if (!main || document.getElementById('stEvFoot')) return;
     const other = /field\.html$/.test(path) ? ['index.html', 'Open ' + (ev.hq || 'Event HQ')] : /(index\.html|\/)$/.test(path) ? ['field.html', 'Open the Field app'] : null;
     const p = document.createElement('p');
@@ -126,7 +127,7 @@
     const on = Date.parse(ev.from + 'T00:00:00+11:00') - 2 * DAY < Date.now() && Date.now() < end(ev);
     d.innerHTML = `<h2>Switch to ${esc(to.name)}?</h2><p>${esc(to.place || '')} · ${esc(dates(to))}</p>` +
       (on ? `<p class="notice warn">${esc(ev.name)} is on now. Only switch if you're not working or running it.</p>` : '') +
-      `<p>This phone will open ${esc(to.name)} from now on. You can switch back at the bottom of any page.</p>` +
+      `<p>This phone will open ${esc(to.name)} from now on. You can switch back at the bottom of the Home page.</p>` +
       `<button type="button" class="fd-big st-evgo">Switch to ${esc(to.short || to.name)}</button><button type="button" class="btn st-evclose">Stay on ${esc(ev.short || ev.name)}</button>`;
     d.querySelector('.st-evgo').onclick = () => { set(to.id); window.ST.pick(to.id); };
   }
