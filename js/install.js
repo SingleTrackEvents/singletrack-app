@@ -45,10 +45,18 @@
     if (!top) return;
     const b = document.createElement('div');
     b.id = 'stInstBar'; b.className = 'st-instbar';
-    b.innerHTML = `<img src="${icon}" alt="" width="36" height="36"><span>You're in the browser. <b>${name}</b> is on your home screen: open it from there.</span><button type="button" aria-label="Hide">✕</button>`;
+    b.innerHTML = `<img src="${icon}" alt="" width="36" height="36"><span>You're in the browser. <b>${name}</b> is on your home screen: open it from there. <button type="button" class="st-instagain">Not there? Install it again</button></span><button type="button" class="st-instx" aria-label="Hide">✕</button>`;
     top.after(b);
-    b.querySelector('button').onclick = () => { b.remove(); try { sessionStorage.setItem('stInstBar', 'x'); } catch (e) { } };
+    b.querySelector('.st-instx').onclick = () => { b.remove(); try { sessionStorage.setItem('stInstBar', 'x'); } catch (e) { } };
+    b.querySelector('.st-instagain').onclick = () => { forget(); location.reload(); };
   }
+  // The phone only remembers that the app was added; it can't see it being removed. So: "Not there?" above, and on
+  // Android, Chrome offering to install it (beforeinstallprompt) means it isn't installed any more.
+  function forget() {
+    try { localStorage.removeItem(KEY); sessionStorage.removeItem('stInstBar'); } catch (e) { }
+    const b = document.getElementById('stInstBar'); if (b) b.remove();
+  }
+  addEventListener('beforeinstallprompt', forget);
 
   addEventListener('appinstalled', done);
   document.addEventListener('click', e => { if (e.target.closest('.st-added')) done(); });

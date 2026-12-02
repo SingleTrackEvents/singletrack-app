@@ -1179,3 +1179,4 @@ body.on-rc .foot { display: none; }
 .st-instbar img { border-radius: 8px; flex: none; }
 .st-instbar span { flex: 1; }
 .st-instbar button { background: none; border: 0; color: #fff; font-size: 18px; padding: 6px 8px; cursor: pointer; }
+.st-instbar .st-instagain { font-size: inherit; padding: 0; text-decoration: underline; text-underline-offset: 2px; font-weight: 600; }

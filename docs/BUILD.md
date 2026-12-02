@@ -51,6 +51,10 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 
 - **The event line is only on the Home tab.** Pages without a Home tab (the map, the staff launcher) had it dropped into the page; the map showed it alone in its side panel.
 
+## Done (2 December 2026, later): build 45
+
+- **"On your home screen" can be wrong, and now says so.** The phone remembers that an app was added but can't see it being removed, so after an uninstall the page kept saying the app was on the home screen. The bar now has "Not there? Install it again", and on Android Chrome offering to install the app (`beforeinstallprompt`) clears the note, since Chrome only offers an app that isn't installed.
+
 ## Next, for the shared core
 
 | # | What | Why |
