@@ -21,8 +21,10 @@
 //   ST.choose()            opens the event list.
 //   ST.hq                  the event's own name for its control room ("Event HQ", "Race Control", "Race HQ").
 //   data-module="medical"  on any element: shown only for an event that switches that module on.
-// Every page gets an event button in its header (the event's short name): it lists the events, coming up first, and
-// opens the same page for the one picked.
+// Changing event is kept out of the way, so nobody swaps by accident on race day: a quiet line at the bottom of each
+// page ("Mt Buller SkyRun, 6 Dec 2026 · Change event"), then a list, then "Switch to ...?" to confirm. The header shows
+// the event's logo only. (The first-open bar, below, also offers Change.)
+// Colours: each event's from its own logo (theme in events/events.js; a Running Wild event takes the series colours).
 // Nothing here names any event but the one picked: each event keeps its own name, logo, icon and install file.
 (function () {
   const EVENTS = window.ST_EVENTS || [], KEY = 'stEvent', DAY = 864e5;
@@ -48,6 +50,8 @@
     has: m => !ev.modules || ev.modules.includes(m),
     app: k => ev.name + ' ' + k,
     appName: kind === 'runner' ? 'SingleTrack' : 'SingleTrack Staff',
+    appShort: kind === 'runner' ? 'SingleTrack' : 'ST Staff',
+    appIcon: 'icons/' + (kind === 'runner' ? 'app' : 'staff') + '-192.png',
     suggested,
     choose: () => openPicker(),
     hq: ev.hq || 'Event HQ',
@@ -61,6 +65,15 @@
   link('manifest', 'manifest-' + app + '.webmanifest');
   link('apple-touch-icon', 'icons/' + app + '-180.png');
   link('icon', 'icons/' + app + '-48.png', { type: 'image/png' });
+  // The event's colours (from its logo), over the app's defaults in css/app.css.
+  const th = Object.assign({}, (window.ST_THEMES || {})[ev.series], ev.theme);
+  if (th.solid) {
+    const vars = (o, dark) => `--forest:${dark ? o.solidDark || o.solid : o.solid};--forest-2:${o.solid2};--btn-hover:${o.btnHover || o.solid};--gold:${o.accent};--gold-ink:${o.accentInk};--gold-soft:${o.accentSoft};--link:${dark ? o.accent : o.link};`;
+    const st = document.head.appendChild(document.createElement('style'));
+    st.id = 'stTheme';
+    st.textContent = `:root{${vars(th)}}@media (prefers-color-scheme: dark){:root{${vars(th, true)}}}`;
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = /dark/.test(m.media) ? th.solidDark || th.solid : th.solid; });
+  }
   // The name under the icon on an iPhone.
   const meta = document.head.appendChild(document.createElement('meta'));
   meta.name = 'apple-mobile-web-app-title'; meta.content = window.ST.appName;
@@ -73,39 +86,49 @@
     document.querySelectorAll('[data-st-name]').forEach(el => { el.textContent = ev.name + ' ' + el.getAttribute('data-st-name'); });
     document.title = document.title.replace(/^SingleTrack\b/, ev.name);
     document.querySelectorAll('[data-module]').forEach(el => { if (!window.ST.has(el.getAttribute('data-module'))) { el.hidden = true; el.style.display = 'none'; } });
-    picker();
+    footer();
     suggest();
   });
   // ---------- the event picker ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dates = e => { const f = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Melbourne' }), a = new Date(e.from + 'T12:00:00+11:00'), b = new Date(e.to + 'T12:00:00+11:00');
     return e.from === e.to ? f.format(a) : a.getMonth() === b.getMonth() ? a.getDate() + ' to ' + f.format(b) : f.format(a) + ' to ' + f.format(b); };
-  function picker() {
-    const top = document.querySelector('header.top .brand');
-    if (!top || document.getElementById('stEvBtn')) return;
-    const btn = document.createElement('button');
-    btn.type = 'button'; btn.id = 'stEvBtn'; btn.className = 'st-evbtn'; btn.setAttribute('aria-haspopup', 'dialog');
-    btn.innerHTML = esc(ev.short || ev.name) + ' <span aria-hidden="true">▾</span>'; btn.title = 'Change event';
-    top.after(btn);
-    btn.addEventListener('click', openPicker);
+  // The quiet line at the bottom of the page: the event, the way to change it, and (staff pages) the way across.
+  function footer() {
+    const main = document.querySelector('main');
+    if (!main || document.getElementById('stEvFoot')) return;
+    const other = /field\.html$/.test(path) ? ['index.html', 'Open ' + (ev.hq || 'Event HQ')] : /(index\.html|\/)$/.test(path) ? ['field.html', 'Open the Field app'] : null;
+    const p = document.createElement('p');
+    p.id = 'stEvFoot'; p.className = 'st-evfoot';
+    p.innerHTML = `${esc(ev.name)}, ${esc(dates(ev))}` + (EVENTS.length > 1 ? ' · <button type="button" class="st-evlink">Change event</button>' : '') +
+      (other ? ` · <a href="${other[0]}">${esc(other[1])}</a>` : '');
+    main.appendChild(p);
+    const b = p.querySelector('.st-evlink'); if (b) b.addEventListener('click', openPicker);
   }
-  // The event list. On the Field app and Event HQ it also has the way across to the other one.
+  // The event list.
   function openPicker() {
     const now = Date.now(), on = EVENTS.filter(e => end(e) + 3 * DAY > now), past = EVENTS.filter(e => end(e) + 3 * DAY <= now).reverse();
     const row = e => `<button type="button" class="st-evrow${e.id === ev.id ? ' on' : ''}" data-id="${esc(e.id)}"><b>${esc(e.name)}</b><span>${esc(e.place || '')} · ${esc(dates(e))}</span></button>`;
-    const other = /field\.html$/.test(path) ? ['index.html', 'Open ' + (ev.hq || 'Event HQ')] : /(index\.html|\/)$/.test(path) ? ['field.html', 'Open the Field app'] : null;
     const d = document.createElement('dialog');
     d.className = 'st-evdlg';
-    d.innerHTML = `<h2>Events</h2>${on.length ? '<h3>Coming up</h3>' + on.map(row).join('') : ''}${past.length ? '<h3>Past events</h3>' + past.map(row).join('') : ''}` +
-      (other ? `<p class="st-evother"><a href="${other[0]}">${esc(other[1])}</a></p>` : '') + '<button type="button" class="btn st-evclose">Close</button>';
+    d.innerHTML = `<h2>Events</h2>${on.length ? '<h3>Coming up</h3>' + on.map(row).join('') : ''}${past.length ? '<h3>Past events</h3>' + past.map(row).join('') : ''}` + '<button type="button" class="btn st-evclose">Close</button>';
     document.body.appendChild(d);
     d.addEventListener('click', e => {
       const r = e.target.closest('.st-evrow');
-      if (r) { set(r.dataset.id); if (r.dataset.id !== ev.id) window.ST.pick(r.dataset.id); else { d.close(); hideSuggest(); } }
+      if (r) { if (r.dataset.id !== ev.id) confirm(d, byId(r.dataset.id)); else { set(ev.id); d.close(); hideSuggest(); } }
       else if (e.target.closest('.st-evclose') || e.target === d) d.close();
     });
     d.addEventListener('close', () => d.remove());
     d.showModal();
+  }
+  // "Switch to ...?": one more tap, so the event never changes by accident.
+  function confirm(d, to) {
+    const on = Date.parse(ev.from + 'T00:00:00+11:00') - 2 * DAY < Date.now() && Date.now() < end(ev);
+    d.innerHTML = `<h2>Switch to ${esc(to.name)}?</h2><p>${esc(to.place || '')} · ${esc(dates(to))}</p>` +
+      (on ? `<p class="notice warn">${esc(ev.name)} is on now. Only switch if you're not working or running it.</p>` : '') +
+      `<p>This phone will open ${esc(to.name)} from now on. You can switch back at the bottom of any page.</p>` +
+      `<button type="button" class="fd-big st-evgo">Switch to ${esc(to.short || to.name)}</button><button type="button" class="btn st-evclose">Stay on ${esc(ev.short || ev.name)}</button>`;
+    d.querySelector('.st-evgo').onclick = () => { set(to.id); window.ST.pick(to.id); };
   }
   // The event the app chose for itself (nothing picked on this phone yet, or the last pick is over): say which, and
   // offer the others. OK keeps it, and the bar doesn't show again.

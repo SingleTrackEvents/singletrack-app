@@ -21,6 +21,7 @@
   --forest-2: #385643;
   --gold: #fab042;
   --gold-ink: #1b1305;
+  --gold-soft: rgba(250,176,66,.15);
   --solid: var(--forest);
   --btn: var(--forest-2);
   --btn-hover: #2b4535;
@@ -1049,8 +1050,6 @@ body.on-rc .foot { display: none; }
 .leaflet-tooltip-top.cas-tip::before { border-top-color: #ffd21f; }
 
 /* ---------- The event picker (js/event.js): the event's short name beside the logo, and the list of events ---------- */
-.st-evbtn { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 16px; font: 600 12px Montserrat, sans-serif; padding: 4px 10px; margin-left: 8px; cursor: pointer; white-space: nowrap; }
-.st-evbtn:hover, .st-evbtn:focus-visible { background: rgba(255,255,255,.18); }
 .st-evdlg { border: 0; border-radius: 14px; padding: 18px; width: min(420px, calc(100vw - 32px)); background: var(--paper, #fff); color: var(--ink, #111); box-shadow: 0 10px 40px rgba(0,0,0,.4); }
 .st-evdlg::backdrop { background: rgba(0,0,0,.5); }
 .st-evdlg h2 { margin: 0 0 8px; }
@@ -1060,13 +1059,15 @@ body.on-rc .foot { display: none; }
 .st-evrow span { font-size: 13px; opacity: .75; }
 .st-evrow.on { border: 2px solid var(--gold, #f2a531); }
 .st-evclose { margin-top: 6px; }
-.st-evother { margin: 8px 0 4px; font-weight: 600; }
+.st-evfoot { margin: 24px 16px 16px; text-align: center; font-size: 13px; color: var(--muted); }
+.st-evfoot a, .st-evfoot button { font: inherit; color: inherit; text-decoration: underline; background: none; border: 0; padding: 4px 2px; cursor: pointer; }
+.st-evdlg .st-evgo { width: 100%; margin: 8px 0 10px; }
 /* The event the app chose for itself, until the person says OK or picks another */
-.st-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: #fff4df; color: #1b1305; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.35; }
+.st-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 16px; background: var(--paper); box-shadow: inset 0 0 0 999px var(--gold-soft); color: var(--ink); border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.35; }
 .st-suggest > span:first-child { flex: 1 1 220px; }
 .st-sgbtns { display: flex; gap: 8px; }
-.st-suggest button { font: 700 14px Montserrat, sans-serif; border-radius: 10px; padding: 8px 14px; cursor: pointer; border: 1px solid #1b1305; background: transparent; color: #1b1305; min-height: 40px; }
-.st-suggest .st-sgok { background: var(--gold); border-color: var(--gold); }
+.st-suggest button { font: 700 14px Montserrat, sans-serif; border-radius: 10px; padding: 8px 14px; cursor: pointer; border: 1px solid currentColor; background: transparent; color: inherit; min-height: 40px; }
+.st-suggest .st-sgok { background: var(--solid); border-color: var(--solid); color: #fff; }
 /* The staff app's first screen (staff.html) */
 .st-launch { max-width: 520px; margin: 0 auto; padding: 20px 16px 40px; }
 .st-launch h1 { font-size: 22px; margin: 4px 0 4px; }
@@ -1165,3 +1166,13 @@ body.on-rc .foot { display: none; }
 /* HQ's bib search (js/stations-hq.js) */
 .sh-bibf { display: flex; gap: 8px; margin: 10px 0; max-width: 360px; }
 .sh-bibf .rk-in { flex: 1; margin: 0; }
+/* After the app is added to the home screen (js/install.js) */
+.st-inst .rn-intro-card h2 { margin: 4px 0 10px; }
+.st-inst-app { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 6px 0 14px; font-size: 13px; }
+.st-inst-icon { border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+.st-inst .st-inst-close { width: 100%; margin-top: 6px; }
+.st-added { width: 100%; margin: 6px 0 4px; }
+.st-instbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--solid); color: #fff; font-size: 14px; line-height: 1.35; border-bottom: 1px solid rgba(255,255,255,.2); }
+.st-instbar img { border-radius: 8px; flex: none; }
+.st-instbar span { flex: 1; }
+.st-instbar button { background: none; border: 0; color: #fff; font-size: 18px; padding: 6px 8px; cursor: pointer; }

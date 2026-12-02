@@ -10,7 +10,8 @@
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
 
-  const iosSteps = app => `<ol class="rn-steps"><li>Tap <b>Share</b> <span class="rn-ico">⬆︎</span> at the bottom of Safari (or the top on iPad).</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>${app}</b> from your home screen.</li></ol>`;
+  // The iPhone steps end with "I've added it", which shows how to open the app from the home screen (js/install.js).
+  const iosSteps = () => window.STInstall.steps();
 
   // On iPhone a home screen app keeps its own storage, apart from Safari: a map saved in Safari
   // isn't in the installed app, so it would download twice. (Android shares it.)
@@ -28,7 +29,7 @@
         title: '1. Install the app', html: h,
         after: body => {
           const b = body.querySelector('#giInstall');
-          if (b) b.onclick = async () => { installPrompt.prompt(); const c = await installPrompt.userChoice.catch(() => null); installPrompt = null; body.querySelector('#giInstallMsg').textContent = c && c.outcome === 'accepted' ? 'Installed. Open it from your home screen.' : ''; };
+          if (b) b.onclick = async () => { installPrompt.prompt(); const c = await installPrompt.userChoice.catch(() => null); installPrompt = null; body.querySelector('#giInstallMsg').textContent = c && c.outcome === 'accepted' ? 'Installed. Now open it from your home screen.' : ''; };
         }
       };
     };

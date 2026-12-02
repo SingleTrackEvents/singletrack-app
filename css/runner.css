@@ -83,7 +83,7 @@
 .rn-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; border: 0; border-radius: 10px;
   background: none; color: rgba(255,255,255,.7); font: 600 11px var(--body); cursor: pointer; padding: 4px 0; -webkit-tap-highlight-color: transparent; }
 .rn-nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.rn-nav button.on { color: var(--gold); background: rgba(250,176,66,.15); }
+.rn-nav button.on { color: var(--gold); background: var(--gold-soft); }
 .rn-nav button.rn-nav-help { color: #ff8a80; }
 .rn-nav button.rn-nav-help.on { color: #fff; background: var(--red-fill); }
 @media (min-width: 600px) { .rn-nav { left: 50%; right: auto; width: 560px; transform: translateX(-50%); border-radius: 14px 14px 0 0; } }
