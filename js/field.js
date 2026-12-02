@@ -39,7 +39,7 @@
     $('fdStages').innerHTML = list.map(x => `<button type="button" data-s="${x.id}"${x === S ? ' class="on"' : ''}>${esc(x.label)}</button>`).join('');
     $('fdStages').querySelectorAll('button').forEach(b => b.onclick = () => { rstore.set('stage.' + race.id, { id: b.dataset.s, day: day() }); setStage(RX.R.stages[b.dataset.s]); if (here) render(); });
     $('fdRaceStart').textContent = `${one(fin.km)} km, +${fin.up} m. Starts ${RX.when(P[0].ft)} at ${P[0].name}.${fin.noCut ? ' No cut-off' : ' Final cut-off ' + RX.when(fin.ct)}.`;
-    // An older field.html (still in the phone's cache) has no fdKmFor: name the race in its label instead.
+    // An older staff-field.html (still in the phone's cache) has no fdKmFor: name the race in its label instead.
     const kf = $('fdKmFor'), kl = document.querySelector('label[for="fdKm"]');
     if (kf) kf.textContent = rname(); else if (kl) kl.textContent = `No GPS? Enter the ${rname()} km`;
     $('fdKm').placeholder = `0 to ${one(fin.km)}`;
@@ -823,11 +823,11 @@
   } else $('fdRaceCard').hidden = true;
   setTab(tab);
   // The Runners panel on the Map tab, as on the map page (js/runners.js): a sheet over the app on a phone, beside the
-  // map on a big screen. Show goes to the Map tab first; field.html#bib=1047 opens on that runner.
+  // map on a big screen. Show goes to the Map tab first; staff-field.html#bib=1047 opens on that runner.
   if (map && window.GPTRunners) RP = GPTRunners({ map, layer: () => runnerLayer, panel: $('mpPanel'), button: $('fdRunners'), esc: true, meHint: ME_HINT,
     before: () => { if (tab !== 'map') setTab('map'); map.invalidateSize(); if (pendingFit) { map.fitBounds(...pendingFit); pendingFit = null; } },
     opened: on => { if (on && fs && fs.on()) fs.toggle(); document.body.classList.toggle('fd-rp-on', on); },
-    none: `<p class="muted">Live tracking isn't set up for this race yet. Once the GPS trackers or timing chips are linked, every runner shows here and on the map. To see how it looks, <a href="field.html?demo=1">run the demo</a>: made-up runners on the course, GPS and chips both.</p>` });
+    none: `<p class="muted">Live tracking isn't set up for this race yet. Once the GPS trackers or timing chips are linked, every runner shows here and on the map. To see how it looks, <a href="staff-field.html?demo=1">run the demo</a>: made-up runners on the course, GPS and chips both.</p>` });
   // gps: a fix from elsewhere (the Android app's background location, android-app/apk.js) goes the same way as the phone's own.
   window.GPTField = { map, show: RP ? RP.show : null, gps: p => gotFix(p) };
   // First-time intro and how-to (and the ? button).

@@ -26,7 +26,7 @@ const only = process.argv[2] || '';
     console.log(where);
     const { ctx, page, log } = await open(b, null, { phone, init: INIT, storage: { gptIntroSafety: '1' } });
     await block(ctx);
-    await page.goto(BASE + 'index.html?demo=1', { waitUntil: 'load' });
+    await page.goto(BASE + 'staff-hq.html?demo=1', { waitUntil: 'load' });
     await sleep(3000); drain(log, where + ' load');
     for (const q of FUZZ) {
       await page.fill('#q', q).catch(e => note(where, 'fill ' + e.message));
@@ -47,7 +47,7 @@ const only = process.argv[2] || '';
     }
     // deep links
     for (const h of ['#bib=1010', '#bib=99999', '#bib=abc', '#ll=-37.2,142.5', '#ll=0,0', '#ll=abc', '#km=87.3', '#km=-1', '#ll=-37.14,142.52&c=14k', '#c=nope', '#%%%']) {
-      await page.goto(BASE + 'index.html?demo=1' + h, { waitUntil: 'load' }).catch(e => note(where, 'goto ' + h + ' ' + e.message)); await page.reload({ waitUntil: 'load' }); await sleep(1800);
+      await page.goto(BASE + 'staff-hq.html?demo=1' + h, { waitUntil: 'load' }).catch(e => note(where, 'goto ' + h + ' ' + e.message)); await page.reload({ waitUntil: 'load' }); await sleep(1800);
       drain(log, where + ' link ' + h);
     }
     await ctx.close();
@@ -60,7 +60,7 @@ const only = process.argv[2] || '';
     const { ctx, page, log } = await open(b, null, { phone, init: INIT, storage: { gptIntroMap: '1' } });
     await block(ctx);
     for (const h of ['', '#bib=1010', '#bib=99999', '#bib=', '#bib=<b>']) {
-      await page.goto(BASE + 'map.html?demo=1' + h, { waitUntil: 'load' }); await page.reload({ waitUntil: 'load' }); await sleep(2500);
+      await page.goto(BASE + 'staff-map.html?demo=1' + h, { waitUntil: 'load' }); await page.reload({ waitUntil: 'load' }); await sleep(2500);
       drain(log, where + ' ' + h);
     }
     // tap around the map, open the Runners panel, search bibs
@@ -84,7 +84,7 @@ const only = process.argv[2] || '';
     console.log(where);
     const { ctx, page, log } = await open(b, null, { phone: true, init: INIT, storage: { gptIntroField: '1' }, geo: { latitude: -37.14067, longitude: 142.51921, accuracy: 8 } });
     await block(ctx);
-    await page.goto(BASE + 'field.html?demo=1', { waitUntil: 'load' }); await sleep(3000); drain(log, where + ' load');
+    await page.goto(BASE + 'staff-field.html?demo=1', { waitUntil: 'load' }); await sleep(3000); drain(log, where + ' load');
     for (const t of ['map', 'where', 'race', 'home', 'where']) { await page.click(`.rn-nav button[data-tab="${t}"]`); await sleep(500); drain(log, where + ' tab ' + t); }
     for (const q of ['', ' ', '12.5', '12,5', '.5', '-1', '9999', 'abc', '1e3', '<img src=x onerror=alert(1)>', '164.6', '164.7', '0', 'km 30', '30 km', '٣']) {
       await page.fill('#fdKm', q); await page.evaluate(() => document.getElementById('fdKmForm').requestSubmit()); await sleep(250);
@@ -163,7 +163,7 @@ const only = process.argv[2] || '';
     'fd.tab2', 'fd.stage.miler', 'fd.stage.stage', 'fd.race', 'fd.note', 'fd.here', 'fd.follow', 'fd.target.miler.miler', 'fdTrail', 'gptWxGrid', 'gptMapKey', 'gptMapPanel', 'gpt100_medplan_key', 'gptIntroSafety', 'gptIntroMap', 'gptIntroField', 'gptCourseView2', 'gptBase'];
   if (!only || only === 'storage') for (const junk of ['{', 'null', '[]', '{}', '"x"', '12345', 'true', '[null,{"a":1},"<img src=x onerror=alert(1)>"]', '{"id":"nope","day":"x","lat":"a","lon":null,"t":"z","cid":"zz","ic":-5}', 'x'.repeat(20000)]) {
     const storage = {}; KEYS.forEach(k => storage[k] = junk);
-    for (const path of ['index.html?demo=1', 'map.html?demo=1', 'field.html?demo=1', 'runner.html?demo=1', 'runner.html', 'field.html']) {
+    for (const path of ['staff-hq.html?demo=1', 'staff-map.html?demo=1', 'staff-field.html?demo=1', 'runner.html?demo=1', 'runner.html', 'staff-field.html']) {
       const where = `storage ${junk.slice(0, 18)} ${path}`;
       const { ctx, page, log } = await open(b, null, { phone: /field|runner/.test(path), init: INIT, storage });
       await block(ctx);

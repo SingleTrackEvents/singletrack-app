@@ -4,7 +4,7 @@
   "description": "SingleTrack Events, for volunteers, Safety Officers, medics and Event HQ. One app for every SingleTrack event.",
   "id": "./staff.html",
   "start_url": "./staff.html",
-  "scope": "./",
+  "scope": "./staff",
   "display": "standalone",
   "background_color": "#1d1d1b",
   "theme_color": "#1d1d1b",

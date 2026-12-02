@@ -4,7 +4,7 @@
   "description": "SingleTrack Events, for runners and crews: your race on the map, where you are, the next aid station and cut-off, and help. One app for every SingleTrack event.",
   "id": "./runner.html",
   "start_url": "./runner.html",
-  "scope": "./",
+  "scope": "./runner",
   "display": "standalone",
   "background_color": "#2aa0b5",
   "theme_color": "#2aa0b5",

@@ -17,7 +17,7 @@ const only = process.argv[2] || '';
 
   // ---------- F. feeds ----------
   if (!only || only === 'feeds') for (const c of ['ok', 'garbage', 'empty', 'html', 'err500', 'err404', 'weird', 'shapes', 'nolabels', 'errorobj', 'huge']) {
-    for (const [path, phone] of [['index.html', false], ['map.html', false], ['field.html', true], ['runner.html', true]]) {
+    for (const [path, phone] of [['staff-hq.html', false], ['staff-map.html', false], ['staff-field.html', true], ['runner.html', true]]) {
       const where = `feed ${c} ${path}`;
       const { ctx, page, log } = await open(b, null, { phone, init: INIT, storage: SEEN, geo: { latitude: -37.14067, longitude: 142.51921, accuracy: 8 } });
       await block(ctx);
@@ -27,18 +27,18 @@ const only = process.argv[2] || '';
       const st = await page.evaluate(() => { const TR = window.GPTTracking; return TR ? { ready: TR.ready(), n: TR.list().length, status: TR.status().slice(0, 260), xss: window.__xss } : { none: true, xss: window.__xss }; }).catch(e => ({ evalError: e.message }));
       if (st.xss) note(where, 'XSS from the feed');
       if (st.evalError) note(where, 'page hung or died: ' + st.evalError);
-      if (path === 'index.html') console.log(`  ${c}: ${JSON.stringify(st).slice(0, 330)}`);
+      if (path === 'staff-hq.html') console.log(`  ${c}: ${JSON.stringify(st).slice(0, 330)}`);
       // use the app with that feed
-      if (path === 'index.html') {
+      if (path === 'staff-hq.html') {
         await page.fill('#q', '60').catch(() => { }); await page.evaluate(() => document.getElementById('findForm').requestSubmit()); await sleep(900);
         await page.fill('#q', '#1000').catch(() => { }); await page.evaluate(() => document.getElementById('findForm').requestSubmit()); await sleep(700);
         await page.fill('#q', '#2000').catch(() => { }); await page.evaluate(() => document.getElementById('findForm').requestSubmit()); await sleep(700);
         for (const t of ['med', 'rc', 'find']) { await page.click(`.tab-btn[data-tab="${t}"]`).catch(() => { }); await sleep(700); }
-      } else if (path === 'map.html') {
+      } else if (path === 'staff-map.html') {
         await page.click('#mpRunners').catch(() => { }); await sleep(500);
         for (const bib of ['1000', '2000', '2007', '2009', '99999999999999999999']) await page.evaluate(bib => { try { GPTMapPage.show(bib); } catch (e) { window.__err = String(e); } }, bib);
         await sleep(600);
-      } else if (path === 'field.html') {
+      } else if (path === 'staff-field.html') {
         await page.click('.rn-nav button[data-tab="map"]').catch(() => { }); await sleep(400);
         await page.click('.rn-locbtn').catch(() => { }); await sleep(1800);
         for (const bib of ['1000', '2000', '2007', '2009']) { await page.evaluate(bib => { try { GPTField.show && GPTField.show(bib); } catch (e) { window.__err = String(e); } }, bib); await sleep(300); }
@@ -64,7 +64,7 @@ const only = process.argv[2] || '';
   // ---- trackers last heard days ago (the "ghost runners" of November 2026) must not be drawn as racing
   if (!only || only === 'feeds' || only === 'stale') {
     console.log('stale trackers');
-    for (const [path, phone] of [['runner.html', true], ['field.html', true], ['map.html', false]]) {
+    for (const [path, phone] of [['runner.html', true], ['staff-field.html', true], ['staff-map.html', false]]) {
       const { ctx, page, log } = await open(b, null, { phone, storage: SEEN });
       await ctx.route(/workers\.dev|what3words/, r => r.abort());
       await page.goto(BASE + path + '?gps=' + FEEDS + 'ghost/', { waitUntil: 'load' });
@@ -102,7 +102,7 @@ const only = process.argv[2] || '';
     ['no geolocation at all', {}, () => { Object.defineProperty(navigator, 'geolocation', { value: undefined, configurable: true }); }],
     ['on the 14k course', { geo: { latitude: -37.1385, longitude: 142.5195, accuracy: 5 } }, null]
   ]) {
-    for (const path of ['field.html?demo=1', 'runner.html?demo=1', 'index.html?demo=1']) {
+    for (const path of ['staff-field.html?demo=1', 'runner.html?demo=1', 'staff-hq.html?demo=1']) {
       const where = `gps ${name} ${path}`;
       const { ctx, page, log } = await open(b, null, Object.assign({ phone: !/index/.test(path), init: INIT, storage: SEEN }, opts));
       if (pre) await ctx.addInitScript(pre);
@@ -121,7 +121,7 @@ const only = process.argv[2] || '';
 
   // ---------- H. the clock: well before, race morning, mid race, after, and a year on ----------
   if (!only || only === 'clock') for (const iso of ['2026-06-01T10:00:00+10:00', '2026-11-05T05:00:00+11:00', '2026-11-06T07:59:30+11:00', '2026-11-07T03:00:00+11:00', '2026-11-08T16:59:00+11:00', '2026-11-09T09:00:00+11:00', '2027-11-06T12:00:00+11:00', '2026-04-05T02:30:00+11:00']) {
-    for (const path of ['index.html', 'map.html', 'field.html', 'runner.html', 'index.html?demo=1', 'runner.html?demo=sat09:30', 'field.html?demo=30h&speed=60']) {
+    for (const path of ['staff-hq.html', 'staff-map.html', 'staff-field.html', 'runner.html', 'staff-hq.html?demo=1', 'runner.html?demo=sat09:30', 'staff-field.html?demo=30h&speed=60']) {
       const where = `clock ${iso} ${path}`;
       const { ctx, page, log } = await open(b, null, { phone: /field|runner/.test(path), init: INIT, storage: SEEN, geo: { latitude: -37.14067, longitude: 142.51921, accuracy: 8 } });
       await block(ctx);

@@ -8,7 +8,7 @@
 (function () {
   let p = null; try { p = localStorage.getItem('stStaffPage'); } catch (e) { }
   const q = new URLSearchParams(location.search);
-  if (!q.has('choose') && (p === 'field' || p === 'hq')) location.replace((p === 'field' ? 'field.html' : 'index.html') + location.search);
+  if (!q.has('choose') && (p === 'field' || p === 'hq')) location.replace((p === 'field' ? 'staff-field.html' : 'staff-hq.html') + location.search);
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -17,8 +17,8 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#223c2c" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12231a" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="lib/fonts.css?v=39">
-<link rel="stylesheet" href="css/app.css?v=39">
+<link rel="stylesheet" href="lib/fonts.css?v=40">
+<link rel="stylesheet" href="css/app.css?v=40">
 </head>
 <body>
 <header class="top">
@@ -28,21 +28,21 @@
   <h1 id="stName">SingleTrack</h1>
   <p class="st-when" id="stWhen"></p>
   <p>Where are you working?</p>
-  <a class="st-go" id="stField" href="field.html"><b>On the course</b><span>Aid stations, bib logging, sweeps, Safety Officers, medics and marshals.</span></a>
-  <a class="st-go" id="stHq" href="index.html"><b>Event HQ</b><span>The control room and the medical team. You'll need the staff password.</span></a>
+  <a class="st-go" id="stField" href="staff-field.html"><b>On the course</b><span>Aid stations, bib logging, sweeps, Safety Officers, medics and marshals.</span></a>
+  <a class="st-go" id="stHq" href="staff-hq.html"><b>Event HQ</b><span>The control room and the medical team. You'll need the staff password.</span></a>
   <p class="muted">The app remembers your choice and opens there next time. To switch, use the links at the bottom of the page.</p>
 </main>
-<script src="events/events.js?v=39"></script>
-<script src="js/event.js?v=39"></script>
-<script src="js/install.js?v=39"></script>
+<script src="events/events.js?v=40"></script>
+<script src="js/event.js?v=40"></script>
+<script src="js/install.js?v=40"></script>
 <script>
 (function () {
   const ev = ST.event, q = location.search.replace(/([?&])choose=[^&]*&?/, '$1').replace(/[?&]$/, '');
   document.getElementById('stName').textContent = ev.name;
   document.getElementById('stWhen').textContent = ev.place || '';
   document.getElementById('stHq').querySelector('b').textContent = ST.hq;
-  document.getElementById('stField').href = 'field.html' + q;
-  document.getElementById('stHq').href = 'index.html' + q;
+  document.getElementById('stField').href = 'staff-field.html' + q;
+  document.getElementById('stHq').href = 'staff-hq.html' + q;
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
 })();
 </script>

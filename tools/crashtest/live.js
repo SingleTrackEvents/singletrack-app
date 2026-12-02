@@ -30,7 +30,7 @@ async function demo() {
   await ctx.addInitScript(s => { try { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); } catch (e) { } window.__xss = 0; window.alert = () => { window.__xss++; }; }, SEEN);
   let out = 0; await ctx.route(/workers\.dev/, r => { out++; r.abort(); }); await ctx.route(/what3words/, r => r.abort());
   const errs = [], mk = async (path, vp) => { const p = await ctx.newPage(); if (vp) await p.setViewportSize(vp); p.on('pageerror', e => errs.push(path + ': ' + String(e).slice(0, 300))); await p.goto(BASE + path, { waitUntil: 'load' }); return p; };
-  const C = await mk('index.html?demo=1'); await sleep(3000);
+  const C = await mk('staff-hq.html?demo=1'); await sleep(3000);
   await tap(C, '.tab-btn[data-tab="rc"]'); await sleep(2500);
   check('the board has its Phones panel', /Notice to the phones/i.test(await text(C, '#rcLive')), (await text(C, '#rcLive')).slice(0, 120));
   await C.fill('#rcNoticeText', 'Hot soup at Halls Gap <img src=x onerror=alert(1)>'); await tap(C, '#rcNotice button[type=submit]'); await sleep(1500);
@@ -43,7 +43,7 @@ async function demo() {
   check('it lands on the board, to be acknowledged', await until(async () => /I'm lost/.test(await text(C, '.rc-needsack')), 12000), await text(C, '.rc-needsack'));
   await tap(C, '.rc-needsack [data-act="ack"]');
   check('the runner\'s phone says Race Control has it', await until(async () => /Race Control has your message/.test(await text(R, '#rnRcBody')), 30000), await text(R, '#rnRcBody'));
-  const F = await mk('field.html?demo=1', { width: 390, height: 760 }); await sleep(3500);
+  const F = await mk('staff-field.html?demo=1', { width: 390, height: 760 }); await sleep(3500);
   await F.evaluate(() => GPTFieldTab('where')); await sleep(500);
   check('the field app offers to show on the Control map', !!(await text(F, '#fdShare')));
   await F.fill('#fdShareName', 'Demo sweep'); await F.fill('#fdShareCode', 'demo'); await tap(F, '#fdShareForm button');
@@ -76,7 +76,7 @@ async function worker() {
   await rc('/rc/notice', { text: 'Soup for runners', level: 'info', aud: 'runner', mins: 60, who: 'test' });
   await rc('/rc/notice', { text: 'Sweeps check in', level: 'info', aud: 'field', mins: 60, who: 'test' });
   await sleep(11000);
-  const R = await mk(`runner.html?api=${API}&gps=${FEEDS}live/`, { geo: HALLS }), F = await mk(`field.html?api=${API}&gps=${FEEDS}live/`, { geo: { latitude: -37.2105, longitude: 142.52, accuracy: 6 } });
+  const R = await mk(`runner.html?api=${API}&gps=${FEEDS}live/`, { geo: HALLS }), F = await mk(`staff-field.html?api=${API}&gps=${FEEDS}live/`, { geo: { latitude: -37.2105, longitude: 142.52, accuracy: 6 } });
   await sleep(3500);
   let t = await text(R.page, '#gptNotices');
   check('runner app: the notices for every phone and for runners, not the field one', /Course change/.test(t) && /Soup for runners/.test(t) && !/Sweeps check in/.test(t), t);

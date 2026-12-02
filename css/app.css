@@ -692,7 +692,7 @@ html.map-full-on, html.map-full-on body { overflow: hidden; }
 .cg-switch button[aria-pressed="true"] { background: #7b2cbf; color: #fff; }
 :fullscreen { background: var(--map-bg); }
 
-/* The map page (map.html, js/map.js): the map fills the screen, with the Runners panel beside it */
+/* The map page (staff-map.html, js/map.js): the map fills the screen, with the Runners panel beside it */
 body.mappage { display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; }
 body.mappage .top { position: static; flex: none; }
 .mp-status { font-size: 12px; color: #bbb; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }

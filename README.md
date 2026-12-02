@@ -12,17 +12,18 @@ Build in progress. The code is seeded from the Running Wild app (build 7, 24 Nov
 | Page | For |
 | --- | --- |
 | `staff.html` | Where the SingleTrack Staff app opens: on the course (Field) or Event HQ |
-| `index.html` | Event HQ: Find, Weather and Control |
-| `field.html` | Safety Officers, sweeps, marshals and medics on the course |
+| `staff-hq.html` | Event HQ: Find, Weather and Control |
+| `staff-field.html` | Safety Officers, sweeps, marshals and medics on the course |
 | `runner.html` | Runners and their crews |
-| `map.html` | The whole course on one screen |
-| `admin.html` | Planning map and access point editor |
+| `staff-map.html` | The whole course on one screen |
+| `staff-admin.html` | Planning map and access point editor |
+| `index.html`, `field.html`, `map.html`, `admin.html` | The old addresses: they forward to the `staff-` pages |
 
 How the app works in full (from the GPT100): [docs/GPT100_README.md](docs/GPT100_README.md).
 
 ## Installing
 
-Two apps, each for every event, so nobody installs again for the next one: **SingleTrack** (runners and crews, from `runner.html`) and **SingleTrack Staff** (everyone working the event, from `staff.html`, `field.html` or `index.html`). The app opens on the event on now or next and offers the others; a link with `?event=<id>` goes straight to that event.
+Two apps, each for every event, so nobody installs again for the next one: **SingleTrack** (runners and crews, from `runner.html`) and **SingleTrack Staff** (everyone working the event, from any page starting `staff`). Each app covers only its own pages, so Android sends a link to the right one. The app opens on the event on now or next and offers the others; a link with `?event=<id>` goes straight to that event.
 
 ## Hosting and storage
 

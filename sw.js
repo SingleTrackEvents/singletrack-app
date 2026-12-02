@@ -6,13 +6,15 @@
 // few seconds (weak signal). Leaflet and the fonts are served with the app (lib/) and saved with each build, so nothing
 // the pages need comes from another site. Map tiles are cached as they're used; the topo map can also be saved whole
 // (js/basemap.js).
-const BUILD = '39';
+const BUILD = '40';
 const VERSION = 'st-v' + BUILD;
 const NEXT = 'st-next-v'; // + a newer build: files for its pages, fetched before that build's worker is in
 // Pages, manifests and icons, saved by their own address.
 // (Each event's own logos are added below, with its event pack. Its old install files and icons stay saved too, for
 // phones that installed an event's own app before there was one SingleTrack app.)
-const PAGES = ['./', 'index.html', 'staff.html', 'field.html', 'runner.html', 'map.html', 'admin.html',
+const PAGES = ['staff.html', 'staff-hq.html', 'staff-field.html', 'staff-map.html', 'staff-admin.html', 'runner.html',
+  // The old addresses, which forward to the staff- pages (printed QR codes and apps installed before the move).
+  './', 'index.html', 'field.html', 'map.html', 'admin.html',
   // The two apps' install files and home screen icons (SingleTrack and SingleTrack Staff, the same for every event).
   'manifest-app.webmanifest', 'manifest-staff.webmanifest', 'icons/app-48.png', 'icons/app-180.png', 'icons/app-192.png', 'icons/app-512.png',
   'icons/staff-48.png', 'icons/staff-180.png', 'icons/staff-192.png', 'icons/staff-512.png',
@@ -131,13 +133,13 @@ function netFirst(e, net, saved, fallback, wait, patient) {
   });
 }
 const offline = (status, html) => new Response(html || '', { status, headers: html ? { 'Content-Type': 'text/html; charset=utf-8' } : {} });
-const none = nav => !nav ? offline(504) : offline(503, '<!DOCTYPE html><meta name="viewport" content="width=device-width, initial-scale=1"><title>SingleTrack</title><p style="font:16px sans-serif;margin:24px">This page isn\'t saved on this device and there\'s no signal. Try again with signal, or <a href="./">open the staff app</a>.</p>');
+const none = nav => !nav ? offline(504) : offline(503, '<!DOCTYPE html><meta name="viewport" content="width=device-width, initial-scale=1"><title>SingleTrack</title><p style="font:16px sans-serif;margin:24px">This page isn\'t saved on this device and there\'s no signal. Try again with signal, or <a href="staff.html">open the staff app</a>.</p>');
 
 // A page: from the network (asked each time, the server answers "not modified" when nothing changed), or the saved
 // copy when the network hasn't answered in time. A missing page falls back to the staff app (not admin).
 async function page(e, req, url) {
   const key = url.origin + url.pathname, id = e.resultingClientId, c = await caches.open(VERSION);
-  const saved = async () => { const r = await c.match(key) || (/admin\.html$/.test(url.pathname) ? null : await c.match('index.html')); if (r) remember(fromCache, id); return r; };
+  const saved = async () => { const r = await c.match(key) || (/admin\.html$/.test(url.pathname) ? null : await c.match('staff-hq.html')); if (r) remember(fromCache, id); return r; };
   // (A page's own request can't be copied with changes, so it's asked again by its address.)
   const net = timed(req.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' });
   let t, res = await Promise.race([net.catch(() => null), new Promise(r => t = setTimeout(r, down ? SHORT : WAIT, 'late'))]);
@@ -297,11 +299,11 @@ self.addEventListener('push', e => {
     // The event's own icon, from its address on the SingleTrack Worker (.../e/<event id>).
     const ev = (base.match(/\/e\/([a-z0-9-]+)$/) || [])[1], q = ev ? '?event=' + ev : '';
     const icon = ev ? 'events/' + ev + '/icon-192.png' : '', badge = ev ? 'events/' + ev + '/icon-48.png' : '';
-    if (!items.length) return self.registration.showNotification('SingleTrack', { body: 'There\'s news for you. Open the app to see it.', icon, badge, tag: 'st-news', data: { url: 'field.html' + q } });
+    if (!items.length) return self.registration.showNotification('SingleTrack', { body: 'There\'s news for you. Open the app to see it.', icon, badge, tag: 'st-news', data: { url: 'staff-field.html' + q } });
     for (const m of items) {
       const runner = /^[0-9A-Za-z]{1,8}$/.test(m.bib || '');
       await self.registration.showNotification(m.title || 'SingleTrack', { body: m.text || '', icon, badge, tag: 'st-' + (runner ? m.bib : 'notice-' + m.id), renotify: true, timestamp: m.t,
-        data: { url: runner ? 'field.html' + q + '#bib=' + m.bib : '' } });
+        data: { url: runner ? 'staff-field.html' + q + '#bib=' + m.bib : '' } });
     }
   })());
 });

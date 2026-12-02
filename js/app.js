@@ -48,7 +48,7 @@
   }));
 
   // The map page keeps this page's query (a demo or a rehearsal feed carries over).
-  if ($('mapLink')) $('mapLink').href = 'map.html' + location.search;
+  if ($('mapLink')) $('mapLink').href = 'staff-map.html' + location.search;
 
   // ---------- Online status ----------
   function netStatus() { $('net').hidden = navigator.onLine; }
@@ -910,7 +910,7 @@
   $('result').innerHTML = emptyHTML();
   fromHash();
   addEventListener('hashchange', fromHash);
-  // Find pressed before the scripts had loaded (index.html sets the flag): run it now.
+  // Find pressed before the scripts had loaded (staff-hq.html sets the flag): run it now.
   if (window.findEarly) { window.findEarly = 0; if ($('q').value.trim()) $('findForm').requestSubmit(); else setMsg(''); }
 
   // ---------- First-time intro and how-to (js/intro.js; the ? button reopens it) ----------

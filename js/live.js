@@ -9,8 +9,8 @@
 //   screen on       GPTLive.awake: keep the screen awake while the map is in use
 // A copy opened on a computer (localhost) talks to no Worker unless ?api=http://127.0.0.1:8787 points it at a local one.
 (function () {
-  const PAGE = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  const APP = /^runner/.test(PAGE) ? 'runner' : /^field/.test(PAGE) ? 'field' : /^map/.test(PAGE) ? 'map' : 'staff';
+  const PAGE = (location.pathname.split('/').pop() || 'index.html').toLowerCase(), P = PAGE.replace(/^staff-/, '');
+  const APP = /^runner/.test(P) ? 'runner' : /^field/.test(P) ? 'field' : /^map/.test(P) ? 'map' : 'staff';
   const BUILD = ((document.currentScript && document.currentScript.src || '').match(/\?v=(\d+)/) || [])[1] || '';
   const local = u => { try { return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(new URL(u, location.href).hostname); } catch (e) { return false; } };
   let Q; try { Q = new URLSearchParams(location.search); } catch (e) { Q = { get: () => null }; }

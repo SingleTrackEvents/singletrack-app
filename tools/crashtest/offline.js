@@ -16,13 +16,13 @@ const quiet = x => /status of 401|ERR_INTERNET_DISCONNECTED|ERR_FAILED|ERR_ABORT
   page.on('pageerror', e => errs.push(String(e).slice(0, 300)));
   page.on('console', m => { if (m.type() === 'error' && !quiet(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
   const drain = w => errs.splice(0).forEach(e => note(w, e));
-  await page.goto(BASE + 'field.html', { waitUntil: 'load' }); await sleep(9000);
+  await page.goto(BASE + 'staff-field.html', { waitUntil: 'load' }); await sleep(9000);
   const s = await page.evaluate(async () => { const out = {}; for (const k of await caches.keys()) out[k] = (await (await caches.open(k)).keys()).length; return { caches: out, controller: !!navigator.serviceWorker.controller }; });
   console.log('saved:', JSON.stringify(s));
   if (!Object.keys(s.caches).some(k => /^gpt100-v\d+$/.test(k) && s.caches[k] > 50)) note('install', 'the build did not save itself: ' + JSON.stringify(s));
   drain('install');
   await ctx.setOffline(true);
-  for (const path of ['index.html', 'map.html', 'field.html', 'runner.html', 'admin.html', '', 'runner.html?demo=1', 'field.html?demo=1', 'index.html?demo=1#bib=1010']) {
+  for (const path of ['staff-hq.html', 'staff-map.html', 'staff-field.html', 'runner.html', 'staff-admin.html', '', 'runner.html?demo=1', 'staff-field.html?demo=1', 'staff-hq.html?demo=1#bib=1010']) {
     const w = `offline ${path || '/'}`;
     await page.goto(BASE + path, { waitUntil: 'load', timeout: 30000 }).catch(e => note(w, 'did not load: ' + e.message.slice(0, 120)));
     await sleep(2500);

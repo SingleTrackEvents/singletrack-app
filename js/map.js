@@ -1,4 +1,4 @@
-// GPT100 Safety map page (map.html): the whole course on one screen, for a big screen at race control or a phone in
+// GPT100 Safety map page (staff-map.html): the whole course on one screen, for a big screen at race control or a phone in
 // the hand. Both courses, aid stations and water points, access points, helicopter landing sites, Safety Officer
 // posts, the Parks Victoria markers and track grades from the layers button, and every tracked runner live. Tap the
 // course for the km, the team to send and the ETA, with a link into Find for the full answer. The Runners panel has
@@ -12,7 +12,7 @@
   const w3wLink = w => w ? `<a class="w3w" href="https://w3w.co/${esc(w)}" target="_blank" rel="noopener">///${esc(w)}</a>` : '';
   const TR = window.GPTTracking || null;
   // Links into the staff app keep the page's own query (so a demo carries over).
-  const findHref = hash => 'index.html' + location.search + hash;
+  const findHref = hash => 'staff-hq.html' + location.search + hash;
   $('mpFind').href = findHref('');
 
   function netStatus() { $('net').hidden = navigator.onLine; }
