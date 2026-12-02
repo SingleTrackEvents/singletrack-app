@@ -55,6 +55,10 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 
 - **"On your home screen" can be wrong, and now says so.** The phone remembers that an app was added but can't see it being removed, so after an uninstall the page kept saying the app was on the home screen. The bar now has "Not there? Install it again", and on Android Chrome offering to install the app (`beforeinstallprompt`) clears the note, since Chrome only offers an app that isn't installed.
 
+## Done (2 December 2026, later): build 46
+
+- **No teal strip under the app.** Android paints the strip under an installed app in the manifest's colours, which the page can't change, so the SingleTrack app showed SingleTrack teal under every event's dark header. Its manifest colours are now charcoal, like ST Staff's (the icon stays teal). Phones already installed pick it up when Chrome next updates the app.
+
 ## Next, for the shared core
 
 | # | What | Why |
