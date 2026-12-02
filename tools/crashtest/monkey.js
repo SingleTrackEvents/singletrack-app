@@ -1,6 +1,6 @@
 // Crash test: the monkey. Hundreds of random taps, typing, map moves, picker changes, resizes, back and forward on
 // each app with the demo race running, from fixed seeds, so anything it breaks can be done again.
-//   node tools/crashtest/monkey.js [hq,map,field,runner] [steps, default 350] [seeds, default 1,2,3]
+//   node tools/crashtest/monkey.js [index,map,field,runner] [steps, default 350] [seeds, default 1,2,3]
 // EVENT picks the event (event.js).
 const { launch, open, sleep, BASE, FEEDS, EV } = require('./lib');
 const issues = [];
@@ -15,17 +15,17 @@ const INIT = () => {
   try { navigator.share = () => Promise.resolve(); } catch (e) { }
   try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true }); } catch (e) { }
 };
-// The page for each app (renamed 2 December 2026: Event HQ is staff-hq.html, and so on).
-const PAGE = { hq: 'staff-hq', map: 'staff-map', field: 'staff-field', runner: 'runner' };
-const only = (process.argv[2] || 'hq,map,field,runner').split(','), N = +(process.argv[3] || 350), SEEDS = (process.argv[4] || '1,2,3').split(',').map(Number);
+const only = (process.argv[2] || 'index,map,field,runner').split(','), N = +(process.argv[3] || 350), SEEDS = (process.argv[4] || '1,2,3').split(',').map(Number);
 (async () => {
   const b = await launch();
   for (const app of only) for (const seed of SEEDS) {
-    const phone = app === 'field' || app === 'runner' || (app === 'map' && seed % 2 === 0) || (app === 'hq' && seed % 3 === 0);
+    const phone = app === 'field' || app === 'runner' || (app === 'map' && seed % 2 === 0) || (app === 'index' && seed % 3 === 0);
     const where = `${app} seed ${seed}${phone ? ' phone' : ''}`;
     const { ctx, page, log } = await open(b, null, { phone, init: INIT, dark: seed % 2 === 0, storage: EV.SEEN, geo: EV.geo(EV.ON) });
     await ctx.route(/workers\.dev/, r => r.abort());
-    const url = BASE + EV.url(`${PAGE[app] || app}.html?demo=1&speed=${[1, 10, 60][seed % 3]}`);
+    // (index, map and field are the staff app's staff-hq.html, staff-map.html and staff-field.html since build 40.)
+    const file = { index: 'staff-hq', map: 'staff-map', field: 'staff-field' }[app] || app;
+    const url = BASE + EV.url(`${file}.html?demo=1&speed=${[1, 10, 60][seed % 3]}`);
     await page.goto(url, { waitUntil: 'load' }); await sleep(2500);
     const R = rng(seed * 7919), trail = [];
     let bad = 0;
@@ -34,7 +34,7 @@ const only = (process.argv[2] || 'hq,map,field,runner').split(','), N = +(proces
       let act = '';
       try {
         // (The event picker can open the page for another event: back to this one.)
-        if (!page.url().startsWith(BASE + app + '.html') || !page.url().includes('event=' + EV.EVENT)) { act = 'left the page (' + page.url().slice(0, 80) + '), going back'; await page.goto(url, { waitUntil: 'load' }); await sleep(1500); }
+        if (!page.url().startsWith(BASE + file + '.html') || !page.url().includes('event=' + EV.EVENT)) { act = 'left the page (' + page.url().slice(0, 80) + '), going back'; await page.goto(url, { waitUntil: 'load' }); await sleep(1500); }
         else if (roll < 0.62) {
           // tap something that can be tapped
           act = await page.evaluate(r => {

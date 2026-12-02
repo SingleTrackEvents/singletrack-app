@@ -120,7 +120,7 @@ const only = process.argv[2] || '';
       else {
         await page.click('.rn-nav button[data-tab="map"]'); await sleep(400); await page.click('.rn-locbtn'); await sleep(2500);
         if (/field/.test(path)) { await page.click('.rn-nav button[data-tab="where"]'); await sleep(300); await page.click('#fdLocate'); await sleep(2000); await page.check('#fdFollow').catch(() => { }); await sleep(800); await page.uncheck('#fdFollow').catch(() => { }); }
-        else { await page.click('.rn-nav button[data-tab="help"]'); await sleep(300); await page.click('#rnW3wGet'); await sleep(1500); await page.click('#rnShare').catch(() => { }); await sleep(800); await page.click('.rn-nav button[data-tab="track"]'); await sleep(500); }
+        else { await page.click('.rn-nav button[data-tab="help"]'); await sleep(300); await page.click('#rnW3wGet'); await sleep(1500); await page.click('#rnShare').catch(() => { }); await sleep(800); await page.click('.rn-nav button[data-tab="track"]:not([hidden])', { timeout: 3000 }).catch(() => { }); await sleep(500); }
       }
       drain(log, where);
       await ctx.close();
