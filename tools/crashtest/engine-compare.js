@@ -3,14 +3,18 @@
 // the full answer at a sample of points by day and by night.
 //   git worktree add /tmp/gpt-main origin/main
 //   node tools/crashtest/engine-compare.js /tmp/gpt-main
+// EVENT picks the event pack whose courses are compared (default buffalo-2027). A checkout from before event packs
+// (data/ in place of events/<id>/) is read from data/.
 const fs = require('fs'), vm = require('vm'), path = require('path');
+const EVENT = process.env.EVENT || 'buffalo-2027';
 const OTHER = process.argv[2];
 if (!OTHER) { console.log('Give the path of the checkout to compare with (see the top of this file).'); process.exit(2); }
 function load(root) {
   const store = {}, win = { localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } }, addEventListener() { }, location: { search: '', hash: '' }, document: { addEventListener() { }, querySelectorAll: () => [], getElementById: () => null, createElement: () => ({ style: {}, classList: { add() { }, toggle() { } }, appendChild() { }, addEventListener() { }, setAttribute() { } }) } };
   win.window = win; win.console = console; win.Intl = Intl; win.Date = Date; win.Math = Math;
   const ctx = vm.createContext(win);
-  for (const f of ['data/config.js', 'data/course.js', 'data/courses.js', 'data/course-w3w.js', 'data/access-edits.js', 'data/contingency.js', 'data/track-grades.js', 'js/engine.js'])
+  const pack = fs.existsSync(path.join(root, 'events', EVENT)) ? 'events/' + EVENT + '/' : 'data/';
+  for (const f of ['config.js', 'course.js', 'courses.js', 'course-w3w.js', 'access-edits.js', 'contingency.js', 'track-grades.js'].map(f => pack + f).concat('js/engine.js'))
     vm.runInContext(fs.readFileSync(root + '/' + f, 'utf8'), ctx, { filename: f });
   return win.GPT;
 }

@@ -8,6 +8,9 @@
 //   SingleTrack        runners and crews (runner.html; manifest-app.webmanifest)
 //   SingleTrack Staff  volunteers, Safety Officers, medics and Event HQ (staff.html, which opens the Field app or
 //                      Event HQ, whichever this phone used last; manifest-staff.webmanifest)
+// Each app's scope is only its own pages (runner.html; the pages starting staff), so Android sends a link to the right
+// app: with one scope for the whole site, the runner link opened inside the Staff app. field.html, index.html,
+// map.html and admin.html forward to their staff- pages.
 // An installed app's name and icon can't change, so they're SingleTrack's; the event's own logo shows inside.
 // (events/<id>/manifest-*.webmanifest are the old one-app-per-event install files, kept so a phone that installed
 // one of those still opens.)
@@ -39,9 +42,9 @@
   if (!ev) { const k = byId(get()); if (k && end(k) + 3 * DAY > Date.now()) ev = k; }
   if (!ev) { ev = EVENTS.find(e => end(e) + 2 * DAY > Date.now()) || EVENTS[EVENTS.length - 1]; suggested = true; }
   const path = location.pathname;
-  const kind = /field\.html$/.test(path) ? 'field' : /runner\.html$/.test(path) ? 'runner' : 'staff';
+  const kind = /staff-field\.html$/.test(path) ? 'field' : /runner\.html$/.test(path) ? 'runner' : 'staff';
   // The staff app opens whichever staff page this phone used last (staff.html).
-  try { if (/field\.html$/.test(path)) localStorage.setItem('stStaffPage', 'field'); else if (/(index\.html|\/)$/.test(path)) localStorage.setItem('stStaffPage', 'hq'); } catch (e) { }
+  try { if (/staff-field\.html$/.test(path)) localStorage.setItem('stStaffPage', 'field'); else if (/staff-hq\.html$/.test(path)) localStorage.setItem('stStaffPage', 'hq'); } catch (e) { }
   const base = 'events/' + ev.id + '/';
   window.ST = {
     event: ev, events: EVENTS, build,
@@ -89,6 +92,11 @@
     footer();
     suggest();
   });
+  // Offline: the service worker saves this event's whole pack (sw.js, savePack), so a phone that has opened it once
+  // with signal has it with no signal, even for an event that isn't precached.
+  try {
+    if (build && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => { if (r.active) r.active.postMessage({ st: 'pack', event: ev.id, build }); }).catch(() => { });
+  } catch (e) { }
   // ---------- the event picker ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dates = e => { const f = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Australia/Melbourne' }), a = new Date(e.from + 'T12:00:00+11:00'), b = new Date(e.to + 'T12:00:00+11:00');
@@ -98,7 +106,7 @@
   function footer() {
     const main = document.querySelector('.rn-tab[data-tab="home"], #tab-find') || document.querySelector('main');
     if (!main || document.getElementById('stEvFoot')) return;
-    const other = /field\.html$/.test(path) ? ['index.html', 'Open ' + (ev.hq || 'Event HQ')] : /(index\.html|\/)$/.test(path) ? ['field.html', 'Open the Field app'] : null;
+    const other = /staff-field\.html$/.test(path) ? ['staff-hq.html', 'Open ' + (ev.hq || 'Event HQ')] : /staff-hq\.html$/.test(path) ? ['staff-field.html', 'Open the Field app'] : null;
     const p = document.createElement('p');
     p.id = 'stEvFoot'; p.className = 'st-evfoot';
     p.innerHTML = `${esc(ev.name)}, ${esc(dates(ev))}` + (EVENTS.length > 1 ? ' · <button type="button" class="st-evlink">Change event</button>' : '') +

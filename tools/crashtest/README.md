@@ -18,9 +18,17 @@ node tools/crashtest/run.js quick    # about 35 minutes: bad input in each app, 
 node tools/crashtest/run.js          # everything, about an hour and a half
 ```
 
-`run.js` serves the apps from this checkout on `http://127.0.0.1:8765/`, a stand-in tracking and timing provider on `:8766` and the Worker itself on `:8787` (with a made-up password and its own empty database), runs each test in turn, and ends with the list of problems (the exit code is 1 if there are any). Nothing is sent to the real tracking or timing providers, the Worker or WhatsApp: requests to the Worker are blocked, links are stopped from leaving the page, and the demo field or the stand-in feeds supply the runners.
+Each run is for one event. `EVENT` picks it (the default is `buffalo-2027`); every app page is opened with `?event=` so the apps never pick an event by date, and the places, kms, race names, checkpoints and demo bibs the tests use come from that event's pack (`events/<id>/`, read by `event.js`):
 
-One test at a time: `node tools/crashtest/run.js only inputs.js runner` (or run a script directly once the two servers are up: `python3 -m http.server 8765` in the repo, and `node tools/crashtest/feeds.js`). The tests:
+```
+EVENT=buller-2026 node tools/crashtest/run.js quick
+```
+
+An event with no demo runners (Mt Buller) skips `live.js demo`, which needs the demo to stand in for the Worker. The other tests still open `?demo=1`, which then shows the app with no runners.
+
+`run.js` serves the apps from this checkout on `http://127.0.0.1:8765/`, a stand-in tracking and timing provider on `:8766` and the Worker itself on `:8787` (with a made-up password and its own empty database; `APP_PORT`, `FEEDS_PORT` and `WORKER_PORT` move them, so two events can run side by side), runs each test in turn, and ends with the list of problems (the exit code is 1 if there are any). Nothing is sent to the real tracking or timing providers, the Worker or WhatsApp: requests to the Worker are blocked, links are stopped from leaving the page, and the demo field or the stand-in feeds supply the runners.
+
+One test at a time: `node tools/crashtest/run.js only inputs.js runner` (or run a script directly once the servers are up: `python3 -m http.server 8765` in the repo, `node tools/crashtest/feeds.js` and `node tools/crashtest/worker-local.mjs`, each with the same `EVENT`). The tests:
 
 | Script | What it does |
 | --- | --- |
@@ -29,7 +37,7 @@ One test at a time: `node tools/crashtest/run.js only inputs.js runner` (or run 
 | `inputs.js field` | The field app: the km box, the note, Where am I?, every race and stage with target times, the Runners sheet. |
 | `inputs.js runner` | The runner app: both modes, every race and stage, every tab, ◎, target times, all five Help languages, the Track search, follow, splits, Show on map, shared links. |
 | `inputs.js storage` | Every saved setting on the phone replaced with ten kinds of rubbish, then each app opened and every tab visited. |
-| `feeds-gps-clock.js feeds` | Each app against a good feed, garbage, empty files, an error page, server errors, a hostile feed (script in names, bibs that clash, positions in Sydney and at 0,0, times in the future, wrong types), other list shapes, and 1,500 runners. Then trackers last heard days ago (`ghost`): none may be moved along the course or shown as racing. |
+| `feeds-gps-clock.js feeds` | Each app against a good feed, garbage, empty files, an error page, server errors, a hostile feed (script in names, bibs that clash, positions in Sydney and at 0,0, times in the future, wrong types), other list shapes, and 1,500 runners. Then trackers last heard days ago (`ghost`): none may be moved along the course or shown as racing (on race day: the page's clock and the feed are set 4 hours into the main race, as a fix from before a runner's race day never places them). |
 | `feeds-gps-clock.js gps` | Location refused, far away, the other side of the world, poor accuracy, 2 km off the course, no location feature at all. |
 | `feeds-gps-clock.js clock` | The phone's clock set months before, on race morning, mid race, at the last cut-off, the day after and a year on, with and without the demo. |
 | `offline.js` | Opens one app with signal, cuts the network, then opens and uses every app. |
@@ -37,11 +45,11 @@ One test at a time: `node tools/crashtest/run.js only inputs.js runner` (or run 
 | `live.js demo` | The line to the phones with the demo standing in for the Worker: the board, the runner app and the field app in three tabs. A notice, a help request acknowledged, a field phone on the map, a fault report. |
 | `live.js worker` | The phone apps against the Worker run on this computer: notices by audience, a help request with and without signal, the team code, a location onto the board, fault reports, Follow me and the off-course buzz, the latest positions first, slower updates off screen, and alerts (a followed runner's checkpoint becomes a notification through the real service worker and a stand-in for the phone alert service). |
 | `worker-test.mjs` | 60 checks of the Worker's own addresses with good and bad input: passwords, flood limits, signed alerts, a timing list that moves on. |
-| `engine-compare.js <other checkout>` | After a change to `js/engine.js` that shouldn't change any answer: compares this checkout's engine with another's at every course point (about 26,000 checks). |
+| `engine-compare.js <other checkout>` | After a change to `js/engine.js` that shouldn't change any answer: compares this checkout's engine with another's at every course point of the event's courses (thousands of checks). |
 
-`worker-local.mjs` is the Worker for rehearsals too: `RC_PASSWORD='the medical password' node tools/crashtest/worker-local.mjs`, then open the staff app with `?rcapi=http://127.0.0.1:8787&api=http://127.0.0.1:8787` to use the real Control board against a database on your own computer (the password is only typed on the command line, never saved in a file).
+`worker-local.mjs` is the Worker for rehearsals too: `EVENT=buffalo-2027 RC_PASSWORD='the medical password' node tools/crashtest/worker-local.mjs`, then open the staff app with `?event=buffalo-2027&rcapi=http://127.0.0.1:8787&api=http://127.0.0.1:8787` to use the real Control board against a database on your own computer (the password is only typed on the command line, never saved in a file). It binds the database and password as the real Worker has them for that event (`DB_BUFFALO_2027`, `RC_PASSWORD_BUFFALO_2027`) and takes any address that doesn't start with `/e/` as that event's, so `/live` is `/e/buffalo-2027/live`. Its own addresses (`/__cron`, `/__wipe`, `/__reset`, `/__pushlog`) stay as they were. Two things differ from the real Worker, so a rehearsal works on any day: the event's race window (when alerts are sent) is open all the time, and an event the Worker's list doesn't name (Mt Buller, which has its own `runningwild-live` Worker) is added with the Worker's defaults.
 
-`feeds.js` is also handy by hand: open any app with `?gps=http://127.0.0.1:8766/weird/` (or `ok`, `garbage`, `empty`, `html`, `err500`, `mid` for 400 runners, `huge` for 1,500) to see how it behaves.
+`feeds.js` is also handy by hand: open any app with `?event=buffalo-2027&gps=http://127.0.0.1:8766/weird/` (or `ok`, `garbage`, `empty`, `html`, `err500`, `mid` for 400 runners, `huge` for 1,500) to see how it behaves.
 
 ## What they can't check
 

@@ -50,7 +50,7 @@
     function render() {
       if (P.hidden) return;
       const el = $('#mpLive');
-      if (!TR) { el.innerHTML = o.none || `<p class="muted">Live runner positions aren't available for this event. To see how it looks, <a href="${esc(location.pathname.replace(/.*\//, '') || 'index.html')}?demo=1">run the demo</a>: made-up runners on the course, GPS and chips both.</p>`; return; }
+      if (!TR) { el.innerHTML = o.none || `<p class="muted">Live runner positions aren't available for this event. To see how it looks, <a href="${esc(location.pathname.replace(/.*\//, '') || 'staff-hq.html')}?demo=1">run the demo</a>: made-up runners on the course, GPS and chips both.</p>`; return; }
       if (!TR.ready()) { el.innerHTML = `<p class="muted">${esc(TR.status())}</p>` + TR.links(); return; }
       const w = TR.watch();
       const go = r => `<button class="btn small trk-go" type="button" data-bib="${esc(r.bib)}">Show</button>`;
@@ -77,7 +77,7 @@
       el.innerHTML = h;
     }
 
-    // A bib in the link opens on that runner: map.html#bib=1047, field.html#bib=1047.
+    // A bib in the link opens on that runner: staff-map.html#bib=1047, staff-field.html#bib=1047.
     const m = /bib=(\d+)/.exec(location.hash);
     if (m && TR) { let done = false; TR.onUpdate(() => { if (!done && TR.ready()) { done = true; show(m[1]); } }); }
     return { open, render, show, bib: m ? m[1] : null };

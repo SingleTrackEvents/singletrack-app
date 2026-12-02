@@ -48,7 +48,7 @@
   }));
 
   // The map page keeps this page's query (a demo or a rehearsal feed carries over).
-  if ($('mapLink')) $('mapLink').href = 'map.html' + location.search;
+  if ($('mapLink')) $('mapLink').href = 'staff-map.html' + location.search;
 
   // ---------- Online status ----------
   function netStatus() { $('net').hidden = navigator.onLine; }
@@ -61,6 +61,10 @@
   // The elevation profile under the map: the course, then the casualty's section.
   const profile = window.GPTProfile ? GPTProfile({ el: $('findProf'), course: G, map: () => map, who: 'the casualty', colour: '#ffd21f',
     empty: 'Find a casualty to see their section: the climb and distance to the aid stations either side. Drag along the profile to see any point.' }) : null;
+  // Find's state. Declared before initMap, whose tracking listener reads last: the listener runs at once when the
+  // tracking feed is already in, and before this line it threw "Cannot access 'last' before initialization".
+  // lookSeq is bumped by every search, so a slow what3words lookup can't land on top of a newer answer.
+  let picking = false, last = null, casMarker = null, lookSeq = 0, bibShown = false;
   if (window.L) initMap();
   else {
     $('map').innerHTML = '<p class="map-off">Map unavailable without signal. Answers still work.</p>';
@@ -219,8 +223,7 @@
   }
 
   // ---------- Find ----------
-  // lookSeq is bumped by every search, so a slow what3words lookup can't land on top of a newer answer.
-  let picking = false, last = null, casMarker = null, lookSeq = 0, bibShown = false;
+  // (picking, last, casMarker and lookSeq are declared above initMap: see there.)
 
   function setMsg(t, ok) { const m = $('qMsg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok); }
 
@@ -910,7 +913,7 @@
   $('result').innerHTML = emptyHTML();
   fromHash();
   addEventListener('hashchange', fromHash);
-  // Find pressed before the scripts had loaded (index.html sets the flag): run it now.
+  // Find pressed before the scripts had loaded (staff-hq.html sets the flag): run it now.
   if (window.findEarly) { window.findEarly = 0; if ($('q').value.trim()) $('findForm').requestSubmit(); else setMsg(''); }
 
   // ---------- First-time intro and how-to (js/intro.js; the ? button reopens it) ----------

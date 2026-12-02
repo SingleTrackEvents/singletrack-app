@@ -6,13 +6,15 @@
 // few seconds (weak signal). Leaflet and the fonts are served with the app (lib/) and saved with each build, so nothing
 // the pages need comes from another site. Map tiles are cached as they're used; the topo map can also be saved whole
 // (js/basemap.js).
-const BUILD = '39';
+const BUILD = '40';
 const VERSION = 'st-v' + BUILD;
 const NEXT = 'st-next-v'; // + a newer build: files for its pages, fetched before that build's worker is in
 // Pages, manifests and icons, saved by their own address.
 // (Each event's own logos are added below, with its event pack. Its old install files and icons stay saved too, for
 // phones that installed an event's own app before there was one SingleTrack app.)
-const PAGES = ['./', 'index.html', 'staff.html', 'field.html', 'runner.html', 'map.html', 'admin.html',
+const PAGES = ['staff.html', 'staff-hq.html', 'staff-field.html', 'staff-map.html', 'staff-admin.html', 'runner.html',
+  // The old addresses, which forward to the staff- pages (printed QR codes and apps installed before the move).
+  './', 'index.html', 'field.html', 'map.html', 'admin.html',
   // The two apps' install files and home screen icons (SingleTrack and SingleTrack Staff, the same for every event).
   'manifest-app.webmanifest', 'manifest-staff.webmanifest', 'icons/app-48.png', 'icons/app-180.png', 'icons/app-192.png', 'icons/app-512.png',
   'icons/staff-48.png', 'icons/staff-180.png', 'icons/staff-192.png', 'icons/staff-512.png',
@@ -26,7 +28,8 @@ const FILES = [
   'events/events.js', 'js/event.js', 'js/install.js', 'js/viewport.js', 'js/races.js', 'js/profile.js', 'js/helipads.js', 'js/track.js', 'js/timing.js', 'js/tracking.js', 'js/fullscreen.js', 'js/runners.js', 'js/demo.js', 'js/map.js', 'js/field.js', 'js/care.js', 'js/jobs.js', 'js/station.js', 'js/through.js', 'js/sweep.js', 'js/traffic.js', 'js/runner.js', 'js/track-tab.js', 'js/heading.js', 'js/contingency.js',
 ];
 // Event packs (events/<id>/): the events marked precache in events/events.js are saved whole at install, so a phone
-// works offline before anyone opens them. Any other event's files are saved the first time a page asks for them.
+// works offline before anyone opens them. Any other event is saved whole once a page for it has been opened with
+// signal: the page tells this worker its event (js/event.js), and savePack() below fetches the lot.
 // Keep this to the next event or two: every precached pack is downloaded at install, which matters on weak signal.
 // Buller only until after Sun 6 Dec 2026, then put buffalo-2027 back (and its precache flag in events/events.js).
 const PRECACHE_EVENTS = ['buller-2026'];
@@ -34,8 +37,9 @@ const EVENT_FILES = ['config.js', 'course.js', 'courses.js', 'course-w3w.js', 'a
   'pacing.js', 'splits.js', 'contingency.js', 'tiles.js', 'helipads.js', 'track-grades.js', 'demo-runners.js', 'races.js', 'runner-courses.js',
   'runner-info.js', 'safety-cards.js', 'crew-drives.js', 'cover.js', 'conditions.js', 'stock.js', 'arrivals.js', 'traffic.js'];
 FILES.push(...PRECACHE_EVENTS.flatMap(id => EVENT_FILES.map(f => 'events/' + id + '/' + f)));
-PAGES.push(...PRECACHE_EVENTS.flatMap(id => ['logo.png', 'logo-light.png', 'icon-48.png', 'icon-180.png', 'icon-192.png', 'icon-512.png',
-  'manifest-staff.webmanifest', 'manifest-field.webmanifest', 'manifest-runner.webmanifest'].map(f => 'events/' + id + '/' + f)));
+const EVENT_PAGES = ['logo.png', 'logo-light.png', 'icon-48.png', 'icon-180.png', 'icon-192.png', 'icon-512.png',
+  'manifest-staff.webmanifest', 'manifest-field.webmanifest', 'manifest-runner.webmanifest'];
+PAGES.push(...PRECACHE_EVENTS.flatMap(id => EVENT_PAGES.map(f => 'events/' + id + '/' + f)));
 const SHELL = PAGES.concat(FILES.map(u => u + '?v=' + BUILD));
 const TILES = 'st-tiles';
 const OFFLINE_MAP = 'st-offline-map'; // the saved topo map (js/basemap.js); kept across updates
@@ -65,7 +69,7 @@ self.addEventListener('install', e => {
           throw new Error('page ' + u + ' is build ' + b);
         }
       }
-    }).then(() => self.skipWaiting()));
+    }).then(keptPacks).then(() => self.skipWaiting()));
 });
 // Only this build's files stay (and any newer build's, fetched ahead), so a fallback to the cache is always one set.
 const ahead = k => k.startsWith(NEXT) && +k.slice(NEXT.length) > +BUILD;
@@ -74,6 +78,37 @@ self.addEventListener('activate', e => {
   // caches are its own.
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('st-') && !KEEP.includes(k) && !ahead(k)).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
+});
+
+// A page's event, saved whole. The first page a phone opens loads before this worker is in charge, so its files go
+// straight past it and aren't saved: without this, an event that isn't precached would break with no signal until
+// a page had been opened a second time with signal. The page sends its build too: only this build's files are saved.
+const packing = new Map();
+function savePack(id) {
+  if (!/^[a-z0-9-]{1,40}$/.test(id) || PRECACHE_EVENTS.includes(id)) return Promise.resolve();
+  if (!packing.has(id)) packing.set(id, (async () => {
+    const c = await caches.open(VERSION), base = 'events/' + id + '/';
+    const want = EVENT_FILES.map(f => base + f + '?v=' + BUILD).concat(EVENT_PAGES.map(f => base + f));
+    for (const u of want) {
+      if (await c.match(u) || await isNewer()) continue;
+      try { const r = await timed(u, { cache: 'no-cache' }); if (r.ok) await c.put(u, r); } catch (e) { }  // (a file the event doesn't have, or no signal: the next page tries again)
+    }
+  })().finally(() => packing.delete(id)));
+  return packing.get(id);
+}
+// At install: the events this phone had saved under an earlier build are saved again for this one, so an update
+// doesn't take away an event the phone has been using (the earlier build's files go when this one takes over).
+async function keptPacks() {
+  const ids = new Set();
+  for (const k of await caches.keys()) {
+    if (!/^st-v\d+$/.test(k) || k === VERSION) continue;
+    for (const r of await (await caches.open(k)).keys()) { const m = r.url.match(/\/events\/([a-z0-9-]{1,40})\/config\.js/); if (m) ids.add(m[1]); }
+  }
+  await Promise.all([...ids].map(savePack));
+}
+self.addEventListener('message', e => {
+  const m = e.data;
+  if (m && m.st === 'pack' && typeof m.event === 'string' && m.build === BUILD) e.waitUntil(savePack(m.event));
 });
 
 async function trimTiles() {
@@ -131,13 +166,13 @@ function netFirst(e, net, saved, fallback, wait, patient) {
   });
 }
 const offline = (status, html) => new Response(html || '', { status, headers: html ? { 'Content-Type': 'text/html; charset=utf-8' } : {} });
-const none = nav => !nav ? offline(504) : offline(503, '<!DOCTYPE html><meta name="viewport" content="width=device-width, initial-scale=1"><title>SingleTrack</title><p style="font:16px sans-serif;margin:24px">This page isn\'t saved on this device and there\'s no signal. Try again with signal, or <a href="./">open the staff app</a>.</p>');
+const none = nav => !nav ? offline(504) : offline(503, '<!DOCTYPE html><meta name="viewport" content="width=device-width, initial-scale=1"><title>SingleTrack</title><p style="font:16px sans-serif;margin:24px">This page isn\'t saved on this device and there\'s no signal. Try again with signal, or <a href="staff.html">open the staff app</a>.</p>');
 
 // A page: from the network (asked each time, the server answers "not modified" when nothing changed), or the saved
 // copy when the network hasn't answered in time. A missing page falls back to the staff app (not admin).
 async function page(e, req, url) {
   const key = url.origin + url.pathname, id = e.resultingClientId, c = await caches.open(VERSION);
-  const saved = async () => { const r = await c.match(key) || (/admin\.html$/.test(url.pathname) ? null : await c.match('index.html')); if (r) remember(fromCache, id); return r; };
+  const saved = async () => { const r = await c.match(key) || (/admin\.html$/.test(url.pathname) ? null : await c.match('staff-hq.html')); if (r) remember(fromCache, id); return r; };
   // (A page's own request can't be copied with changes, so it's asked again by its address.)
   const net = timed(req.url, { cache: 'no-cache', credentials: 'same-origin', redirect: 'manual' });
   let t, res = await Promise.race([net.catch(() => null), new Promise(r => t = setTimeout(r, down ? SHORT : WAIT, 'late'))]);
@@ -297,11 +332,11 @@ self.addEventListener('push', e => {
     // The event's own icon, from its address on the SingleTrack Worker (.../e/<event id>).
     const ev = (base.match(/\/e\/([a-z0-9-]+)$/) || [])[1], q = ev ? '?event=' + ev : '';
     const icon = ev ? 'events/' + ev + '/icon-192.png' : '', badge = ev ? 'events/' + ev + '/icon-48.png' : '';
-    if (!items.length) return self.registration.showNotification('SingleTrack', { body: 'There\'s news for you. Open the app to see it.', icon, badge, tag: 'st-news', data: { url: 'field.html' + q } });
+    if (!items.length) return self.registration.showNotification('SingleTrack', { body: 'There\'s news for you. Open the app to see it.', icon, badge, tag: 'st-news', data: { url: 'staff-field.html' + q } });
     for (const m of items) {
       const runner = /^[0-9A-Za-z]{1,8}$/.test(m.bib || '');
       await self.registration.showNotification(m.title || 'SingleTrack', { body: m.text || '', icon, badge, tag: 'st-' + (runner ? m.bib : 'notice-' + m.id), renotify: true, timestamp: m.t,
-        data: { url: runner ? 'field.html' + q + '#bib=' + m.bib : '' } });
+        data: { url: runner ? 'staff-field.html' + q + '#bib=' + m.bib : '' } });
     }
   })());
 });

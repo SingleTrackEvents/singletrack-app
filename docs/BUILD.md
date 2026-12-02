@@ -7,7 +7,7 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **Seeded from Running Wild** (build 7), with the GPT100's runner and crew app put back (`runner.html`, Track tab, crew drives, Help tab).
 - **Its own storage.** Every saved setting and cache starts `st`, since the app shares `singletrackevents.github.io` with the live GPT100 and Running Wild apps and must never touch theirs.
 - **Event packs.** Everything event-specific now lives in `events/<id>/` (courses, races, posts, weather settings, runner info, logos, saved topo map). `events/events.js` lists the events; `js/event.js` picks one (`?event=<id>`, else the phone's last pick, else the event on now or next) and loads its pack. Each event's saved offline map is its own.
-- **Offline.** Events marked `precache` are saved whole when the app installs (checked: all 22 Buffalo files land in the cache). Any other event is saved the first time someone opens it.
+- **Offline.** Events marked `precache` are saved whole when the app installs (checked: all 22 Buffalo files land in the cache). Any other event is saved whole once a page for it has been opened with signal (each page tells the service worker its event), and is saved again by each new build, so an update doesn't take it away. Until 1 December 2026 (build 32) it was only saved on the second visit with signal, so Mt Buller broke with no signal after one visit.
 - **Two event packs.** `buller-2026` (the Running Wild tracking test, moved as it was) and `buffalo-2027`.
 - **Buffalo 2027 pack** (`python3 tools/events/buffalo/build.py`, then `node tools/events/buffalo/safety-cards.mjs`): the 100k as the main course with its 10 aid station passes, the 42k, 20k, 10k and 5k, every race and cut-off from the BSF_2027 course details sheet, the Grand Slam and Ultra Slam as stage races (each stage on its own course), drop bags, relay changeovers and pacers, the plateau cloud zone, the race schedule, the English Help tab and the logos. Every aid station sits within 0.2 km of the sheet's km.
 - **Fixes on the way:** the field app crashed for an event with no Safety Officer posts yet; the admin page crashed for any event without the GPT100's three bases.
@@ -26,6 +26,11 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **From the web page to the app** (`js/install.js`). The iPhone install steps end with **I've added it**; Android tells the page itself. Then a screen shows the app's own icon: leave the browser, find this icon, tap it. Back in the browser later, a bar says the app is on the phone and to open it from there.
 - **Each event in its own colours** (`theme` in `events/events.js`). Running Wild events take the Running Wild logo's green and cream; Buffalo takes its logo's charcoal and green.
 - **QR codes for Buller** in `docs/qr/` (made with `tools/qr.py`).
+
+## Done (2 December 2026, later): build 40
+
+- **Each app covers only its own pages.** With both apps covering the whole site, Android opened the runner link inside an installed Staff app. Now SingleTrack covers `runner.html` and SingleTrack Staff covers the pages starting `staff`: `staff-hq.html` (was `index.html`), `staff-field.html` (was `field.html`), `staff-map.html` and `staff-admin.html`. The old addresses forward, with `?event=` and `#`, so printed QR codes, the codes doc and apps installed before the change still open.
+- A phone that already has ST Staff installed picks up the change when Chrome next updates the app (it checks about once a day). To fix it straight away, remove ST Staff from the home screen and add it again.
 
 ## Next, for the shared core
 

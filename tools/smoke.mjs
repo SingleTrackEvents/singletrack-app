@@ -11,7 +11,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': types[path.extname(p)] || 'application/octet-stream' }); fs.createReadStream(p).pipe(res);
 }).listen(0);
 const port = server.address().port, ev = process.argv[2];
-const pages = ['index.html', 'staff.html?choose=1', 'field.html', 'map.html', 'runner.html', 'admin.html'];
+const pages = ['staff-hq.html', 'staff.html?choose=1', 'staff-field.html', 'staff-map.html', 'runner.html', 'staff-admin.html'];
 const browser = await chromium.launch(); let bad = 0;
 for (const page of pages) {
   const ctx = await browser.newContext({ serviceWorkers: 'block' }); const pg = await ctx.newPage(); const errs = [];

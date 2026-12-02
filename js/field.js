@@ -39,7 +39,7 @@
     $('fdStages').innerHTML = list.map(x => `<button type="button" data-s="${x.id}"${x === S ? ' class="on"' : ''}>${esc(x.label)}</button>`).join('');
     $('fdStages').querySelectorAll('button').forEach(b => b.onclick = () => { rstore.set('stage.' + race.id, { id: b.dataset.s, day: day() }); setStage(RX.R.stages[b.dataset.s]); if (here) render(); });
     $('fdRaceStart').textContent = `${one(fin.km)} km, +${fin.up} m. Starts ${RX.when(P[0].ft)} at ${P[0].name}.${fin.noCut ? ' No cut-off' : ' Final cut-off ' + RX.when(fin.ct)}.`;
-    // An older field.html (still in the phone's cache) has no fdKmFor: name the race in its label instead.
+    // An older staff-field.html (still in the phone's cache) has no fdKmFor: name the race in its label instead.
     const kf = $('fdKmFor'), kl = document.querySelector('label[for="fdKm"]');
     if (kf) kf.textContent = rname(); else if (kl) kl.textContent = `No GPS? Enter the ${rname()} km`;
     $('fdKm').placeholder = `0 to ${one(fin.km)}`;
@@ -569,12 +569,18 @@
 
   // The last location (with its time), the note and Keep updating are kept on this phone through a reload.
   function keep() {
-    rstore.set('here', here && { lat: here.lat, lon: here.lon, cid: here.E.id, ic: here.r.ic, offM: here.offM, gps: here.gps, t: here.t, manual: here.manual, mk: here.mk });
+    rstore.set('here', here && { ev: ST.event.id, lat: here.lat, lon: here.lon, cid: here.E.id, ic: here.r.ic, offM: here.offM, gps: here.gps, t: here.t, manual: here.manual, mk: here.mk });
   }
   function restore() {
     const o = rstore.get('here', null), E = o && MAIN.courses.find(x => x.id === o.cid);
-    if (!E || !(Date.now() - o.t < DAY)) return;
-    setHere(E, o.ic, o.lat, o.lon, { offM: o.offM, gps: o.gps, t: o.t, manual: o.manual, mk: o.mk });
+    if (!E || !(Date.now() - o.t < DAY) || typeof o.lat !== 'number' || typeof o.lon !== 'number' || (o.ev && o.ev !== ST.event.id)) return;
+    // The course point it was at. Every event calls its main course '100', so a place saved before saves named their
+    // event can be another event's point (and a course can change between builds): one that isn't at the saved
+    // position is found again from the position, and a position more than 2 km from this course isn't this event's.
+    let ic = o.ic;
+    const p = Number.isInteger(ic) && E.route[ic], m = (a, b, c, d) => Math.hypot((d - b) * Math.cos(a * Math.PI / 180), c - a) * 111320;
+    if (!p || m(o.lat, o.lon, p[0], p[1]) > (+o.offM || 0) + 300) { const s = E.snap(o.lat, o.lon); if (s.offM > 2000) return; ic = s.ic; }
+    setHere(E, ic, o.lat, o.lon, { offM: o.offM, gps: o.gps, t: o.t, manual: o.manual, mk: o.mk });
     msg(`Your last location, from ${tf.format(new Date(o.t))} (${ago(Date.now() - o.t)}). Tap Where am I? for a new one.`);
     render(); lookupW3w(o.lat, o.lon);
   }
@@ -823,11 +829,11 @@
   } else $('fdRaceCard').hidden = true;
   setTab(tab);
   // The Runners panel on the Map tab, as on the map page (js/runners.js): a sheet over the app on a phone, beside the
-  // map on a big screen. Show goes to the Map tab first; field.html#bib=1047 opens on that runner.
+  // map on a big screen. Show goes to the Map tab first; staff-field.html#bib=1047 opens on that runner.
   if (map && window.GPTRunners) RP = GPTRunners({ map, layer: () => runnerLayer, panel: $('mpPanel'), button: $('fdRunners'), esc: true, meHint: ME_HINT,
     before: () => { if (tab !== 'map') setTab('map'); map.invalidateSize(); if (pendingFit) { map.fitBounds(...pendingFit); pendingFit = null; } },
     opened: on => { if (on && fs && fs.on()) fs.toggle(); document.body.classList.toggle('fd-rp-on', on); },
-    none: `<p class="muted">Live tracking isn't set up for this race yet. Once the GPS trackers or timing chips are linked, every runner shows here and on the map. To see how it looks, <a href="field.html?demo=1">run the demo</a>: made-up runners on the course, GPS and chips both.</p>` });
+    none: `<p class="muted">Live tracking isn't set up for this race yet. Once the GPS trackers or timing chips are linked, every runner shows here and on the map. To see how it looks, <a href="staff-field.html?demo=1">run the demo</a>: made-up runners on the course, GPS and chips both.</p>` });
   // gps: a fix from elsewhere (the Android app's background location, android-app/apk.js) goes the same way as the phone's own.
   window.GPTField = { map, show: RP ? RP.show : null, gps: p => gotFix(p) };
   // First-time intro and how-to (and the ? button).

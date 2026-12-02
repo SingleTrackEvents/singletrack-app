@@ -680,8 +680,13 @@
   const MCOL = ['#e41a1c', '#377eb8', '#4daf4a', '#984ea3', '#ff7f00', '#a65628', '#f781bf', '#17becf', '#999999', '#bcbd22'];
   const MVARS = { t: ['Temperature', '°C', 1], at: ['Feels like', '°C', 1], g: ['Wind gusts', 'km/h', 0], w: ['Wind speed', 'km/h', 0], p: ['Rain', 'mm/h', 1], cc: ['Cloud', '%', 0], cape: ['Storm energy (CAPE)', 'J/kg', 0], rh: ['Humidity', '%', 0], uv: ['UV index', '', 1], cbase: ['Cloud base (high ground)', 'm', 0] };
   const LINES = { t: [[T.heat.close, 'close'], [T.heat.met, 'met']], at: [[T.cold.close, 'close'], [T.cold.met, 'met']], g: [[T.wind.close, 'close'], [T.wind.met, 'met']], cape: [[T.storm.capeClose, 'close']] };
+  // Each draw of the Models view waits for files: if another view (or another draw of this one) has been opened
+  // meanwhile, a draw that comes back late gives up rather than write over it (or into a chart that's gone).
+  let mdSeq = 0;
   async function renderModels() {
+    const seq = ++mdSeq, current = () => seq === mdSeq && view === 'models' && !!$('wxChart');
     const g = await loadGrid();
+    if (seq !== mdSeq || view !== 'models') return;
     if (mdPoint == null) mdPoint = nearestPoint(g, sel ? sel.km : Math.round(G.route[G.route.length - 1][2] / 2));
     const V = $('wxView');
     V.innerHTML = `<div class="wx-ctl">
@@ -696,9 +701,10 @@
     colourMap(mdT || nowS());
     if (!ens || ens.run !== latest.ensRun) { try { ens = await getJSON('ens.json'); } catch (e) { ens = null; } }
     let f = modelFiles[g.modelsRun + '/' + mdPoint];
+    if (!current()) return;
     try { if (!f) f = modelFiles[g.modelsRun + '/' + mdPoint] = await getJSON('models/p' + mdPoint + '.json'); }
-    catch (e) { $('wxChart').innerHTML = `<p class="notice danger">Couldn't load the models (${esc(e.message)}).</p>`; return; }
-    drawModels(g, f);
+    catch (e) { if (current()) $('wxChart').innerHTML = `<p class="notice danger">Couldn't load the models (${esc(e.message)}).</p>`; return; }
+    if (current()) drawModels(g, f);
   }
   function drawModels(g, f) {
     const ids = Object.keys(f.models), last = g.n - 1;
@@ -1026,7 +1032,7 @@
       ${warn.map(w => `<br><a class="wx-near-warn" href="${esc(w.link)}" target="_blank" rel="noopener">BOM: ${esc(w.title)}</a>`).join('')}
       ${inc.map(x => `<br><a class="wx-near-warn" href="https://emergency.vic.gov.au/respond/" target="_blank" rel="noopener">${esc(x.title)} ${(G.metres([lat, lon], [x.lat, x.lon]) / 1000).toFixed(0)} km away${x.location ? ': ' + esc(x.location) : ''}</a>`).join('')}
       ${age > W.staleHours ? `<br><span class="muted">Weather data is ${age.toFixed(0)} hours old.</span>` : ''}
-      <a class="lnk" href="index.html#weather">Weather tab</a></div>`;
+      <a class="lnk" href="staff-hq.html#weather">Weather tab</a></div>`;
   }
   // Once the page has loaded with signal, fetch the latest weather (and the forecast grid, when this phone
   // hasn't saved the newest one), so the service worker keeps a copy for the Weather tab and Find offline.

@@ -10,7 +10,7 @@
 //
 //   node tools/gps_demo_feed.mjs out/demo-gps [runners] [hours into the race]
 //   python3 -m http.server 8765      (from the repo root)
-//   open index.html?gps=http://localhost:8765/out/demo-gps/      (timing.json in the folder is picked up too)
+//   open staff-hq.html?gps=http://localhost:8765/out/demo-gps/      (timing.json in the folder is picked up too)
 //
 // The GPS feed is a replay (LIVE:0) ending now, positions every 60 seconds for the last 2 hours. The timing list
 // gives each runner's time of day at every checkpoint they've passed, as the real feed will.
