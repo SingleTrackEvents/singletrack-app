@@ -127,13 +127,14 @@
 
   // ---------- pace model: how long the fastest and the slowest take between two course km ----------
   // The GPT100 uses the pacing table (fastest runner and cut-offs, data/pacing.js), so the terrain is in it.
-  // Any other event's course with a race in races.js (Buller, Buffalo's shorter races): climb-aware, from that race's
-  // times. Effort is the km plus 1 km for every 100 m climbed (the course's own heights, lightly smoothed), so a climb
-  // takes longer than the same km on the flat or downhill. The fastest runner: the race's first-runner times, spread by
-  // effort between them (tracking.paceFromClimb: only the first finish time, for an event whose first-runner times are
-  // an even spread by km, as at Mt Buller). The slowest: the cut-offs, spread by effort between them, and never slower than a
-  // steady walk (the effort at 4 km/h). tracking.paceFromClimb also puts the main course on this model instead of
-  // the pacing table. Anything else: flat speeds. A runner's pace is where they sit between the two, from their chip reads.
+  // Every other event, on every course with a race in races.js: climb-aware, from that race's times. Effort is the km
+  // plus 1 km for every 100 m climbed (the course's own heights, lightly smoothed), so a climb takes longer than the
+  // same km on the flat or downhill. The fastest runner: the race's first-runner times, spread by effort between them.
+  // Where those times are only an even spread by km (an estimate from the winning time, as at Mt Buller), only the
+  // start and finish are used. The slowest: the cut-offs, spread by effort between them, and never slower than a
+  // steady walk (the effort at 4 km/h). Anything else: flat speeds. A runner's pace is where they sit between the two,
+  // from their chip reads. When they're due at the next timing point comes from last year's fitted splits where the
+  // event has them (data/splits.js, tools/fit_splits.mjs).
   const modelCache = new Map();
   const melMs = s => Date.parse(String(s).slice(0, 16) + ':00+11:00');
   // Effort km at every route point.
@@ -149,10 +150,12 @@
     }
     return km => out[E.idxAtKm(Math.max(0, Math.min(E.totalKm, km)))];
   }
+  // Any event but the GPT100 (whose races.js has the Miler and the stages).
+  const generic = () => { const R = window.GPT_RACES; return !!(R && R.stages && !R.stages.miler && !R.stages.s1); };
   // The race on this course in races.js (generic events only): its stage's points, with gk, first and cutoff.
   function racePointsOf(E) {
     const R = window.GPT_RACES;
-    if (!R || !R.stages || R.stages.miler || R.stages.s1) return null;
+    if (!generic()) return null;
     for (const race of R.races || []) {
       if (race.stages.length !== 1) continue;
       const st = R.stages[race.stages[0]], cid = st && (st.course || race.course);
@@ -177,7 +180,9 @@
     if (!P || P.length < 2) return null;
     const eff = effortOf(E), first = P.filter(p => p.first).map(p => ({ km: p.gk, t: melMs(p.first) }));
     if (first.length < 2) return null;
-    const fastA = T.paceFromClimb ? [first[0], first[first.length - 1]] : first;
+    // First-runner times that are only an even spread by km (within 2 minutes of it): the start and finish alone.
+    const a0 = first[0], z0 = first[first.length - 1], even = first.every(p => Math.abs(p.t - (a0.t + (z0.t - a0.t) * (p.km - a0.km) / ((z0.km - a0.km) || 1))) < 120e3);
+    const fastA = even ? [a0, z0] : first;
     const cuts = P.filter(p => p.cutoff).map(p => ({ km: p.gk, t: melMs(p.cutoff) }));
     const F = byEffort(fastA, eff);
     // The slowest pace is never slower than a steady walk (the effort at 4 km/h): a short race's late cut-off (the 5km
@@ -190,12 +195,12 @@
     if (modelCache.has(E.id)) return modelCache.get(E.id);
     const P = window.GPT100_PACING;
     let m = null;
-    if (E.main && P && P.miler && !T.paceFromClimb) {
+    if (generic()) { try { m = climbModel(E); } catch (e) { m = null; } }
+    if (!m && E.main && P && P.miler) {
       const pts = P.miler.points.map(p => ({ km: p.km, f: Date.parse(p.fast + ':00+11:00'), s: Date.parse(p.slow + ':00+11:00') })).sort((a, b) => a.km - b.km);
       const at = (km, k) => { if (km <= pts[0].km) return pts[0][k] - (pts[0].km - km) * 3600e3 / 8; for (let i = 1; i < pts.length; i++) if (km <= pts[i].km) { const a = pts[i - 1], b = pts[i]; return a[k] + (b[k] - a[k]) * (km - a.km) / ((b.km - a.km) || 1); } const z = pts[pts.length - 1]; return z[k] + (km - z.km) * 3600e3 / 4; };
       m = { fast: (a, b) => at(b, 'f') - at(a, 'f'), slow: (a, b) => at(b, 's') - at(a, 's'), cutAt: km => at(km, 's') };
     }
-    if (!m) { try { m = climbModel(E); } catch (e) { m = null; } }
     if (!m) m = { fast: (a, b) => (b - a) * 3600e3 / 10, slow: (a, b) => (b - a) * 3600e3 / 4 };
     modelCache.set(E.id, m);
     return m;
@@ -233,7 +238,8 @@
   function curveFor(c) {
     // Any other event's splits are kept by its own race (stage) id.
     const k = c && (SPLIT_KEY[c.raceKey] || c.raceKey), F = k && window.GPT_SPLITS && window.GPT_SPLITS[k];
-    if (!F || !c.course || !c.course.main) return null;
+    // The GPT100's splits are for its main course; any other event's are kept by each race (stage) id, on its own course.
+    if (!F || !c.course || !(c.course.main || generic())) return null;
     const id = k + '|' + c.startKm + '|' + c.finishKm;
     if (!curves.has(id)) {
       const P = Object.values(F.points).filter(p => p.gk != null && p.gk > c.startKm + 0.1 && p.gk < c.finishKm - 0.1)

@@ -43,7 +43,17 @@ Paste the whole of `refresh-worker.js` into the Worker's editor in Cloudflare an
 
 ## After an event
 
-Download the tracks and the incident log from Control first. Then open that event's database in Cloudflare, go to **Console**, and run:
+1. **Keep the race data, and turn it into next year's splits.** During the race window (`ARCHIVE_FROM` to `ARCHIVE_TO` in `EVENTS`) the Worker keeps a copy of the timing list every 15 minutes, and the GPS files every hour, in the event's database ([ARCHIVE.md](ARCHIVE.md)). Once the last runner is in, from a computer with this repository:
+
+   ```
+   MEDPLAN_PASSWORD='the event's staff password' node tools/archive_race.mjs --event <event id> --now
+   node tools/fit_splits.mjs --event <event id> --to <next year's event id>
+   ```
+
+   The first takes a final copy and downloads everything to `out/history/<event id>/<year>/` (names and times: private, never committed; keep a copy on the SingleTrack Google Drive). The second fits, for every race, how the field shared out its time between the timing points, and writes it to next year's pack as `splits.js`, so the apps know when each runner is due at their next timing point. Without `--to` (next year's pack not made yet) it goes to `out/history/<event id>/<year>/splits.js`, to copy in later. It lists any timing column it couldn't place on a course and any point whose km has changed for next year. Commit the new `splits.js`: it holds only fitted shares, no names or times.
+
+   If the archive missed the race, save the timing team's final list (their Simple API link, as JSON) and use `--list <file>` instead.
+2. Download the tracks and the incident log from Control. Then open that event's database in Cloudflare, go to **Console**, and run:
 
 ```
 DELETE FROM care; DELETE FROM stn; DELETE FROM transport; DELETE FROM settings WHERE k = 'stn_codes'; DELETE FROM field_track; DELETE FROM field_pos; DELETE FROM settings WHERE k LIKE 'garmin_%'; DELETE FROM notices; DELETE FROM faults; DELETE FROM incidents; DELETE FROM units; DELETE FROM log; DELETE FROM rate;

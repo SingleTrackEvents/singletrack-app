@@ -66,6 +66,8 @@ Run it again any time: copies already downloaded aren't fetched again. `--offlin
 
 Only fitted figures with no names or tracks (such as `data/splits.js`) go into the app.
 
+**Events on the shared app** (`singletrack-live`, [SINGLETRACK_WORKER.md](SINGLETRACK_WORKER.md)): add `--event <event id>`. The Worker address comes from the event's `config.js`, the year from `events/events.js`, and the files go in `out/history/<event id>/<year>/`. Then `node tools/fit_splits.mjs --event <event id> --to <next year's event id>` fits next year's splits from it.
+
 ## Next year
 
 Set `ARCHIVE_GPS` (the GPS event ids, separated by commas), `ARCHIVE_FROM` and `ARCHIVE_TO` (the race window, for example `2027-11-04T05:00:00+11:00`) as variables on the Worker, or change the defaults at the top of `refresh-worker.js`. Download with `--year 2027`.
