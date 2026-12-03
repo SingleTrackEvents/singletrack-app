@@ -3,7 +3,8 @@
 // tools/ARCHIVE.md) and turn it into one tidy file for the year, ready for fitting next year's predictions.
 //
 // Usage: MEDPLAN_PASSWORD='the medical password' node tools/archive_race.mjs [options]
-//   --year 2026        the race year (default: this year). Files go in out/history/<year>/
+//   --event <id>       an event on the shared app (buller-2026): files go in out/history/<id>/<year>/
+//   --year 2026        the race year (default: the event's, else this year). Files go in out/history/<year>/
 //   --worker <url>     the Worker's address (default: weather.refreshUrl in data/config.js)
 //   --now              ask the Worker to take a copy of everything first (the final copy, after the last cut-off)
 //   --offline          don't download, just rebuild the tidy files from the copies already in out/history/<year>/raw/
@@ -27,13 +28,19 @@ import vm from 'node:vm';
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '..');
 const args = process.argv.slice(2);
 const opt = k => { const i = args.indexOf('--' + k); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) : null; };
-const year = String(opt('year') || new Date().getFullYear());
-const OUT = join(root, 'out', 'history', year), RAW = join(OUT, 'raw');
+// --event <id>: an event on the shared app (events/<id>/, the singletrack-live Worker): its Worker address from its
+// config.js, its year from events/events.js, and its files in out/history/<id>/<year>/.
+const EVENT = opt('event') && opt('event') !== true ? String(opt('event')) : '';
+function eventYear() {
+  try { const ctx = { window: {} }; vm.runInNewContext(readFileSync(join(root, 'events', 'events.js'), 'utf8'), ctx); const e = (ctx.window.ST_EVENTS || []).find(x => x.id === EVENT); return e && e.from ? e.from.slice(0, 4) : ''; } catch (e) { return ''; }
+}
+const year = String(opt('year') || (EVENT && eventYear()) || new Date().getFullYear());
+const OUT = EVENT ? join(root, 'out', 'history', EVENT, year) : join(root, 'out', 'history', year), RAW = join(OUT, 'raw');
 
 function configWorker() {
   try {
     const ctx = { window: {} };
-    vm.runInNewContext(readFileSync(join(root, 'data', 'config.js'), 'utf8'), ctx);
+    vm.runInNewContext(readFileSync(EVENT ? join(root, 'events', EVENT, 'config.js') : join(root, 'data', 'config.js'), 'utf8'), ctx);
     return ((ctx.window.GPT100_CONFIG || {}).weather || {}).refreshUrl || '';
   } catch (e) { return ''; }
 }

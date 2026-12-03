@@ -75,6 +75,12 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **Climb-aware pacing between timing points** (`js/tracking.js`). Where a runner most likely is, and when they're due at the next timing point, now allows for the climbs on every course with a race in `races.js` that has no pacing table of its own: Mt Buller's 36km, 22km, 5km and 2km, and Buffalo's 42k, 20k and 10k. Before this they used flat speeds (10 km/h fastest, 4 km/h slowest). Effort is the km plus 1 km for every 100 m climbed. The fastest runner follows the race's first-runner times, spread by effort; the slowest the cut-offs, never slower than a steady walk. At Mt Buller (`tracking.paceFromClimb`) the 45km is on it too, and only the first finish time is used, as the first-runner times in `races.js` are an even spread by km. On the 45km and 36km the first runner now reaches Mirimbah about 25 minutes earlier than the even spread said (mostly downhill from Mt Stirling) and loses it on the Northside Express climb.
 - **Overdue against each race's own cut-offs** on those courses, as the main race already was.
 
+## Done (3 December 2026, later): build 50
+
+- **Climb-aware pacing for every event** but the GPT100 (`js/tracking.js`), on every course with a race in `races.js`, the main course too. Nothing to set up for a new event: first-runner times that are only an even spread by km are spotted and only the start and finish are used, so `tracking.paceFromClimb` (build 49) is gone. Buffalo's 100k is on it now too, between the course sheet's first-runner times and cut-offs.
+- **Fitted splits on every race**, not only the main one: when a runner is due at their next timing point comes from last year's fit wherever the event's `splits.js` has their race.
+- **Next year's splits from this year's chip times** (`tools/fit_splits.mjs`): for every race, the share of a finisher's time used to reach each timing point, fitted to finish time, written to next year's pack. Tried on a made-up Buller field from the real start list: the median error at a timing point from a runner's finish time fell from about 2.5 minutes (even spread by km) to under 1. `tools/archive_race.mjs --event` downloads an event's race archive from the shared Worker. Both are now steps in "After an event" (`tools/SINGLETRACK_WORKER.md`).
+
 ## Next, for the shared core
 
 | # | What | Why |
