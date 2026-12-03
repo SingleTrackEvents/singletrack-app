@@ -66,6 +66,10 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **Each race's own course for the chips** when the course is named on the race rather than the stage (Buller). Before this, the 36km and 22km runners were placed on the 45km.
 - **"9 & Under" age groups** show as under 10.
 
+## Done (3 December 2026, later): build 48
+
+- **The 5km and 2km Kids Trail are staff courses at Mt Buller** (`events/buller-2026/courses.js`, from the same lines as the runner and field apps' maps), so the timing chips and the staff map place their runners too. The build script writes them both ways (`tools/events/buller/build.py`). The announcer trackbox is on the 5km's way in, not the 2km's.
+
 ## Next, for the shared core
 
 | # | What | Why |
