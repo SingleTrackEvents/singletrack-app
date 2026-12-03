@@ -3,8 +3,8 @@
     python3 tools/events/buller/build.py path/to/gpx-folder
 
 The folder holds 45km.gpx, 36km.gpx, 22km.gpx, 5km.gpx and 2km.gpx (Drive: "Mt Buller Sky Run - GPX Files").
-Writes data/course.js (the 45km, the main course), data/courses.js (36km and 22km), data/runner-courses.js
-(5km and 2km), data/races.js (races and cut-offs), data/safety-officers.js (posts) and empties the GPT100-only
+Writes data/course.js (the 45km, the main course), data/courses.js (36km, 22km, 5km and 2km), data/runner-courses.js
+(5km and 2km, for the runner and field apps), data/races.js (races and cut-offs), data/safety-officers.js (posts) and empties the GPT100-only
 data files (track grades, helipads, pacing, splits, contingency, demo runners, stored what3words).
 
 Cut-offs and start times are from "Mt Buller SkyRun - Event Operations Schedule 2026 - v 1-0". First-runner times
@@ -135,16 +135,20 @@ def main(folder):
                                    ('Finish, ' + VILLAGE, 'finish', len(r22) - 1)]),
          'joins': {}, 'route': r22},
     ]
-    js('courses.js', 'GPT100_COURSES', courses, """// Mt Buller SkyRun 2026: the 36km and the 22km, alongside the 45km in data/course.js (tools/events/buller/build.py).
-// Access points are shared with the 45km and join these courses where they're within 60 m of them.""")
-
-    # ---------- 5km and 2km: the runner and field apps' maps only ----------
+    # ---------- 5km and 2km: the runner and field apps' maps, and courses of their own below ----------
     def small(cid, name, route, rows):
         return {'id': cid, 'name': name, 'total_km': round(route[-1][2], 3),
                 'stops': [{'name': n, 'kind': k, 'km': route[i][2], 'lat': route[i][0], 'lon': route[i][1]} for n, k, i in rows], 'route': route}
     rc = {'5k': small('5k', 'Mt Buller SkyRun 5km', r5, [('Start, ' + VILLAGE, 'start', 0), ('Mt Buller summit', 'checkpoint', at(r5, 'Summit - Mt Buller', w5)), ('Finish, ' + VILLAGE, 'finish', len(r5) - 1)]),
           '2k': small('2k', 'Mt Buller SkyRun 2km Kids Trail', r2, [('Start, ' + VILLAGE, 'start', 0), ('Finish, ' + VILLAGE, 'finish', len(r2) - 1)])}
     js('runner-courses.js', 'GPT_RUNNER_COURSES', rc, """// Mt Buller SkyRun 2026: the 5km and the 2km Kids Trail, for the runner and field apps' maps (tools/events/buller/build.py).""")
+    # The 5km and 2km are courses of the staff apps too, so the timing chips and the map place their runners.
+    for cid, label in [('5k', '5km'), ('2k', '2km Kids Trail')]:
+        c = rc[cid]
+        courses.append({'id': cid, 'name': c['name'], 'label': label, 'note': '', 'total_km': round(c['total_km'], 1),
+                        'total_ascent_m': smooth_ascent(c['route'])[0], 'stops': c['stops'], 'joins': {}, 'route': c['route']})
+    js('courses.js', 'GPT100_COURSES', courses, """// Mt Buller SkyRun 2026: the 36km, 22km, 5km and 2km Kids Trail, alongside the 45km in data/course.js (tools/events/buller/build.py).
+// Access points are shared with the 45km and join these courses where they're within 60 m of them.""")
 
     # ---------- races and cut-offs ----------
     stages = {

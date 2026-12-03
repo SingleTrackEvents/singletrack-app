@@ -65,7 +65,7 @@ window.GPT100_CONFIG = {
   // chipPoints: the list's timing points, at their km on each race's course (the 45km's is in data/course.js, the
   // others in courses.js). Mt Stirling is read on the way up and the way back down; on the 36km and 22km that's either
   // side of the loop over the summit. Village is the 22km coming back through the village. Announcer is a trackbox
-  // about 130 m before the finish. The 5km and 2km have no course in the app, so their runners aren't placed.
+  // about 130 m before the finish, on every course's way in but the 2km's (it finishes from another side).
   planPlaces: {},
   // mapshare: the sweeps' Garmin inReach MapShare page (the MapShare password is asked there). The Worker reads their
   // positions onto the Control map with the GARMIN_PASSWORD secret (the runningwild repository's tools/RUNNING_WILD_WORKER.md).
@@ -75,7 +75,7 @@ window.GPT100_CONFIG = {
       StirlingBack: { name: 'Mt Stirling (way back)', km: { '45k': 17.55, '36k': 8.36, '22k': 8.35 } },
       Mirrimbah: { name: 'Mirimbah Park aid station', km: { '45k': 32.01, '36k': 22.8 } },
       'Village.ToD': { name: 'Mt Buller Village (22km)', km: { '22k': 16.4 } },
-      Announcer: { name: 'Announcer (before the finish)', km: { '45k': 44.13, '36k': 34.93, '22k': 21.91 } }
+      Announcer: { name: 'Announcer (before the finish)', km: { '45k': 44.13, '36k': 34.93, '22k': 21.91, '5k': 5.47 } }
     } },
   // what3words API key. It's locked in the what3words dashboard to singletrackevents.github.io,
   // so it only works from the live site. Leave blank to be asked once on each device instead.

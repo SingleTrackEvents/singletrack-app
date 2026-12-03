@@ -156,6 +156,9 @@ async function worker() {
   // ---- the latest positions first, and slower updates off screen
   {
     const X = await open(b, null, { phone: true, storage: SEEN }); await X.ctx.route(/workers\.dev|what3words/, r => r.abort());
+    // GPS only: an event with chip timing on (Mt Buller) would otherwise place some of these runners by the test
+    // Worker's made-up timing list, and they wouldn't count as placed by GPS.
+    await X.ctx.route(/\/timing\/?(\?|$)/, r => r.abort());
     const reqs = []; X.page.on('request', r => { if (/\/gps\//.test(r.url())) reqs.push(r.url().replace(/^https?:\/\/[^/]+/, '')); });
     await X.page.goto(app(`runner.html?gps=mid&api=${API}`), { waitUntil: 'load' });
     await X.page.waitForFunction(() => window.GPTTracking && GPTTracking.ready(), null, { timeout: 30000 });
