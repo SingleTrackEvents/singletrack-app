@@ -59,12 +59,24 @@ window.GPT100_CONFIG = {
       fire: { districts: ['North East'] }  // named in the rule text; the ratings come from weather.districts
     }
   },
-  // Live runner positions: none for the test (no trackers or chip timing feed at Buller). The field phones that share
+  // Live runner positions: no GPS trackers at Buller. RaceResult chip timing from Living It Live (Toph, 3 December 2026)
+  // through the Worker's /timing/ relay (secret TIMING_URL_BULLER_2026; tools/TIMING.md). The field phones that share
   // their position with the team code show on the Control board's map (js/live.js, tools/LIVE.md).
+  // chipPoints: the list's timing points, at their km on each race's course (the 45km's is in data/course.js, the
+  // others in courses.js). Mt Stirling is read on the way up and the way back down; on the 36km and 22km that's either
+  // side of the loop over the summit. Village is the 22km coming back through the village. Announcer is a trackbox
+  // about 130 m before the finish. The 5km and 2km have no course in the app, so their runners aren't placed.
   planPlaces: {},
   // mapshare: the sweeps' Garmin inReach MapShare page (the MapShare password is asked there). The Worker reads their
   // positions onto the Control map with the GARMIN_PASSWORD secret (the runningwild repository's tools/RUNNING_WILD_WORKER.md).
-  tracking: { url: '', results: '', label: 'Live tracking', gps: [], chip: '', credit: '', mapshare: 'https://share.garmin.com/Singletracksweeps' },
+  tracking: { url: '', results: '', label: 'Live tracking', gps: [], chip: 'relay', credit: 'Living It Live', mapshare: 'https://share.garmin.com/Singletracksweeps',
+    chipPoints: {
+      StirlingOut: { name: 'Mt Stirling (way out)', km: { '45k': 8.01, '36k': 8.02, '22k': 8.01 } },
+      StirlingBack: { name: 'Mt Stirling (way back)', km: { '45k': 17.55, '36k': 8.36, '22k': 8.35 } },
+      Mirrimbah: { name: 'Mirimbah Park aid station', km: { '45k': 32.01, '36k': 22.8 } },
+      'Village.ToD': { name: 'Mt Buller Village (22km)', km: { '22k': 16.4 } },
+      Announcer: { name: 'Announcer (before the finish)', km: { '45k': 44.13, '36k': 34.93, '22k': 21.91 } }
+    } },
   // what3words API key. It's locked in the what3words dashboard to singletrackevents.github.io,
   // so it only works from the live site. Leave blank to be asked once on each device instead.
   what3wordsKey: 'LBTPEWCQ'

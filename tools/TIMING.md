@@ -32,7 +32,7 @@ The timing team's list (Toph at Living It Live, October 2026) is a plain array o
 
 Still to confirm with the timing team: the exact contest name for every race (the stages, 33k, 14k, 6k and the fun runs), the Status values they'll use (DNF, DNS, DSQ, OTL or others), and whether JimmyCreekIn and JimmyCreekOut are the way out to Jimmy Creek and the way back (the app takes them as one stop, In and Out).
 
-The app matches the column names to the course by itself and says in its status line if one didn't match. Add any it can't match to `tracking.chipPoints` in `data/config.js`, for example `{ 'TP7': { km: 99.5 } }` (add `course: '14k'` for that course).
+The app matches the column names to the course by itself and says in its status line if one didn't match. Add any it can't match to `tracking.chipPoints` in `data/config.js`, for example `{ 'TP7': { km: 99.5 } }` (add `course: '14k'` for that course). Where one point sits at a different km on each course, or only on some, give a km for each race and a name to show: `{ StirlingBack: { name: 'Mt Stirling (way back)', km: { '45k': 17.55, '36k': 8.36, '22k': 8.35 } } }`. A race it doesn't list doesn't pass that point (Mt Buller, `events/buller-2026/config.js`).
 
 RaceResult answers at most one call a second per link and caches for 10 to 30 seconds, so the Worker reads it every 20 seconds at most and every phone reads from the Worker. Nothing the app does can overload their server.
 

@@ -16,7 +16,7 @@ window.ST_THEMES = {
 window.ST_EVENTS = [
   { id: 'buller-2026', name: 'Mt Buller SkyRun', short: 'Buller', series: 'Running Wild', place: 'Mt Buller, Victoria', hq: 'Event HQ', color: '#223c2c',
     from: '2026-12-06', to: '2026-12-06', logo: 'logo.png', logoW: 77, logoLight: 'logo-light.png', precache: true,
-    modules: ['find', 'weather', 'control', 'field', 'tracking', 'aid'] },
+    modules: ['find', 'weather', 'control', 'field', 'tracking', 'timing', 'aid'] },
   { id: 'buffalo-2027', name: 'Buffalo Stampede', short: 'Buffalo', series: 'SingleTrack', place: 'Bright, Victoria', hq: 'Event HQ', color: '#1d1d1b',
     from: '2027-03-19', to: '2027-03-21', logo: 'logo.png', logoW: 84, logoLight: 'logo-light.png',
     // The Buffalo Stampede logo: charcoal, white and Buffalo green.
