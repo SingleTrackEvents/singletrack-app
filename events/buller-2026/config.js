@@ -69,7 +69,10 @@ window.GPT100_CONFIG = {
   planPlaces: {},
   // mapshare: the sweeps' Garmin inReach MapShare page (the MapShare password is asked there). The Worker reads their
   // positions onto the Control map with the GARMIN_PASSWORD secret (the runningwild repository's tools/RUNNING_WILD_WORKER.md).
-  tracking: { url: '', results: '', label: 'Live tracking', gps: [], chip: 'relay', credit: 'Living It Live', mapshare: 'https://share.garmin.com/Singletracksweeps',
+  // paceFromClimb: where a runner most likely is between timing points, and when they're due at the next, is paced by
+  // the climbs on every course: the first runner's finish time and the cut-offs spread by effort (js/tracking.js).
+  // The first-runner times in races.js are an even spread by km, so only their finish time is used.
+  tracking: { url: '', results: '', label: 'Live tracking', gps: [], chip: 'relay', credit: 'Living It Live', mapshare: 'https://share.garmin.com/Singletracksweeps', paceFromClimb: true,
     chipPoints: {
       StirlingOut: { name: 'Mt Stirling (way out)', km: { '45k': 8.01, '36k': 8.02, '22k': 8.01 } },
       StirlingBack: { name: 'Mt Stirling (way back)', km: { '45k': 17.55, '36k': 8.36, '22k': 8.35 } },
