@@ -127,17 +127,76 @@
 
   // ---------- pace model: how long the fastest and the slowest take between two course km ----------
   // The GPT100 uses the pacing table (fastest runner and cut-offs, data/pacing.js), so the terrain is in it.
-  // Other courses use flat speeds. A runner's pace is where they sit between the two, from their chip reads.
+  // Any other event's course with a race in races.js (Buller, Buffalo's shorter races): climb-aware, from that race's
+  // times. Effort is the km plus 1 km for every 100 m climbed (the course's own heights, lightly smoothed), so a climb
+  // takes longer than the same km on the flat or downhill. The fastest runner: the race's first-runner times, spread by
+  // effort between them (tracking.paceFromClimb: only the first finish time, for an event whose first-runner times are
+  // an even spread by km, as at Mt Buller). The slowest: the cut-offs, spread by effort between them, and never slower than a
+  // steady walk (the effort at 4 km/h). tracking.paceFromClimb also puts the main course on this model instead of
+  // the pacing table. Anything else: flat speeds. A runner's pace is where they sit between the two, from their chip reads.
   const modelCache = new Map();
+  const melMs = s => Date.parse(String(s).slice(0, 16) + ':00+11:00');
+  // Effort km at every route point.
+  function effortOf(E) {
+    const R = E.route, h = R.map(p => +p[3] || 0), out = new Float64Array(R.length);
+    let up = 0, prev = null;
+    for (let i = 0; i < R.length; i++) {
+      let sum = 0, n = 0;
+      for (let j = Math.max(0, i - 2); j <= Math.min(R.length - 1, i + 2); j++) { sum += h[j]; n++; }
+      const sm = sum / n;
+      if (prev != null && sm > prev) up += sm - prev;
+      prev = sm; out[i] = R[i][2] + up / 100;
+    }
+    return km => out[E.idxAtKm(Math.max(0, Math.min(E.totalKm, km)))];
+  }
+  // The race on this course in races.js (generic events only): its stage's points, with gk, first and cutoff.
+  function racePointsOf(E) {
+    const R = window.GPT_RACES;
+    if (!R || !R.stages || R.stages.miler || R.stages.s1) return null;
+    for (const race of R.races || []) {
+      if (race.stages.length !== 1) continue;
+      const st = R.stages[race.stages[0]], cid = st && (st.course || race.course);
+      if (!st || !st.points) continue;
+      if (cid === E.id || (E.main && (!cid || cid === '100'))) return st.points.filter(p => p.gk != null).sort((a, b) => a.gk - b.gk);
+    }
+    return null;
+  }
+  // Time at km along anchors [{ km, t }], spread by effort between them; past either end at the nearest leg's rate.
+  function byEffort(anchors, eff) {
+    const A = anchors.map(a => ({ km: a.km, e: eff(a.km), t: a.t }));
+    return km => {
+      const e = eff(km);
+      let i = 1;
+      while (i < A.length - 1 && e > A[i].e) i++;
+      const a = A[i - 1], b = A[i], span = (b.e - a.e) || 1e-9;
+      return a.t + (b.t - a.t) * (e - a.e) / span;
+    };
+  }
+  function climbModel(E) {
+    const P = racePointsOf(E);
+    if (!P || P.length < 2) return null;
+    const eff = effortOf(E), first = P.filter(p => p.first).map(p => ({ km: p.gk, t: melMs(p.first) }));
+    if (first.length < 2) return null;
+    const fastA = T.paceFromClimb ? [first[0], first[first.length - 1]] : first;
+    const cuts = P.filter(p => p.cutoff).map(p => ({ km: p.gk, t: melMs(p.cutoff) }));
+    const F = byEffort(fastA, eff);
+    // The slowest pace is never slower than a steady walk (the effort at 4 km/h): a short race's late cut-off (the 5km
+    // closes 3 hours after its start) is when the course closes, not how the back of the field goes.
+    const walk = (a, b) => (eff(b) - eff(a)) * 3600e3 / 4;
+    const S = cuts.length >= 2 ? byEffort(cuts, eff) : null;
+    return { fast: (a, b) => F(b) - F(a), slow: (a, b) => S ? Math.min(S(b) - S(a), walk(a, b)) : walk(a, b), cutAt: S, climb: true };
+  }
   function model(E) {
     if (modelCache.has(E.id)) return modelCache.get(E.id);
     const P = window.GPT100_PACING;
-    let m;
-    if (E.main && P && P.miler) {
+    let m = null;
+    if (E.main && P && P.miler && !T.paceFromClimb) {
       const pts = P.miler.points.map(p => ({ km: p.km, f: Date.parse(p.fast + ':00+11:00'), s: Date.parse(p.slow + ':00+11:00') })).sort((a, b) => a.km - b.km);
       const at = (km, k) => { if (km <= pts[0].km) return pts[0][k] - (pts[0].km - km) * 3600e3 / 8; for (let i = 1; i < pts.length; i++) if (km <= pts[i].km) { const a = pts[i - 1], b = pts[i]; return a[k] + (b[k] - a[k]) * (km - a.km) / ((b.km - a.km) || 1); } const z = pts[pts.length - 1]; return z[k] + (km - z.km) * 3600e3 / 4; };
       m = { fast: (a, b) => at(b, 'f') - at(a, 'f'), slow: (a, b) => at(b, 's') - at(a, 's'), cutAt: km => at(km, 's') };
-    } else m = { fast: (a, b) => (b - a) * 3600e3 / 10, slow: (a, b) => (b - a) * 3600e3 / 4 };
+    }
+    if (!m) { try { m = climbModel(E); } catch (e) { m = null; } }
+    if (!m) m = { fast: (a, b) => (b - a) * 3600e3 / 10, slow: (a, b) => (b - a) * 3600e3 / 4 };
     modelCache.set(E.id, m);
     return m;
   }
@@ -354,7 +413,8 @@
       const due = fit ? fit.due : a.t + legMs(E, a.km, nextPt.km, f);
       // Overdue: past the cut-off there (the Miler, from the pacing table's cut-offs), else past cut-off pace from the last read.
       // (Any other event: its race on the main course, whose cut-offs are the pacing table's.)
-      const mainRace = c && (c.raceKey === 'miler' || (window.GPTTiming && GPTTiming.generic() && E.main && c.course && c.course.main));
+      // (A course on the climb-aware model has its own race's cut-offs: every race at Mt Buller.)
+      const mainRace = c && (c.raceKey === 'miler' || (window.GPTTiming && GPTTiming.generic() && E.main && c.course && c.course.main) || model(E).climb);
       const cut = mainRace && model(E).cutAt ? model(E).cutAt(nextPt.km) : null;
       const latest = cut || a.t + legMs(E, a.km, nextPt.km, 1);
       const grace = Math.max(LATE_MIN * 60e3, (due - from) / 4), moving = !!(gps && !gps.stale && !gps.stopped);
