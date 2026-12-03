@@ -25,6 +25,11 @@
   };
   const kindOf = i => i.source === 'runner' || i.source === 'field' ? 'help' : KINDS[i.kind] ? i.kind : i.severity === 'urgent' ? 'injury' : 'other';
   const QUIET_MIN = { phone: 20, garmin: 30 };  // a crew member not heard from for this long is flagged
+  // The races a sweep's inReach can be named for: the main course and the event's other courses (45km, 36km, 22km...).
+  const RACES = (() => { const out = []; [G].concat((G && G.courses) || []).forEach(c => { if (c && c.label && !out.some(r => r.id === c.id)) out.push({ id: c.id, label: c.label }); }); return out; })();
+  // Kept by the race's name ("45km"), as the Control log shows it.
+  const raceLabel = id => (RACES.find(r => r.id === id) || {}).label || id || '';
+  const tagText = g => g ? [raceLabel(g.race), g.note].filter(Boolean).join(' · ') : '';
 
   // ---------- state ----------
   const incidents = new Map();
@@ -102,7 +107,12 @@
       if (j.log.length) { const ids = new Set(log.map(l => l.id)); log = j.log.filter(l => !ids.has(l.id)).concat(log).sort((a, b) => b.id - a.id).slice(0, 500); }
       if (!readQ().length) log = log.filter(l => !l.pending);
       since = j.now - 3000; lastOk = now(); lastErr = '';
-      if (j.live) { live = j.live; live.now = j.now; }
+      if (j.live) {
+        live = j.live; live.now = j.now;
+        // inReach units named by HQ (Settings): shown by their race and note everywhere, the device's own name kept too.
+        const tags = live.unit_tags || {};
+        (live.field || []).forEach(f => { const g = tags[f.id], t = tagText(g); f.device = f.name; if (t) { f.name = t; f.tag = g; } });
+      }
       if (j.incidents.length || j.log.length) render(); else { tick(); status(); renderCrew(); renderSettings(); renderMap(); }
       alarm();
       // The bib log line on entries with a bib.
@@ -589,7 +599,7 @@
       const km = fieldKm(f), q = quiet(f);
       return `<div class="hq-crew${f.sos ? ' sos' : q ? ' quiet' : ''}" data-crew="${esc(f.id)}"><span class="hq-dot ${f.src === 'garmin' ? 'garmin' : 'phone'}"></span>
         <span class="hq-crew-name"><b>${f.sos ? 'SOS: ' : ''}${esc(f.name)}</b><small>${km != null ? 'km ' + km.toFixed(1) + ' ' + esc(placeAt(km)) : 'off the course'}</small></span>
-        <span class="hq-crew-st">${q ? '<b>Quiet</b> ' : ''}${ageOf(f.t)}<small>${f.src === 'garmin' ? 'inReach' : f.src === 'apk' ? 'Android app' : 'phone'}${f.bat != null ? ' · ' + Math.round(f.bat * 100) + '%' : ''}</small></span></div>`;
+        <span class="hq-crew-st">${q ? '<b>Quiet</b> ' : ''}${ageOf(f.t)}<small>${f.src === 'garmin' ? (f.tag ? esc(String(f.device).replace(/ \(inReach\)$/, '')) + ' inReach' : 'inReach') : f.src === 'apk' ? 'Android app' : 'phone'}${f.bat != null ? ' · ' + Math.round(f.bat * 100) + '%' : ''}</small></span></div>`;
     }).join('') + `<p class="hq-note">Blue: field phones. Purple: inReach. Quiet: not heard from in ${QUIET_MIN.phone} min (phones) or ${QUIET_MIN.garmin} min (inReach).</p>`;
     el.querySelectorAll('[data-crew]').forEach(r => r.addEventListener('click', () => {
       const f = F.find(x => x.id === r.dataset.crew); if (f && map) { map.setView([f.lat, f.lon], Math.max(map.getZoom(), 14)); $('rcMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -621,7 +631,7 @@
     ((live && live.field) || []).forEach(f => {
       const old = (live.now || now()) - f.t > 15 * 60000, gk = fieldKm(f);
       L.marker([f.lat, f.lon], { zIndexOffset: f.sos ? 900 : 300, icon: L.divIcon({ className: '', html: `<div class="rc-phone${old ? ' old' : ''}${f.src === 'garmin' ? ' garmin' : ''}${f.sos ? ' sos' : ''}">${f.sos ? 'SOS ' : ''}${esc(f.name)}</div>`, iconSize: [0, 0], iconAnchor: [0, 9] }) })
-        .bindPopup(`<b>${esc(f.name)}</b> · ${f.src === 'garmin' ? 'Garmin inReach' : 'field phone'}${f.sos ? '<br><b style="color:#c62828">In SOS (emergency declared on the device)</b>' : ''}<br>${gk != null ? 'km ' + gk.toFixed(1) + '<br>' : ''}Position ${ageOf(f.t)}${f.acc ? ', GPS ±' + Math.round(f.acc) + ' m' : ''}${f.bat != null ? '<br>Battery ' + Math.round(f.bat * 100) + '%' : ''}${f.ev ? '<br>' + esc(f.ev) : ''}`).addTo(layer);
+        .bindPopup(`<b>${esc(f.name)}</b> · ${f.src === 'garmin' ? 'Garmin inReach' + (f.tag ? ' ' + esc(String(f.device).replace(/ \(inReach\)$/, '')) : '') : 'field phone'}${f.sos ? '<br><b style="color:#c62828">In SOS (emergency declared on the device)</b>' : ''}<br>${gk != null ? 'km ' + gk.toFixed(1) + '<br>' : ''}Position ${ageOf(f.t)}${f.acc ? ', GPS ±' + Math.round(f.acc) + ' m' : ''}${f.bat != null ? '<br>Battery ' + Math.round(f.bat * 100) + '%' : ''}${f.ev ? '<br>' + esc(f.ev) : ''}`).addTo(layer);
     });
   }
 
@@ -670,7 +680,7 @@
     const el = $('hqSettings'); if (!el || !live || !settingsOpen) return;
     const a = document.activeElement;
     if (a && el.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;  // someone's typing in it
-    const key = JSON.stringify([live.help_on, live.field_code, live.notices, live.garmin, live.faults, live.alerts, faults && faults.map(f => [f.sig, f.n]), noticeDraft]);
+    const key = JSON.stringify([live.help_on, live.field_code, live.notices, live.garmin, live.faults, live.alerts, faults && faults.map(f => [f.sig, f.n]), noticeDraft, live.unit_tags, (live.units_known || []).map(u => u.id)]);
     if (key === liveKey) return;
     liveKey = key;
     const N = live.notices || [], fa = live.faults || { n: 0 };
@@ -716,6 +726,13 @@
       document.activeElement && document.activeElement.blur();
       postLive('/rc/settings', { patch: { field_code: v } });
     });
+    el.querySelectorAll('form[data-unit]').forEach(f => f.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!needName()) return;
+      const race = f.querySelector('select').value, note = f.querySelector('input').value.trim().slice(0, 30);
+      document.activeElement && document.activeElement.blur();
+      postLive('/rc/settings', { patch: { unit_tag: { id: f.dataset.unit, race, note } } });
+    }));
     $('rcTracks').addEventListener('click', downloadTracks);
     $('rcExport').addEventListener('click', exportCSV);
     if ($('rcFaults')) $('rcFaults').addEventListener('click', () => { if (faults) { faults = null; liveKey = ''; renderSettings(); } else api('/rc/faults').then(j => { faults = j.faults || []; liveKey = ''; renderSettings(); }).catch(e => { lastErr = e.message; status(); }); });
@@ -731,7 +748,13 @@
       : !g.last ? 'The Worker is reading MapShare; no points in the last 24 hours.'
       : now() - g.last < 6 * 3600e3 ? 'On the map in purple. Last inReach point ' + ageOf(g.last) + '.'
       : 'Last inReach point ' + new Intl.DateTimeFormat('en-AU', { timeZone: 'Australia/Melbourne', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(g.last) + ': older than 6 hours, so not on the map. They show once tracking is on.';
-    return `<h4>Sweeps' Garmin inReach</h4><div class="rc-switch"><span class="rc-small">${state}</span>${M ? `<a class="btn small" href="${esc(M)}" target="_blank" rel="noopener">MapShare</a>` : ''}</div>`;
+    // Name each unit for its race (and a note, e.g. "Back sweep"), so the map and the Crew list say which sweep is where.
+    const U = (live && live.units_known) || [], T = (live && live.unit_tags) || {};
+    const units = U.length ? `<p class="rc-small">Name each unit for the race it's sweeping. The map and the Crew list then show the race and note instead of the device's name.</p>` + U.map(u => {
+      const g = T[u.id] || {}, dev = String(u.name || '').replace(/ \(inReach\)$/, '');
+      return `<form class="rc-logform rc-unit" data-unit="${esc(u.id)}"><span class="rc-unit-dev">${esc(dev)}</span><select aria-label="Race for ${esc(dev)}"><option value="">No race</option>${RACES.map(r => `<option value="${esc(r.label)}"${g.race === r.label || g.race === r.id ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}</select><input type="text" maxlength="30" autocomplete="off" placeholder="Note, e.g. Back sweep" value="${esc(g.note || '')}" aria-label="Note for ${esc(dev)}"><button class="btn small" type="submit">Save</button></form>`;
+    }).join('') : (g.on ? '<p class="rc-small">The units can be named here once each has sent a point (tracking on, even for a test).</p>' : '');
+    return `<h4>Sweeps' Garmin inReach</h4><div class="rc-switch"><span class="rc-small">${state}</span>${M ? `<a class="btn small" href="${esc(M)}" target="_blank" rel="noopener">MapShare</a>` : ''}</div>${units}`;
   }
   // A new help request sounds HQ (three short tones), once for each.
   function alarm() {
