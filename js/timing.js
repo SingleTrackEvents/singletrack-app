@@ -58,13 +58,21 @@
   // Every km where the course passes a stop (the out and back to Jimmy Creek passes it twice), lowest first.
   const kmsAt = (E, km) => [km].concat(E.revisits(E.idxAtKm(km), 60).map(i => E.route[i][2])).sort((a, b) => a - b);
   const pointCache = new Map();
-  function pointFor(label, E, race) {
-    const key = E.id + '|' + (race ? race.id : '') + '|' + label;
+  // A tracking.chipPoints entry can give one km for every course ({ km: 99.5 }, course: '14k' for that course), or
+  // a km for each race or course that crosses it ({ km: { '45k': 17.55, '22k': 8.35 }, name: 'Mt Stirling (way back)' }):
+  // exactly there, and not a timing point at all for a race it doesn't list (SKIP).
+  const SKIP = { skip: true };
+  function pointFor(label, E, race, rkey) {
+    const key = E.id + '|' + (race ? race.id : '') + '|' + (rkey || '') + '|' + label;
     if (pointCache.has(key)) return pointCache.get(key);
     const n = norm(label);
     let hit = null;
     const over = T.chipPoints && Object.entries(T.chipPoints).find(([k]) => norm(k) === n);
-    if (over) { const o = over[1]; const EE = o.course ? G.course(o.course) : E; hit = { name: label, km: +o.km, kms: kmsAt(EE, +o.km) }; }
+    if (over && over[1].km && typeof over[1].km === 'object') {
+      const o = over[1], k = o.km[rkey] != null ? o.km[rkey] : o.km[E.id];
+      hit = k == null ? SKIP : { name: o.name || label, km: +k, kms: [+k], exact: true };
+    }
+    else if (over) { const o = over[1]; const EE = o.course ? G.course(o.course) : E; hit = { name: o.name || label, km: +o.km, kms: kmsAt(EE, +o.km) }; }
     else if (/^(start|starttime|start time)$/.test(n)) hit = { name: 'Start', km: startKm(E, race), kms: [startKm(E, race)] };
     else if (/^finish/.test(n)) hit = { name: 'Finish', km: finishKm(E, race), kms: [finishKm(E, race)] };
     else {
@@ -92,9 +100,10 @@
     const R = window.GPT_RACES, ids = Object.keys(R.stages), main = G.id;
     const t = {};
     ids.forEach(id => {
-      const st = R.stages[id], race = (R.races || []).find(r => r.stages.length === 1 && r.stages[0] === id);
-      const onMain = !st.course || st.course === main || st.course === '100', other = !onMain && G.courses && G.courses.find(c => c.id === st.course);
-      t[id] = onMain || other ? ['', id, race ? race.short : st.label].concat(other ? [st.course] : []) : null;
+      // The course is named on the stage (Buffalo) or on its race (Buller).
+      const st = R.stages[id], race = (R.races || []).find(r => r.stages.length === 1 && r.stages[0] === id), cid = st.course || (race && race.course);
+      const onMain = !cid || cid === main || cid === '100', other = !onMain && G.courses && G.courses.find(c => c.id === cid);
+      t[id] = onMain || other ? ['', id, race ? race.short : st.label].concat(other ? [cid] : []) : null;
     });
     return gtable = t;
   }
@@ -153,7 +162,7 @@
     for (const rd of reads) {
       if (!rd.c) continue;
       const p = pointFor(rd.label, G, null);
-      if (!p || p.name === 'Start' || p.name === 'Finish') continue;
+      if (!p || p.skip || p.name === 'Start' || p.name === 'Finish') continue;
       STAGES.forEach((s, i) => { const r = contestFor(s, '').race; if (r && p.kms[0] > startKm(G, r) + 0.3 && p.kms[0] < finishKm(G, r) - 0.3) k = Math.max(k, i); });
     }
     return k < 0 ? null : STAGES[k];
@@ -284,6 +293,7 @@
       let m = low.match(/(\d{1,3})\s*(?:-|–|—|to)\s*(\d{1,3})/);
       if (m && +m[1] < +m[2] && +m[2] < 130) { const hit = AGE_GROUPS.find(x => x.lo === +m[1] && x.hi === +m[2]); return hit ? groupText(hit) : m[1] + ' to ' + m[2]; }
       if ((m = low.match(/(\d{2,3})\s*(?:\+|plus|and over|& over|and up)/))) { const hit = AGE_GROUPS.find(x => x.lo === +m[1] && x.hi >= 120); return hit ? groupText(hit) : m[1] + ' and over'; }
+      if ((m = low.match(/(\d{1,2})\s*(?:&|and)\s*under\b/))) return 'under ' + (+m[1] + 1);
       if ((m = low.match(/(?:^|\b)(?:u|under)\s*(\d{1,3})\b/))) { const hit = AGE_GROUPS.find(x => x.lo <= 0 && x.hi === +m[1] - 1); return hit ? groupText(hit) : 'under ' + m[1]; }
       // Any other name that is plainly an age group is shown as it is; "Solo" or "Pairs" in a Division column isn't one.
       if (/\b(junior|youth|senior|veteran|vet|master|masters|super ?vet|legend|legends|open)\b/.test(low) && g.length <= 24) return g;
@@ -374,7 +384,7 @@
       // Keyed by name and km: "Start" and "Finish" are a different place for each race (the 50k finishes at Halls Gap,
       // the Miler at Dunkeld), so their reads mustn't be counted together.
       const ptKey = p => E.id + '|' + p.name + '|' + p.kms[0].toFixed(2);
-      const pointOf = rd => { const p = pointFor(rd.label, E, race); if (!p) unmatched.add(rd.label); else { matched.add(rd.label); const key = ptKey(p); if (!pts.has(key)) pts.set(key, { name: p.name, course: E, km: p.kms[0], n: 0, lastT: 0 }); } return p; };
+      const pointOf = rd => { const p = pointFor(rd.label, E, race, ct.key); if (p === SKIP) { matched.add(rd.label); return null; } if (!p) unmatched.add(rd.label); else { matched.add(rd.label); const key = ptKey(p); if (!pts.has(key)) pts.set(key, { name: p.name, course: E, km: p.kms[0], n: 0, lastT: 0 }); } return p; };
       reads.filter(rd => !rd.t).forEach(pointOf);
       const out = [], kmOfBase = new Map();
       let lastKm = -1;
@@ -383,9 +393,9 @@
         if (!p) continue;
         // An In and an Out read at the same aid station are the same spot. Otherwise, a stop the course passes
         // twice (the out and back at Jimmy Creek) is the first passing not yet behind them.
-        const io = inOut(rd.label);
+        const io = p.exact ? { base: '', dir: '' } : inOut(rd.label);
         // (An Out read goes with its In; an In read is a new passing: Clearspot2In is the way back.)
-        let km = io.dir === 'out' && kmOfBase.has(io.base) ? kmOfBase.get(io.base) : (p.kms.find(k => k > lastKm + 0.2) ?? p.kms[p.kms.length - 1]);
+        let km = p.exact ? p.km : io.dir === 'out' && kmOfBase.has(io.base) ? kmOfBase.get(io.base) : (p.kms.find(k => k > lastKm + 0.2) ?? p.kms[p.kms.length - 1]);
         if (io.dir) kmOfBase.set(io.base, km);
         lastKm = Math.max(lastKm, km);
         out.push({ name: p.name + (io.dir === 'out' ? ' (out)' : ''), km, t: rd.t });

@@ -59,6 +59,13 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 
 - **No teal strip under the app.** Android paints the strip under an installed app in the manifest's colours, which the page can't change, so the SingleTrack app showed SingleTrack teal under every event's dark header. Its manifest colours are now charcoal, like ST Staff's (the icon stays teal). Phones already installed pick it up when Chrome next updates the app.
 
+## Done (3 December 2026): build 47
+
+- **Chip timing at Mt Buller.** Living It Live's RaceResult list (Toph, 3 December) is read through the Worker's `/timing/` relay, with the secret `TIMING_URL_BULLER_2026` on `singletrack-live`. Checked through the relay: 215 runners in the 45K, 36K, 22K, 5K and 2K contests. The timing points (StirlingOut, StirlingBack, Mirrimbah, Village.ToD, Announcer) are set at their km on each course in `tracking.chipPoints`. The 5km and 2km have no course in the app, so their runners aren't placed.
+- **A timing point can sit at a different km on each course,** or on one course only (`tracking.chipPoints` with a km for each race, `tools/TIMING.md`).
+- **Each race's own course for the chips** when the course is named on the race rather than the stage (Buller). Before this, the 36km and 22km runners were placed on the 45km.
+- **"9 & Under" age groups** show as under 10.
+
 ## Next, for the shared core
 
 | # | What | Why |
