@@ -198,17 +198,20 @@ async function raceControl(req, env, url, c, ctx) {
       db.prepare('SELECT id, t, incident, kind, text, who FROM log WHERE updated > ?1 ORDER BY id DESC LIMIT 500').bind(since),
       // The line to the phones, whole each time (it's small): the switches, the notices showing, the field phones
       // heard from in the last 6 hours, and how many kinds of fault the phones have reported.
-      db.prepare("SELECT k, v FROM settings WHERE k IN ('help_on', 'field_code', 'med_code', 'garmin_last', 'garmin_err')"),
+      db.prepare("SELECT k, v FROM settings WHERE k IN ('help_on', 'field_code', 'med_code', 'garmin_last', 'garmin_err', 'unit_tags')"),
       db.prepare('SELECT id, data, created, until FROM notices WHERE cleared IS NULL AND (until IS NULL OR until > ?1) ORDER BY created DESC LIMIT 20').bind(now),
       db.prepare('SELECT id, name, data, t FROM field_pos WHERE t > ?1 ORDER BY name LIMIT 200').bind(now - 6 * 3600e3),
       db.prepare('SELECT COUNT(*) AS n, MAX(last) AS last, SUM(n) AS hits FROM faults'),
       db.prepare('SELECT COUNT(*) AS n FROM push_subs'),
-      db.prepare('SELECT id, incident, field_id, name, data, t, state, st_t FROM transport WHERE t > ?1 ORDER BY t DESC LIMIT 100').bind(now - 24 * 3600e3)
+      db.prepare('SELECT id, incident, field_id, name, data, t, state, st_t FROM transport WHERE t > ?1 ORDER BY t DESC LIMIT 100').bind(now - 24 * 3600e3),
+      // Every inReach unit the Worker has heard from (any time), so HQ can name them before they're out on the course.
+      db.prepare("SELECT id, name, t FROM field_pos WHERE id LIKE 'garmin-%' ORDER BY name LIMIT 60")
     ];
     // A board that's open is a board that's watched: help requests from the phones are only taken while one is.
     if (now - mem(db).rcBeat > 45e3) { mem(db).rcBeat = now; ops.push(setSetting(db, 'rc_seen', now, now)); }
-    const [inc, units, log, st, nt, fp, fa, ps, tr] = await db.batch(ops);
+    const [inc, units, log, st, nt, fp, fa, ps, tr, gu] = await db.batch(ops);
     const S = Object.fromEntries(st.results.map(r => [r.k, r.v]));
+    let tags = {}; try { tags = JSON.parse(S.unit_tags || '{}') || {}; } catch (e) { }
     return json({
       now,
       incidents: inc.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, num: r.num, updated: r.updated, version: r.version })),
@@ -220,7 +223,8 @@ async function raceControl(req, env, url, c, ctx) {
         notices: nt.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, t: r.created, until: r.until })),
         field: fp.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, name: r.name, t: r.t })),
         faults: fa.results[0] || { n: 0 }, alerts: (ps.results[0] || {}).n || 0,
-        transport: tr.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, incident: r.incident, field_id: r.field_id, name: r.name, t: r.t, state: r.state, st_t: r.st_t }))
+        transport: tr.results.map(r => Object.assign(JSON.parse(r.data), { id: r.id, incident: r.incident, field_id: r.field_id, name: r.name, t: r.t, state: r.state, st_t: r.st_t })),
+        unit_tags: tags, units_known: gu.results.map(r => ({ id: r.id, name: r.name, t: r.t }))
       }
     });
   }
@@ -347,6 +351,17 @@ async function raceControl(req, env, url, c, ctx) {
       const code = p.med_code.trim().slice(0, 20);
       if (code && !/^[A-Za-z0-9-]{4,20}$/.test(code)) return json({ error: 'A medical code is 4 to 20 letters or numbers' }, 400);
       ops.push(setSetting(db, 'med_code', code, now), addLog(null, 'settings', code ? 'Medical log: medical code set' : 'Medical log: medical code removed'));
+    }
+    // An inReach unit's race and note ({ id, race, note }; both blank takes the name off), so HQ knows which sweep is
+    // on which race. One unit at a time, merged into the rest, so two HQ screens naming different units don't clash.
+    if (p.unit_tag && typeof p.unit_tag === 'object') {
+      const id = clip(String(p.unit_tag.id || ''), 60), race = clip(String(p.unit_tag.race || ''), 20).trim(), note = clip(String(p.unit_tag.note || ''), 30).trim();
+      if (!/^garmin-[a-z0-9-]+$/.test(id)) return json({ error: 'Bad unit' }, 400);
+      let tags = {}; try { tags = JSON.parse((await getSetting(db, 'unit_tags')) || '{}') || {}; } catch (e) { }
+      if (race || note) tags[id] = { race, note }; else delete tags[id];
+      if (Object.keys(tags).length > 60) return json({ error: 'Too many units named' }, 400);
+      const label = [race, note].filter(Boolean).join(', ');
+      ops.push(setSetting(db, 'unit_tags', JSON.stringify(tags), now), addLog(null, 'settings', 'inReach ' + id.replace(/^garmin-/, '') + (label ? ': ' + label : ': name taken off')));
     }
     if (ops.length) await db.batch(ops);
     return json({ ok: true });

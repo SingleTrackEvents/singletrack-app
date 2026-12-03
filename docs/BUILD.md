@@ -81,6 +81,10 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 - **Fitted splits on every race**, not only the main one: when a runner is due at their next timing point comes from last year's fit wherever the event's `splits.js` has their race.
 - **Next year's splits from this year's chip times** (`tools/fit_splits.mjs`): for every race, the share of a finisher's time used to reach each timing point, fitted to finish time, written to next year's pack. Tried on a made-up Buller field from the real start list: the median error at a timing point from a runner's finish time fell from about 2.5 minutes (even spread by km) to under 1. `tools/archive_race.mjs --event` downloads an event's race archive from the shared Worker. Both are now steps in "After an event" (`tools/SINGLETRACK_WORKER.md`).
 
+## Done (3 December 2026, later): build 51
+
+- **Name the sweeps' inReach units on Control.** In Settings, under Sweeps' Garmin inReach, each unit the Worker has heard from gets a race (from the event's courses) and an optional note, such as "Back sweep". The map, the Crew list and the nearest-crew lines then show "45km · Back sweep", with the device's own name underneath. The names are kept on the Worker (`unit_tags` in the event's settings, set with `/rc/settings`), so every Control screen sees them, and each change goes in the Control log. A unit can be named once it has sent a point, so turn tracking on for a minute before the race.
+
 ## Next, for the shared core
 
 | # | What | Why |
