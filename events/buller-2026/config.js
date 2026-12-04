@@ -3,7 +3,7 @@
 // aid stations and a hand bib log.
 window.GPT100_CONFIG = {
   event: 'Mt Buller SkyRun',
-  // Response base. Keys match the drive_<key>_s fields on each access point (none have drive times yet).
+  // Response base. Keys match the drive_<key>_s fields on each access point (drive times from tools/drive_routes.py, 4 December 2026: 4WD, by Corn Hill Road).
   bases: [
     { key: 'mb', name: 'Mt Buller Village', color: '#c0392b' }
   ],
