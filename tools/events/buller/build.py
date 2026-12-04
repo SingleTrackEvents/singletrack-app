@@ -105,6 +105,18 @@ def main(folder):
         access('Mirimbah Park aid station', i_mir),
         access(VILLAGE + ' (Finish)', len(r45) - 1),
     ]
+    # Keep what was added to course.js by hand: the road access points from OpenStreetMap and the 2025 Risk Assessment
+    # (4 December 2026, the ones with "src"), and the notes, gates, drive times and what3words on the points above.
+    try:
+        import re
+        old = json.loads(re.search(r'window\.GPT100_DATA = (\{.*\});', open(os.path.join(DATA, 'course.js')).read(), re.S).group(1))
+        for a in acc:
+            o = next((x for x in old['access'] if x['name'] == a['name']), None)
+            if o: a.update({k: v for k, v in o.items() if k.startswith('drive') or k in ('w3w', 'note', 'gated')})
+        acc += [x for x in old['access'] if x.get('src')]
+        acc.sort(key=lambda a: a['trail_km'])
+    except (OSError, AttributeError, ValueError):
+        pass
     course = {'name': 'Mt Buller SkyRun 45km', 'label': '45km', 'total_km': round(r45[-1][2], 1), 'total_ascent_m': up,
               'bases': {'mb': [start[1], start[0]]}, 'route': r45, 'access': acc, 'crossings': [], 'bases_w3w': {}}
     js('course.js', 'GPT100_DATA', course, """// Mt Buller SkyRun 2026, the 45km (the main course): route [lat, lon, km, height m], the response base (the village),

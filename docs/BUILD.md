@@ -85,6 +85,11 @@ What's built on the shared core so far, and what's next. The scope is [SCOPE.md]
 
 - **Name the sweeps' inReach units on Control.** In Settings, under Sweeps' Garmin inReach, each unit the Worker has heard from gets a race (from the event's courses) and an optional note, such as "Back sweep". The map, the Crew list and the nearest-crew lines then show "45km · Back sweep", with the device's own name underneath. The names are kept on the Worker (`unit_tags` in the event's settings, set with `/rc/settings`), so every Control screen sees them, and each change goes in the Control log. A unit can be named once it has sent a point, so turn tracking on for a minute before the race.
 
+## Done (4 December 2026): build 52
+
+- **Mt Buller road access points.** Five more places a vehicle can reach the course, from the 2025 Risk Assessment (Annex 1, vehicle access) and every road and track in OpenStreetMap within 150 m of the five courses: Corn Hill Road car park (45km km 1.4), Howqua Gap on Circuit Road (km 4.2), Craig's Hut car park (km 12.8), the Circuit Road crossing at River Spur (km 21.3) and the Mt Buller summit car park (km 40.7). Each has a note on the road in (sealed, gravel or 4WD, and when it's open) and a stored what3words. The 36km, 22km and 5km pick them up where they pass within 60 m. Mt Stirling is marked gated (locked gates on Howqua Gap Trail near the summit) and Mirimbah notes the Mt Buller Road crossing. `tools/events/buller/build.py` keeps them on a rebuild.
+- **Still to do: drive times.** Find only offers a way out with a drive time from a base, and no Buller point has one yet. The router (`tools/drive_routes.py`) sends every Mt Stirling side drive up Corn Hill Road, which OpenStreetMap marks 4WD only; the 2WD way is down to Mirimbah and up Stirling Road to Telephone Box Junction, and the router can't find it. To confirm which way the response vehicles go, then apply with `tools/apply_drive_routes.py`.
+
 ## Next, for the shared core
 
 | # | What | Why |
