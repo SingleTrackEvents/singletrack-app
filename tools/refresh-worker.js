@@ -1068,6 +1068,26 @@ async function liveApi(req, env, url, c, ctx) {
     return json({ ok: true, saved });
   }
 
+  // The sweeps' inReach units for the field app's map: with the team code, or an Aid Station Manager's station code.
+  // Each with HQ's name for it (race and note, set in Control's Settings) and whether it's in SOS. Asking also reads
+  // MapShare (at most once a minute), so the units move on the phones even when no Control board is open. Only a
+  // wrong code counts against the phone (12 in 10 minutes), so a room of phones on one connection isn't held up.
+  if (path === '/field/units') {
+    const bad = await db.prepare('SELECT n, t FROM rate WHERE k = ?1').bind('ubad:' + ip).first();
+    if (bad && now - bad.t < 10 * 60e3 && bad.n >= 12) return json({ error: 'Too many tries. Wait 10 minutes.' }, 429);
+    const [fc, sc] = await Promise.all([getSetting(db, 'field_code'), getSetting(db, 'stn_codes')]), code = txt(b.code, 20).toLowerCase();
+    let codes = {}; try { codes = JSON.parse(sc || '{}') || {}; } catch (e) { }
+    if (!code || !((fc && sameText(code, fc.toLowerCase())) || Object.values(codes).some(c => sameText(code, String(c).toLowerCase())))) {
+      await allow(db, 'ubad:' + ip, 12, 10 * 60e3);
+      return json({ error: fc ? 'That team code isn\'t right' : hqName(env) + ' hasn\'t set a team code yet' }, 401);
+    }
+    await Promise.race([garminPoll(env, db, now).catch(e => console.log('garmin: ' + e.message)), new Promise(r => setTimeout(r, 8000))]);
+    const [r, tg] = await Promise.all([db.prepare("SELECT id, name, data, t FROM field_pos WHERE id LIKE 'garmin-%' AND t > ?1 ORDER BY name LIMIT 60").bind(now - 12 * 3600e3).all(), getSetting(db, 'unit_tags')]);
+    let tags = {}; try { tags = JSON.parse(tg || '{}') || {}; } catch (e) { }
+    return json({ now, units: r.results.map(x => { const d = JSON.parse(x.data), g = tags[x.id] || {};
+      return { id: x.id, name: String(x.name).replace(/ \(inReach\)$/, ''), race: g.race || '', note: g.note || '', lat: d.lat, lon: d.lon, t: x.t, sos: !!d.sos }; }) });
+  }
+
   // A field phone's position, for the board's map. The team code is set on the board and given out at the briefing.
   // A vehicle's phone: its transport jobs, and its answer to one (onway, arrived, cant).
   if (path === '/field/jobs' || path === '/field/job') {

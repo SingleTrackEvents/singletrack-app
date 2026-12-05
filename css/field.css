@@ -299,3 +299,17 @@ details > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 .stn-calls .stn-call000 { background: #b3261e; border-color: #b3261e; color: #fff; }
 .stn-calls .stn-out { margin-top: 10px; }
 .field .rn-nav button span { font-size: 12px; }
+/* A request's state on the Station tab (js/station.js): the latest one big at the top of the Ask card. */
+.req-box { display: block; margin: 6px 0 12px; padding: 12px 14px; border-radius: 10px; border: 2px solid; line-height: 1.35; }
+.req-box b { display: block; font-size: 18px; }
+.req-box-what { display: block; font-size: 16px; font-weight: 600; margin: 2px 0; }
+.req-box small { display: block; font-size: 14px; opacity: .85; }
+.req-box.sent { background: #fff4e0; border-color: #e8710a; color: #5a2c00; }
+.req-box.way { background: #e3f4e4; border-color: #2e7d32; color: #12401a; }
+.req-box.done { background: #eef1ee; border-color: #9e9e9e; color: #333; }
+.req-box.wait { background: #fde8e8; border-color: #c62828; color: #5f1010; }
+.req-pill { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; color: #fff; background: #e8710a; vertical-align: 1px; }
+.req-pill.way { background: #2e7d32; } .req-pill.done { background: #8a8a8a; } .req-pill.wait { background: #c62828; }
+/* The sweeps' inReach units on the Map tab (js/field.js), in the same purple as Control. */
+.fd-inreach { margin: 6px 2px 0; }
+.fd-unit-key { transform: none; margin-right: 4px; vertical-align: 1px; }

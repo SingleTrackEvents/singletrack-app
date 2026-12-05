@@ -54,10 +54,56 @@
     try {
       const j = await api('/rc/stn' + (since ? '?since=' + since : '')), m = new Map(rows.map(x => [x.id, x]));
       (j.rows || []).forEach(x => m.set(x.id, x)); rows = [...m.values()]; codes = j.codes || {}; if (j.now) since = j.now - 120000; err = ''; loadedAt = Date.now();
-      if (!MED) { const c = await api('/rc/care'); wds = (c.care || []).filter(x => x.kind === 'wd'); }
+      if (!MED && shown) { const c = await api('/rc/care'); wds = (c.care || []).filter(x => x.kind === 'wd'); }
     } catch (e) { err = e.message; }
-    render();
+    render(); reqAlert();
   }
+  // ---------- a station's request, wherever HQ is looking ----------
+  // A new request sounds HQ (a two-note chime, louder than the log's silence) and puts a bar across the top of every
+  // tab with the station, what they asked for and the answer buttons, and a count on the Stations tab, until someone
+  // answers it. Still waiting after 5 minutes, it chimes once more. The Stations tab is read every 30 seconds in the
+  // background for this, once HQ is unlocked.
+  const heard = new Map();
+  let firstLook = true, bar = null;
+  const waiting = () => rows.filter(x => x.kind === 'request' && (!x.state || x.state === 'sent')).sort((a, b) => a.t - b.t);
+  function chime() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      const ac = new AC();
+      [[0, 660], [0.22, 990], [0.7, 660], [0.92, 990]].forEach(([t, f]) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.3, ac.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t + 0.2); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.22); });
+      setTimeout(() => ac.close().catch(() => { }), 2000);
+    } catch (e) { }
+  }
+  function reqAlert() {
+    const W = waiting(), t = Date.now();
+    let ring = false;
+    W.forEach(r => {
+      const h = heard.get(r.id);
+      if (!h) { heard.set(r.id, { at: t, again: false }); if (!firstLook) ring = true; }
+      else if (!h.again && t - h.at > 5 * 60000) { h.again = true; ring = true; }
+    });
+    firstLook = false;
+    if (ring) chime();
+    // The count on the Stations tab, and in the browser tab's title for a board in the background.
+    const tb = document.querySelector('.tab-btn[data-tab="stations"]');
+    if (tb) { let b = tb.querySelector('.tab-badge'); if (W.length && !b) { b = document.createElement('span'); b.className = 'tab-badge'; tb.appendChild(b); } if (b) { if (W.length) b.textContent = W.length; else b.remove(); } }
+    document.title = document.title.replace(/^\(\d+\) /, ''); if (W.length) document.title = '(' + W.length + ') ' + document.title;
+    const top = document.querySelector('header.top'); if (!top) return;
+    if (!bar) { bar = document.createElement('div'); bar.id = 'stnReqBar'; bar.className = 'req-bar'; bar.setAttribute('role', 'alert'); top.after(bar); bar.addEventListener('click', onBar); }
+    const h = W.map(r => `<div class="req-bar-i"><p><b>Request from ${esc(r.post)}</b> <span>${esc(hm(r.t).replace(/^\w+ /, ''))}${r.who ? ', ' + esc(r.who) : ''}</span><br><span class="req-what">${esc(r.items.join(', ') || 'Help')}${r.note ? ': ' + esc(r.note) : ''}</span></p>
+      <button class="btn small" data-rq="${esc(r.id)}" data-s="onway" type="button">On its way</button><button class="btn small" data-rq="${esc(r.id)}" data-s="done" type="button">Done</button></div>`).join('') +
+      (W.length && !shown ? '<button class="btn small req-bar-go" data-go="1" type="button">Open Stations</button>' : '');
+    if (bar.dataset.h !== h) { bar.dataset.h = h; bar.innerHTML = h; }
+    bar.hidden = !W.length;
+  }
+  async function onBar(e) {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.go) { const tb = document.querySelector('.tab-btn[data-tab="stations"]'); if (tb) tb.click(); return; }
+    b.disabled = true;
+    try { await api('/rc/stn', { request: b.dataset.rq, state: b.dataset.s }); await load(); } catch (x) { err = x.message; b.disabled = false; render(); }
+  }
+  setTimeout(() => { if (BASE && pw()) load(); }, 3000);
+  setInterval(() => { if (!shown && BASE && pw()) load(); }, 30000);
   // One station now: its session, last report and whether a report is overdue. Shared with the Risk tab.
   function status(post, R, t) {
     t = t || (window.GPT && GPT.now ? GPT.now() : Date.now()); R = R || rows;
@@ -92,6 +138,7 @@
         <td>${s.now ? esc(hm(s.now.a)) + ' to ' + esc(hm(s.now.z)) : s.next ? 'Next ' + esc(hm(s.next.a)) : 'Done'}</td>
         <td>${s.last ? esc(hm(s.last.t)) + (s.last.type === 'open' ? ' (opened)' : s.last.type === 'close' ? ' (closed)' : '') + (s.last.note ? '<small>' + esc(s.last.note) + '</small>' : '') : '<span class="muted">None</span>'}</td>
         ${['stock', 'staff', 'crowd'].map(k => `<td>${s.last ? `<span class="sh-lv ${s.last[k]}">${LVQ[k][s.last[k]] || ''}</span>` : ''}</td>`).join('')}${TH ? `<td>${(t => t ? TH.pc(t.pct) + '<small>' + t.through + ' of ' + (t.estimate ? 'about ' : '') + t.total + (t.estimate ? ' (estimate)' : '') + '</small>' : '')(TH.station(s.post))}</td>` : ''}${SK ? `<td>${lastStock(s.post) ? esc(hm(lastStock(s.post).t)) + '<small>' + lowOut(lastStock(s.post)) + '</small>' : '<span class="muted">None</span>'}</td>` : ''}</tr>`).join('')}</tbody></table>
+      ${stockGrid()}
       ${YARD ? (() => { const R = rows.filter(x => x.kind === 'run').sort((a, b) => b.t - a.t), live = R.filter(r => !['delivered', 'received'].includes(runState(r))), y = rows.filter(x => x.kind === 'stock' && x.post === 'Yard').sort((a, b) => b.t - a.t);
         return `<section class="rk-box"><h3>Restock runs${live.length ? ' (' + live.length + ' out)' : ''}</h3><p class="muted">The yard builds and sends these from the field app's Station tab (Yard sign-in).</p>${R.length ? `<ul class="rk-list">${R.slice(0, 12).map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.map(x => (x.qty ? x.qty + ' ' : '') + x.name).join(', '))}<small>${esc(RUNS[runState(r)])}${r.driver ? ' · ' + esc(r.driver) : ''}${r.vehicle ? ' (' + esc(r.vehicle) + ')' : ''}${r.eta ? ' · due ' + esc(hm(r.eta)) : ''} · sent ${esc(hm(r.t))}</small></li>`).join('')}</ul>` : '<p class="muted">No runs yet.</p>'}
           ${y.length ? `<p class="muted">Yard stocktake: ${[...new Set(y.map(x => x.loc))].map(l => { const x = y.find(z => z.loc === l); return '<b>' + esc(l || 'Yard') + '</b> ' + esc(hm(x.t)) + ' ' + lowOut(x); }).join(' · ')}</p>` : ''}</section>`; })() : ''}
@@ -101,6 +148,25 @@
         ${showCodes ? `<table class="care-hq-t"><tbody>${PLACES.map(p => `<tr><td>${esc(p)}</td><td><b>${esc(codes[p] || 'not issued')}</b></td></tr>`).join('')}</tbody></table>` : ''}
         <button class="btn small" id="shShow" type="button">${showCodes ? 'Hide codes' : 'Show codes'}</button> <button class="btn small" id="shIssue" type="button">${PLACES.every(p => codes[p]) ? 'All codes issued' : Object.keys(codes).length ? 'Issue codes for new stations' : 'Issue station codes'}</button></section></div>`;
     bind();
+  }
+  // How much is at each station: every item on the pack lists down the side, each station across, from each
+  // station's latest stocktake (the level they tapped, and their count where they gave one, against what was planned).
+  const SLV = { plenty: 'Plenty', half: 'Half', low: 'Low', out: 'Out' }, STOCK_MS = ((SK && SK.everyMin) || 120) * 60000;
+  function stockGrid() {
+    if (!SK) return '';
+    const ps = [...new Set(STATIONS.filter(p => SK.stations[p]).concat(Object.keys(SK.stations)))];
+    if (!ps.length) return '';
+    const t = window.GPT && GPT.now ? GPT.now() : Date.now(), X = ps.map(p => ({ p, x: lastStock(p), plan: SK.stations[p] || {}, s: status(p, rows, t) }));
+    const items = SK.items.filter(i => X.some(c => c.plan[i.id] || (c.x && c.x.levels[i.id])));
+    const head = c => `<th>${esc(c.p)}<small>${c.x ? 'Stocktake ' + esc(hm(c.x.t).replace(/^\w+ /, '')) + (c.x.who ? ' by ' + esc(c.x.who) : '') : 'No stocktake yet'}${c.s.open && (!c.x || t - c.x.t > STOCK_MS + 15 * 60000) ? ' · <b class="care-hq-bad">overdue</b>' : ''}</small></th>`;
+    const cell = (c, i) => {
+      const lv = c.x && c.x.levels[i.id], n = c.x && c.x.counts && c.x.counts[i.id], pl = c.plan[i.id];
+      if (!lv && !pl) return '<td class="muted">Not sent</td>';
+      return `<td>${lv ? `<span class="stk-lvl ${lv}">${SLV[lv] || esc(lv)}</span>` : '<span class="muted">Not counted</span>'}${n != null ? ` <b>${esc(n)} left</b>` : ''}${pl ? `<small>${n != null ? 'of ' : ''}${esc(pl)} sent</small>` : ''}</td>`;
+    };
+    return `<section class="rk-box"><h3>Stock at each station</h3><p class="muted">From each station's latest stocktake on the field app (every ${Math.round(STOCK_MS / 6e4 / 60 * 10) / 10} hours while open). The level they tapped, their count where they gave one, and how much was sent on the pack list.</p>
+      <div class="stk-grid-wrap"><table class="care-hq-t sh-t stk-grid"><thead><tr><th>Item</th>${X.map(head).join('')}</tr></thead><tbody>
+      ${items.map(i => `<tr><td><b>${esc(i.name)}</b><small>${esc(i.unit)}</small></td>${X.map(c => cell(c, i)).join('')}</tr>`).join('')}</tbody></table></div></section>`;
   }
   // The bib log: each post's count, a bib search, and the runners not logged since (oldest first).
   // An undo only counts at its own post.

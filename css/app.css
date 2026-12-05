@@ -1164,6 +1164,23 @@ body.on-rc .foot { display: none; }
 .sh-t tr.late td { background: rgba(192,57,43,.12); }
 .sh-lv { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; color: #fff; background: #2e7d32; }
 .sh-lv.amber { background: #e8710a; } .sh-lv.red { background: #c62828; }
+.stk-grid-wrap { overflow-x: auto; }
+.stk-grid td, .stk-grid th { white-space: nowrap; }
+.stk-grid th small { font-weight: 400; }
+.stk-lvl { display: inline-block; min-width: 52px; text-align: center; border-radius: 10px; padding: 1px 8px; font-size: 12px; font-weight: 700; color: #fff; background: #2e7d32; }
+.stk-lvl.half { background: #7cb342; } .stk-lvl.low { background: #e8710a; } .stk-lvl.out { background: #c62828; }
+/* A station's request, across the top of every HQ tab until it's answered (js/stations-hq.js). */
+.req-bar { position: relative; z-index: 1060; background: #c62828; color: #fff; animation: req-pulse 1.6s ease-in-out 6; }
+.req-bar[hidden] { display: none; }
+.req-bar-i { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,.3); }
+.req-bar-i p { margin: 0; flex: 1; min-width: 200px; font-size: 15px; line-height: 1.35; }
+.req-bar-i p b { font-size: 13px; letter-spacing: .5px; text-transform: uppercase; }
+.req-bar-i p span { opacity: .85; font-size: 13px; }
+.req-bar .req-what { opacity: 1; font-size: 17px; font-weight: 700; }
+.req-bar .btn { background: #fff; color: #c62828; border-color: #fff; font-weight: 700; }
+.req-bar-go { margin: 8px 14px; }
+@keyframes req-pulse { 50% { background: #8e1b1b; } }
+.tab-badge { display: inline-block; margin-left: 5px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: #c62828; color: #fff; font-size: 11px; line-height: 18px; text-align: center; animation: req-pulse 1.6s ease-in-out infinite; }
 .sh-hold { background: #b3261e; color: #fff; border-radius: 10px; padding: 10px 12px; margin: 10px 0; }
 .sh-hold ul { margin: 6px 0; padding-left: 18px; } .sh-hold li.wait { font-weight: 700; }
 .sh-hold .btn { background: #fff; color: #b3261e; border-color: #fff; }
