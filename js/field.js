@@ -208,14 +208,14 @@
     // A new SOS buzzes the phone once.
     const sk = sos.map(u => u.id + u.t).join(); if (sk && sk !== sosSeen) { try { navigator.vibrate && navigator.vibrate([500, 200, 500, 200, 500]); } catch (e) { } } sosSeen = sk;
     const el = $('fdInreach'); if (!el) return;
-    const read = units.at ? ' Last read ' + tf.format(units.at) + (now - units.at > 5 * 60e3 ? ' (no signal since)' : '') + '.' : '';
+    const read = units.at ? ' Updated ' + tf.format(units.at) + (now - units.at > 5 * 60e3 ? ' (no signal since)' : '') + '.' : '';
     const ask = unitsErr === 'nocode' || /^badcode:/.test(unitsErr);
-    const h = ask ? `<form id="fdUnitForm" class="fd-unitform" autocomplete="off"><span>The sweeps' inReach units show on this map with the team code from ${esc(ST.hq)}. This only shows them: it doesn't share where you are.</span>
-        <input id="fdUnitCode" type="text" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Team code" aria-label="Team code"><button class="btn small" type="submit">Show inReach</button>${/^badcode:/.test(unitsErr) ? `<b class="stk-out">${esc(unitsErr.slice(8))}.</b>` : ''}</form>`
-      : sos.length ? `<b class="stk-out">inReach in SOS: ${esc(sos.map(unitName).join(', '))}.</b> Tell ${esc(ST.hq)}.${read}`
+    const h = ask ? `<form id="fdUnitForm" class="fd-unitform" autocomplete="off"><span><b>See the sweeps on this map.</b> Type the team code from ${esc(ST.hq)} to show the sweeps' inReach trackers. Your own location stays private.</span>
+        <input id="fdUnitCode" type="text" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Team code" aria-label="Team code"><button class="btn small" type="submit">Show the sweeps</button>${/^badcode:/.test(unitsErr) ? `<b class="stk-out">${esc(unitsErr.slice(8))}.</b>` : ''}</form>`
+      : sos.length ? `<b class="stk-out">SOS from ${esc(sos.map(unitName).join(', '))}'s inReach.</b> Tell ${esc(ST.hq)} now.${read}`
       : unitsErr && unitsErr !== 'nosignal' ? esc(unitsErr) + '.'
-      : L2.length ? `<span class="rc-phone garmin fd-unit-key">inReach</span> The sweeps' inReach units (${L2.length}), named as ${esc(ST.hq)} named them. Faded: no point for 30 minutes.${read}`
-      : units.at ? 'No inReach unit has reported in the last 12 hours.' + read : unitsErr === 'nosignal' ? 'No signal to read the inReach units.' : '';
+      : L2.length ? `<span class="rc-phone garmin fd-unit-key">Sweep</span> The sweeps' trackers (${L2.length}). Pale: no update for 30 minutes.${read}`
+      : units.at ? 'No sweep tracker has sent an update in the last 12 hours.' + read : unitsErr === 'nosignal' ? 'No signal to show the sweeps.' : '';
     // Not redrawn under someone typing the code.
     if (el.dataset.h !== h && !(document.activeElement && document.activeElement.id === 'fdUnitCode')) {
       el.dataset.h = h; el.innerHTML = h;
@@ -601,7 +601,7 @@
     }
     if (body.dataset.k === 'form') return;
     body.dataset.k = 'form';
-    body.innerHTML = `<p class="fd-hint">Safety Officers and sweeps: let ${ST.hq} see this phone on its map, so it knows who is nearest when something happens. ${ST.hq} gives out the team code.</p>
+    body.innerHTML = `<p class="fd-hint">Let ${ST.hq} see where you are on its map, so it can send whoever is nearest when something happens. You need a call sign and the team code from ${ST.hq}.</p>
       <form id="fdShareForm" autocomplete="off">
         <label class="fd-label" for="fdShareName">Your call sign</label><input id="fdShareName" type="text" maxlength="24" placeholder="e.g. Sweep 2 or SO Mt Rosea" value="${esc(c.name)}">
         <label class="fd-label" for="fdShareCode">Team code</label><input id="fdShareCode" type="text" maxlength="20" autocapitalize="characters" spellcheck="false" value="${esc(c.code)}">
@@ -905,7 +905,7 @@
       GPTIntro.saveStep(offlineCard),
       () => ({ title: '3. How to use it', html: `<ul class="rn-tablist">
         <li><b>Home</b> Your race at a glance: the race clock, the next cut-offs, Safety Officers on post, and big buttons to the map, cut-offs and Send my location.</li>
-        <li><b>Map</b> A big topo map of your race: its course, aid stations with cut-offs, Safety Officer posts (SO) and, with the team code, the sweeps' inReach units in purple (put the team code in under the map: it doesn't share where you are). Tap <b>◎</b> to find yourself: under the profile you'll see your race km, the next aid station and cut-off, and the way out. Drag the profile or tap the course to see any point.</li>
+        <li><b>Map</b> A big topo map of your race: its course, aid stations with cut-offs, Safety Officer posts (SO) and, with the team code, the sweeps in purple (type the team code under the map; your own location stays private). Tap <b>◎</b> to find yourself: under the profile you'll see your race km, the next aid station and cut-off, and the way out. Drag the profile or tap the course to see any point.</li>
         <li><b>Runners</b> On the map: find a bib, the Runner watch (not moving, off the course, late, tracker quiet), the field by section and the front and tail of each race. Show centres the map on a runner. Tap any runner for how far they are from you, the climb between you, when they'll reach you and their age category.</li>
         <li><b>Where</b> Tap <b>Where am I?</b> for your course km, between which aid stations, and how far off the course you are (and which way the course is). No GPS? Type the km.</li>
         <li><b>Send</b> <b>Send my location</b> or <b>Urgent: casualty here</b> opens WhatsApp with the km, position, map link and nearest vehicle access ready. Add a note, pick the Safety Officer and Rescue Team group (or Event HQ), send. While ${ST.hq} is taking them, the same card can put your location or an urgent casualty straight onto the Control board, and tells you when it's acknowledged.</li>
