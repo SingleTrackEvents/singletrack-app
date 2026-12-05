@@ -313,3 +313,6 @@ details > summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
 /* The sweeps' inReach units on the Map tab (js/field.js), in the same purple as Control. */
 .fd-inreach { margin: 6px 2px 0; }
 .fd-unit-key { transform: none; margin-right: 4px; vertical-align: 1px; }
+.fd-unitform { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.fd-unitform span { flex: 1 1 100%; }
+.fd-unitform input { flex: 1 1 120px; min-height: 40px; font-size: 16px; padding: 0 8px; border: 2px solid var(--line); border-radius: 8px; text-transform: uppercase; }
