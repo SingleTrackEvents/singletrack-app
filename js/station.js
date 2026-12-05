@@ -288,15 +288,29 @@
         <p class="fd-label">Food and drink</p>${chips('stock', LVQ.stock, rep.stock)}<p class="fd-label">Helpers</p>${chips('staff', LVQ.staff, rep.staff)}<p class="fd-label">How busy</p>${chips('crowd', LVQ.crowd, rep.crowd)}
         <input id="stnNote" class="stn-in" maxlength="300" placeholder="Anything else (optional)" value="${esc(rep.note)}">
         <button class="btn primary care-save" id="stnReport" type="button">Send report</button>${ml('stnMsg')}</section>` : ''}
-      ${on('ask') ? `<section class="fd-card"><h2>Ask ${HASYARD ? 'the yard' : esc(ST.hq)}</h2><p class="fd-hint">${HASYARD ? 'The yard answers; ' + esc(ST.hq) + ' sees it too.' : esc(ST.hq) + ' answers here.'}</p>${chips('items', ITEMS.map(i => [i, i]), ask.items, true)}
+      ${on('ask') ? `<section class="fd-card"><h2>Ask ${HASYARD ? 'the yard' : esc(ST.hq)}</h2><p class="fd-hint">${HASYARD ? 'The yard answers; ' + esc(ST.hq) + ' sees it too.' : esc(ST.hq) + ' answers here.'}</p>${reqBox(reqs)}${chips('items', ITEMS.map(i => [i, i]), ask.items, true)}
         <input id="stnAsk" class="stn-in" maxlength="300" placeholder="How much, or what else" value="${esc(ask.note)}"><button class="btn primary" id="stnSendAsk" type="button">Send request</button>${ml('askMsg')}
-        ${reqs.length ? `<ul class="care-list">${reqs.map(r => `<li><b>${esc(r.items.join(', ') || 'Request')}</b>${r.note ? ' ' + esc(r.note) : ''}<small>Sent ${esc(hm(r.t))} · ${r.state === 'done' ? 'done' : r.state === 'onway' ? '<b>on its way</b> (' + esc(hm(r.st_t)) + ')' : 'waiting for ' + esc(TO)}</small></li>`).join('')}</ul>` : ''}</section>` : ''}
+        ${reqs.length ? `<ul class="care-list">${reqs.map(r => `<li><b>${esc(r.items.join(', ') || 'Request')}</b>${r.note ? ' ' + esc(r.note) : ''} ${reqPill(r)}<small>Sent ${esc(hm(r.t))}${r.state === 'onway' || r.state === 'done' ? ' · answered ' + esc(hm(r.st_t)) : ''}</small></li>`).join('')}</ul>` : ''}</section>` : ''}
       ${on('stock') ? stockCard(A, now) : ''}
       ${on('handover') ? `<section class="fd-card"><h2>Shift handover</h2>${hand ? `<p class="fd-hint">Last handover, ${esc(hm(hand.t))}${hand.who ? ' from ' + esc(hand.who) : ''}:</p><p class="stn-hand">${esc(hand.note)}</p>` : '<p class="fd-hint">No handover yet.</p>'}
         <textarea id="stnHand" class="stn-in" rows="3" maxlength="1000" placeholder="For the next shift: what's running low, who's still due, anything to watch">${esc(handover)}</textarea><button class="btn" id="stnSendHand" type="button">Save handover</button></section>` : ''}
       ${callCard()}`;
     if (BIBP.includes(me.post)) drawBibs();
     bind();
+  }
+  // A request's state in plain words: still on this phone (no signal), with HQ waiting for an answer, on its way, done.
+  const unsentReq = r => q.some(x => x.id === r.id);
+  const reqPill = r => unsentReq(r) ? '<span class="req-pill wait">' + (msg ? 'Not sent yet' : 'Sending') + '</span>' : r.state === 'onway' ? '<span class="req-pill way">On its way</span>' : r.state === 'done' ? '<span class="req-pill done">Done</span>' : '<span class="req-pill sent">Waiting for an answer</span>';
+  // The latest request (or the latest answer), big, at the top of the card: so whoever sent it can see at a glance that it went, and when
+  // HQ answers. Gone once it's been done for 15 minutes.
+  function reqBox(reqs) {
+    const act = x => Math.max(x.t, x.state === 'onway' || x.state === 'done' ? x.st_t || 0 : 0), r = reqs.slice().sort((a, b) => act(b) - act(a))[0], now = clk(); if (!r || now - r.t > 4 * 3600e3 || (r.state === 'done' && now - (r.st_t || r.t) > 15 * 60000)) return '';
+    const what = esc(r.items.join(', ') || 'Help') + (r.note ? ': ' + esc(r.note) : '');
+    const [k, h, sub] = unsentReq(r) && !msg ? ['wait', 'Sending to ' + esc(TO) + '…', 'Hold on a moment.'] : unsentReq(r) ? ['wait', 'Not sent yet: no signal', 'It\'s kept on this phone and goes to ' + esc(TO) + ' as soon as there\'s signal. Use the radio if it can\'t wait.']
+      : r.state === 'onway' ? ['way', 'On its way', esc(TO) + ' answered at ' + esc(hm(r.st_t)) + '.']
+      : r.state === 'done' ? ['done', 'Done', esc(TO) + ' marked it done at ' + esc(hm(r.st_t)) + '.']
+      : ['sent', 'Request sent to ' + esc(TO), 'Sent at ' + esc(hm(r.t)) + '. ' + esc(TO) + ' has been alerted. Their answer shows here, and this phone buzzes when it comes.'];
+    return `<div class="req-box ${k}" role="status"><b>${h}</b><span class="req-box-what">${what}</span><small>${sub}</small></div>`;
   }
   function stockCard(A, now) {
     const ids = list(me.post), prev = lastStock(A, me.post), due = prev ? prev.t + STOCK_MS : null, th = thr(me.post);
@@ -433,7 +447,7 @@
     });
     onc('stnSendAsk', 'click', () => {
       if (!ask.items.length && !ask.note.trim()) { say('Tap what you need first.', 'askMsg'); return; }
-      add({ kind: 'request', items: ask.items, note: ask.note.trim() }); Object.assign(ask, { items: [], note: '' }); say('Sent to ' + TO + '. Their answer shows here.', 'askMsg'); render();
+      add({ kind: 'request', items: ask.items, note: ask.note.trim() }); Object.assign(ask, { items: [], note: '' }); render(); const bx = box.querySelector('.req-box'); if (bx && bx.scrollIntoView) bx.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     onc('stnWd', 'click', () => {
       if (!wd.bib) { say('Type their bib number first.', 'wdMsg'); return; }
@@ -450,12 +464,16 @@
   render(); refresh(); flush(); syncRole();
   // Holds and answers come in quickly: every 20 seconds while the app is on screen. A new hold buzzes the phone.
   let seenHolds = new Set(holds().map(h => h.hold)), seenDue = null;
+  // An answer to one of this station's requests (on its way, or done) buzzes the phone once.
+  const reqStates = () => new Map(all().filter(x => x.kind === 'request' && x.post === me.post).map(x => [x.id, x.state || 'sent']));
+  let seenReq = reqStates();
   setInterval(async () => {
     if (document.visibilityState !== 'visible' || !me.post) return;
     // A stocktake coming due buzzes the station's phone once.
     if (!isYard() && list(me.post).length) { const p = lastStock(all(), me.post); if (p && clk() > p.t + STOCK_MS && seenDue !== p.id) { seenDue = p.id; try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch (e) { } } }
     await flush(); await refresh();
     holds().forEach(h => { if (!seenHolds.has(h.hold)) { seenHolds.add(h.hold); try { navigator.vibrate && navigator.vibrate([500, 200, 500, 200, 500]); } catch (e) { } } });
+    const rs = reqStates(); if ([...rs].some(([id, st]) => st !== 'sent' && seenReq.has(id) && seenReq.get(id) !== st)) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } } seenReq = rs;
   }, 20000);
   addEventListener('online', flush);
 })();
