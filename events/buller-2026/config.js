@@ -64,7 +64,7 @@ window.GPT100_CONFIG = {
   // their position with the team code show on the Control board's map (js/live.js, tools/LIVE.md).
   // chipPoints: the list's timing points, at their km on each race's course (the 45km's is in data/course.js, the
   // others in courses.js). Mt Stirling is read on the way up and the way back down; on the 36km and 22km that's either
-  // side of the loop over the summit. Village is the 22km coming back through the village. Announcer is a trackbox
+  // side of the loop over the summit. Village is the 22km coming back through the village. Northside is the Northside Express water point. Announcer is a trackbox
   // about 130 m before the finish, on every course's way in but the 2km's (it finishes from another side).
   planPlaces: {},
   // mapshare: the sweeps' Garmin inReach MapShare page (the MapShare password is asked there). The Worker reads their
@@ -75,6 +75,11 @@ window.GPT100_CONFIG = {
       StirlingBack: { name: 'Mt Stirling (way back)', km: { '45k': 17.55, '36k': 8.36, '22k': 8.35 } },
       Mirrimbah: { name: 'Mirimbah Park aid station', km: { '45k': 32.01, '36k': 22.8 } },
       'Village.ToD': { name: 'Mt Buller Village (22km)', km: { '22k': 16.4 } },
+      // Northside Express (water point, 45km and 36km), added 5 December 2026. Not in the list yet, so every likely
+      // column name is here; the 22km doesn't pass it.
+      Northside: { name: 'Northside Express', km: { '45k': 39.72, '36k': 30.54 } },
+      NorthsideExpress: { name: 'Northside Express', km: { '45k': 39.72, '36k': 30.54 } },
+      'Northside.ToD': { name: 'Northside Express', km: { '45k': 39.72, '36k': 30.54 } },
       Announcer: { name: 'Announcer (before the finish)', km: { '45k': 44.13, '36k': 34.93, '22k': 21.91, '5k': 5.47 } }
     } },
   // what3words API key. It's locked in the what3words dashboard to singletrackevents.github.io,
