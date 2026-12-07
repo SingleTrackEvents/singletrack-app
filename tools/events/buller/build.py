@@ -227,10 +227,10 @@ def main(folder):
     # ---------- GPT100-only data, emptied ----------
     for name, var, note in [('track-grades.js', 'GPT100_TRACK', 'No track grades for Mt Buller yet (the GPT100 used the Parks Victoria grades).'),
                             ('helipads.js', 'GPT100_HELIPADS', 'No helicopter landing sites for Mt Buller yet.'),
-                            ('splits.js', 'GPT_SPLITS', 'No fitted splits: no timing history for Mt Buller in the app yet.'),
                             ('contingency.js', 'GPT100_CONTINGENCY', 'No contingency course.'),
                             ('demo-runners.js', 'GPT100_DEMO', 'No demo runners for Mt Buller yet.')]:
         js(name, var, None, '// ' + note + ' (tools/events/buller/build.py)')
+    # splits.js is not written here: it holds the splits fitted to the 2026 chip times (tools/fit_splits.mjs).
     js('course-w3w.js', 'GPT100_COURSE_W3W', {}, '// No stored what3words along the Buller courses yet: with no signal the apps give the position as numbers.')
     js('access-edits.js', 'GPT100_EDITS', {'custom': [], 'hidden': []}, '// Published access point edits (none for Mt Buller).')
 
