@@ -170,29 +170,21 @@
   setInterval(() => { if (!document.hidden) drawSO(); }, 5 * 60e3);
 
   // ---------- the sweeps' Garmin inReach units (as on Control) ----------
-  // From the Worker's reading of their MapShare, with the team code (put in under the map just for this, which shares
-  // nothing, or the one from Show me on the Control map) or this phone's station code. In purple, named
-  // as HQ named them in Control's Settings (race and note); faded once a unit hasn't reported for 30 minutes, red and
-  // flashing in SOS. Read every minute while the Map tab is open; the last ones read stay on the phone for no signal.
+  // From the Worker's reading of their MapShare, for everyone with the field app: no code, so the sweeps are always on
+  // the map (Buller 2026 debrief). In purple, named as HQ named them in Control's Settings (race and note); faded once a
+  // unit hasn't reported for 30 minutes, red and flashing in SOS. Read every minute while the Map tab is open; the last
+  // ones read stay on the phone for no signal.
   let unitLayer = null, units = rstore.get('units.' + ST.event.id, { at: 0, list: [] }), unitsErr = '', unitsBusy = false, sosSeen = '';
   const UQUIET = 30 * 60e3;
-  const UK = 'unitcode.' + ST.event.id;
-  const unitCode = () => { const c = rstore.get(UK, '') || (LV && LV.field.cfg().code); if (c) return c; try { return (JSON.parse(localStorage.getItem('st.stn.' + ST.event.id + '.me')) || {}).code || ''; } catch (e) { return ''; } };
   const unitName = u => [u.race, u.note].filter(Boolean).join(' · ') || u.name;
   async function loadUnits() {
     if (unitsBusy || !LV || !LV.base() || !map || (window.GPTDemo && GPTDemo.rcBase)) return;
-    const code = unitCode();
-    if (!code) { unitsErr = 'nocode'; drawUnits(); return; }
     unitsBusy = true;
     try {
-      const r = await fetch(LV.base() + '/field/units', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code }), cache: 'no-store' });
+      const r = await fetch(LV.base() + '/field/units', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', cache: 'no-store' });
       const j = await r.json().catch(() => ({}));
       if (r.ok && Array.isArray(j.units)) { units = { at: Date.now(), list: j.units }; rstore.set('units.' + ST.event.id, units); unitsErr = ''; }
-      else {
-        unitsErr = j.error || 'Couldn\'t read the inReach units (' + r.status + ')';
-        // A wrong code put in under the map is forgotten, so the box asks again.
-        if (r.status === 401 && rstore.get(UK, '') === code) { rstore.set(UK, ''); unitsErr = 'badcode:' + unitsErr; }
-      }
+      else unitsErr = j.error || 'Couldn\'t read the sweeps\' trackers (' + r.status + ')';
     } catch (e) { unitsErr = 'nosignal'; }
     unitsBusy = false; drawUnits();
   }
@@ -209,19 +201,11 @@
     const sk = sos.map(u => u.id + u.t).join(); if (sk && sk !== sosSeen) { try { navigator.vibrate && navigator.vibrate([500, 200, 500, 200, 500]); } catch (e) { } } sosSeen = sk;
     const el = $('fdInreach'); if (!el) return;
     const read = units.at ? ' Updated ' + tf.format(units.at) + (now - units.at > 5 * 60e3 ? ' (no signal since)' : '') + '.' : '';
-    const ask = unitsErr === 'nocode' || /^badcode:/.test(unitsErr);
-    const h = ask ? `<form id="fdUnitForm" class="fd-unitform" autocomplete="off"><span><b>See the sweeps on this map.</b> Type the team code from ${esc(ST.hq)} to show the sweeps' inReach trackers. Your own location stays private.</span>
-        <input id="fdUnitCode" type="text" maxlength="20" autocapitalize="characters" spellcheck="false" placeholder="Team code" aria-label="Team code"><button class="btn small" type="submit">Show the sweeps</button>${/^badcode:/.test(unitsErr) ? `<b class="stk-out">${esc(unitsErr.slice(8))}.</b>` : ''}</form>`
-      : sos.length ? `<b class="stk-out">SOS from ${esc(sos.map(unitName).join(', '))}'s inReach.</b> Tell ${esc(ST.hq)} now.${read}`
+    const h = sos.length ? `<b class="stk-out">SOS from ${esc(sos.map(unitName).join(', '))}'s inReach.</b> Tell ${esc(ST.hq)} now.${read}`
       : unitsErr && unitsErr !== 'nosignal' ? esc(unitsErr) + '.'
       : L2.length ? `<span class="rc-phone garmin fd-unit-key">Sweep</span> The sweeps' trackers (${L2.length}). Pale: no update for 30 minutes.${read}`
       : units.at ? 'No sweep tracker has sent an update in the last 12 hours.' + read : unitsErr === 'nosignal' ? 'No signal to show the sweeps.' : '';
-    // Not redrawn under someone typing the code.
-    if (el.dataset.h !== h && !(document.activeElement && document.activeElement.id === 'fdUnitCode')) {
-      el.dataset.h = h; el.innerHTML = h;
-      const f = $('fdUnitForm');
-      if (f) f.onsubmit = e => { e.preventDefault(); const c = $('fdUnitCode').value.trim(); if (!c) return; rstore.set(UK, c); unitsErr = ''; el.dataset.h = ''; loadUnits(); };
-    }
+    if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
     el.hidden = !h;
   }
   setInterval(() => { if (!document.hidden && tab === 'map') loadUnits(); }, 60e3);
@@ -905,7 +889,7 @@
       GPTIntro.saveStep(offlineCard),
       () => ({ title: '3. How to use it', html: `<ul class="rn-tablist">
         <li><b>Home</b> Your race at a glance: the race clock, the next cut-offs, Safety Officers on post, and big buttons to the map, cut-offs and Send my location.</li>
-        <li><b>Map</b> A big topo map of your race: its course, aid stations with cut-offs, Safety Officer posts (SO) and, with the team code, the sweeps in purple (type the team code under the map; your own location stays private). Tap <b>◎</b> to find yourself: under the profile you'll see your race km, the next aid station and cut-off, and the way out. Drag the profile or tap the course to see any point.</li>
+        <li><b>Map</b> A big topo map of your race: its course, aid stations with cut-offs, Safety Officer posts (SO) and the sweeps' inReach trackers in purple. Tap <b>◎</b> to find yourself: under the profile you'll see your race km, the next aid station and cut-off, and the way out. Drag the profile or tap the course to see any point.</li>
         <li><b>Runners</b> On the map: find a bib, the Runner watch (not moving, off the course, late, tracker quiet), the field by section and the front and tail of each race. Show centres the map on a runner. Tap any runner for how far they are from you, the climb between you, when they'll reach you and their age category.</li>
         <li><b>Where</b> Tap <b>Where am I?</b> for your course km, between which aid stations, and how far off the course you are (and which way the course is). No GPS? Type the km.</li>
         <li><b>Send</b> <b>Send my location</b> or <b>Urgent: casualty here</b> opens WhatsApp with the km, position, map link and nearest vehicle access ready. Add a note, pick the Safety Officer and Rescue Team group (or Event HQ), send. While ${ST.hq} is taking them, the same card can put your location or an urgent casualty straight onto the Control board, and tells you when it's acknowledged.</li>

@@ -114,7 +114,12 @@
   }
   // Don't redraw under the manager's thumb: while they're typing, the redraw waits until they leave the box.
   // The bib box is never redrawn (it sits in its own card), so it doesn't hold the rest back.
-  const typing = () => { const a = document.activeElement; return a && a.id !== 'bibIn' && box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); };
+  // A phone often keeps the cursor in a box after the manager has finished (a stocktake count, then the phone in a
+  // pocket), which held every redraw until the app was closed and opened again (Buller 2026). So the wait ends a
+  // minute after the last tap into a box or keystroke.
+  let keyAt = 0;
+  ['input', 'focusin'].forEach(ev => box.addEventListener(ev, () => { keyAt = Date.now(); }));
+  const typing = () => { const a = document.activeElement; return a && a.id !== 'bibIn' && box.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && Date.now() - keyAt < 60e3; };
   function draw() { if (typing()) { held = true; return; } held = false; render(); }
   box.addEventListener('focusout', () => setTimeout(() => { if (held && !typing()) draw(); }, 400));
   async function refresh(now) {
@@ -244,7 +249,7 @@
     const now = clk(), unsent = unsentLine();
     const ps = cpPasses();
     frame(true);
-    topEl.innerHTML = `${holdCards(holds())}<section class="fd-card"><h2>${esc(me.post)}</h2><p class="fd-hint">Signed in: ${esc(me.who)}</p>${unsent}
+    topEl.innerHTML = `${holdCards(holds())}<section class="fd-card"><h2>${esc(me.post)}</h2><p class="fd-hint">Signed in: ${esc(me.who)} <button type="button" class="fd-linkbtn" id="stnRefresh">Refresh</button></p>${unsent}
       ${ps.length ? `<table class="stn-t"><thead><tr><th>Race</th><th>First runner</th><th>Cut-off</th></tr></thead><tbody>${ps.map(p => `<tr class="${p.cut && now > p.cut ? 'past' : ''}"><td>${esc(p.race)}${p.pass ? ' (' + esc(p.pass) + ')' : ''}</td><td>${esc(hm(p.first))}</td><td>${p.cut ? esc(hm(p.cut)) : 'None'}</td></tr>`).join('')}</tbody></table><p class="fd-hint">First runners are the race sheet's prediction.</p>` : ''}
       ${ml('stnMsg')}</section>`;
     restEl.innerHTML = `${wdCard()}${callCard()}`;
@@ -278,7 +283,7 @@
     rep.auto = rep.type || (isOpen ? 'status' : 'open');
     frame(BIBP.includes(me.post));
     topEl.innerHTML = `${holdCards(H)}
-      <section class="fd-card"><h2>${esc(me.post)}</h2><p class="fd-hint">Signed in: ${esc(me.who)}</p>${unsent}
+      <section class="fd-card"><h2>${esc(me.post)}</h2><p class="fd-hint">Signed in: ${esc(me.who)} <button type="button" class="fd-linkbtn" id="stnRefresh">Refresh</button></p>${unsent}
         <p>${openNow ? `Session now: <b>${esc(hm(openNow.a))} to ${esc(hm(openNow.z))}</b>.` : next ? `Next session: <b>${esc(hm(next.a))} to ${esc(hm(next.z))}</b> (in ${dur(next.a - rnow)}).` : 'No more sessions in the plan.'}
           ${th ? '<p class="stn-through">' + thLine(th) + '</p>' : ''}${isOpen ? ` Last report ${esc(hm(last.t))}. ${now > due ? '<b class="stn-late">Report due now.</b>' : 'Next report due ' + esc(hm(due)) + '.'}` : ' Not reported open yet.'}</p>
         ${ps.length ? `<table class="stn-t"><thead><tr><th>Race</th><th>First runner</th><th>Cut-off</th>${th ? '<th>Through</th>' : ''}</tr></thead><tbody>${ps.map(p => `<tr class="${p.cut && rnow > p.cut ? 'past' : ''}"><td>${esc(p.race)}${p.pass ? ' (' + esc(p.pass) + ')' : ''}${p.drop ? '<small>Drop bags</small>' : ''}${p.team ? '<small>Relay change</small>' : ''}${p.pacer ? '<small>Pacers</small>' : ''}</td><td>${esc(hm(p.first))}</td><td>${p.cut ? esc(hm(p.cut)) + (rnow < p.cut && p.cut - rnow < 6 * 3600e3 ? '<small>in ' + dur(p.cut - rnow) + '</small>' : '') : 'None'}</td>${th ? `<td>${thOf(p) ? TH.pc(thOf(p).pct) + '<small>' + thOf(p).through + ' of ' + thOf(p).total + '</small>' : ''}</td>` : ''}</tr>`).join('')}</tbody></table>
@@ -437,6 +442,7 @@
       g.querySelectorAll('.care-chip').forEach(c => c.classList.toggle('on', f === 'items' ? ask.items.includes(c.dataset.v) : (f === 'reason' ? wd.reason : f === 'type' ? rep.auto : rep[f]) === c.dataset.v));
     }));
     const onc = (id, ev, f) => { const el = $(id); if (el) el.addEventListener(ev, f); };
+    onc('stnRefresh', 'click', async () => { say('Refreshing…'); await flush(); await refresh(true); say('Up to date at ' + hm(clk()) + '.'); });
     onc('stnNote', 'input', e => { rep.note = e.target.value; });
     onc('stnAsk', 'input', e => { ask.note = e.target.value; });
     onc('stnBib', 'input', e => { wd.bib = e.target.value.replace(/[^0-9A-Za-z]/g, '').toUpperCase().replace(/^0+(?=.)/, ''); });
@@ -476,4 +482,12 @@
     const rs = reqStates(); if ([...rs].some(([id, st]) => st !== 'sent' && seenReq.has(id) && seenReq.get(id) !== st)) { try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } } seenReq = rs;
   }, 20000);
   addEventListener('online', flush);
+  // Back on screen (from the lock screen or another app), the phone's timers may have slept: catch up straight away
+  // rather than at the next 20 second tick. New timing data redraws the runners through as it comes in.
+  let backAt = 0;
+  const back = () => { if (document.visibilityState !== 'visible' || !me.post || Date.now() - backAt < 5000) return; backAt = Date.now(); flush().then(() => refresh()); };
+  document.addEventListener('visibilitychange', back);
+  addEventListener('pageshow', back);
+  addEventListener('focus', back);
+  if (window.GPTTiming && GPTTiming.onUpdate) GPTTiming.onUpdate(() => { if (me.post) draw(); });
 })();
