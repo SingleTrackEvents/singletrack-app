@@ -307,7 +307,7 @@
     }
     const nx = P.find(p => p.km > here.rk + 0.05), isOff = here.offM > OFF;
     let h = poor + bold(fill(UL('kmOf'), { km: one(here.rk), len: one(fin.km) }), 'rn-km-now');
-    if (isOff) h += ` · <span class="rn-warn">${esc(fill(UL('offBy'), { dist: dist(here.offM) }))}</span><br>${back}<br>${line}`;
+    if (isOff) h += `. <span class="rn-warn">${esc(fill(UL('offBy'), { dist: dist(here.offM) }))}</span><br>${back}<br>${line}`;
     if (nx) {
       // Off the course, the next aid line is for once you're back on it, with no pace or arrival time.
       const j = En.idxAtKm(nx.gk), up = En.climb(here.ic, j), down = En.climb(j, here.ic);
@@ -342,9 +342,9 @@
     if (!map) return;
     meLayer.clearLayers();
     const me = [here.lat, here.lon];
-    if (here.acc) L.circle(me, { radius: here.acc, color: '#1666c9', weight: 1, fillOpacity: .12, interactive: false }).addTo(meLayer);
+    if (here.acc) L.circle(me, { radius: here.acc, color: '#24609e', weight: 1, fillOpacity: .12, interactive: false }).addTo(meLayer);
     if (here.offM > OFF) L.polyline([me, here.cp], { color: '#111', weight: 2, dashArray: '4 6', interactive: false }).addTo(meLayer);
-    (window.GPTHeading ? GPTHeading.marker(me) : L.circleMarker(me, { radius: 9, color: '#fff', weight: 3, fillColor: '#1666c9', fillOpacity: 1 })).bindTooltip('You').addTo(meLayer);
+    (window.GPTHeading ? GPTHeading.marker(me) : L.circleMarker(me, { radius: 9, color: '#fff', weight: 3, fillColor: '#24609e', fillOpacity: 1 })).bindTooltip('You').addTo(meLayer);
     if ($('fdMap').offsetWidth) map.fitBounds(L.latLngBounds([me, here.cp]).pad(0.6), { maxZoom: 15 }); else needFit = true;
   }
   // Share my location: the race, km and position, by text or WhatsApp (the phone's share sheet).
@@ -376,8 +376,8 @@
     if (now < t0) {
       const ms = t0 - now, d = Math.floor(ms / 864e5);
       count = d >= 1 ? `${d} day${d > 1 ? 's' : ''} to go` : `Starts in ${dur(ms)}`;
-    } else if (now < t1) count = `Race on · ${dur(now - t0)} in`;
-    else count = 'Finished';
+    } else if (now < t1) count = mode === 'crew' ? `Race on, ${dur(now - t0)} in` : `${dur(now - t0)} in. Go get it`;
+    else count = "That's a wrap";
     const tp = targetPace(), tgt = $('rnTarget').value.trim(), nAid = window.GPTRaces.aidCount(S);
     let extra = '';
     if (mode === 'runner' && tp != null && tgt) extra = `<p>Your target <b>${esc(tgt)}</b>: finish about <b>${when(new Date(timeAt(S, fin.km, tp)))}</b>.</p>`;
@@ -385,7 +385,7 @@
     else if (crewLive() && crewLive().p != null && !crewLive().wrong) { const lr = crewLive(); extra = `<p><b>${esc(lr.o.name || 'Bib ' + lr.o.bib)}</b> is at km ${one(toRace(S, lr.km))}, live. Expected at the finish about <b>${when(new Date(timeAt(S, fin.km, lr.p)))}</b>.</p><p class="fd-hint">When to leave for the next crew point is on the Crew tab.</p>`; }
     else { const sp = seenPace(); extra = sp ? `<p>Last seen at <b>${esc(P[sp.i].name)}</b> ${when(new Date(sp.at))}. Expected at the finish about <b>${when(new Date(timeAt(S, fin.km, sp.p)))}</b>.</p>${stale(sp) ? `<p class="rn-warn">${stale(sp)}</p>` : ''}` : (S.crewed === false ? `<p class="fd-hint">Non-crewed: no crew access at the aid stations. Meet your runner at the finish in ${esc(fin.name)}.</p>` : `<p class="fd-hint">${P.filter(x => x.crew !== 'no').length} crew points. Add where your runner was last seen on the Crew tab.</p>`); }
     if (mode === 'runner' && whereNow && here && Date.now() - here.t < 30 * 60e3) extra += `<p class="rn-hero-now"><span class="rn-dim">Where you were at ${hm.format(new Date(here.t))}:</span><br>${whereNow}</p>`;
-    $('rnHero').innerHTML = `<p class="rn-hero-race">${esc(race.label)}${race.stages.length > 1 ? ' · ' + esc(S.label) : ''}</p>
+    $('rnHero').innerHTML = `<p class="rn-hero-race">${esc(race.label)}${race.stages.length > 1 ? ', ' + esc(S.label) : ''}</p>
       <p class="rn-hero-count">${count}</p>
       <div class="rn-hero-facts"><span><b>${one(fin.km)}</b> km</span><span><b>+${nf.format(fin.up)}</b> m</span>${nAid ? `<span><b>${nAid}</b> aid point${nAid === 1 ? '' : 's'}</span>` : ''}</div>
       <p>Start <b>${when(P[0].ft)}</b> at ${esc(P[0].name)}<br>${fin.noCut ? 'No cut-off' : `Final cut-off <b>${when(fin.ct)}</b> at ${esc(fin.name)}`}</p>${extra}${window.GPTRaces.ridge ? window.GPTRaces.ridge(S) : ''}`;
@@ -783,7 +783,7 @@
     else lines.push(['', fill(U.rcSent, { time: tm(cur.sentAt || cur.t) })]);
     const withIt = cur.state === 'refused' ? '' : b.lat == null ? U.rcNoPos : b.rk != null ? fill(U.rcWith, { km: one(b.rk), acc: b.acc }) : fill(U.rcWithPos, { acc: b.acc });
     body.innerHTML = lines.map(l => `<p class="lv-line ${l[0]}">${rich(l[1])}</p>`).join('') +
-      `<p class="fd-hint">${esc(b.what || '')}${b.bib ? ` · ${esc(U.rcBib)} ${esc(b.bib)}` : ''}${withIt ? '<br>' + esc(withIt) : ''}</p>
+      `<p class="fd-hint">${esc(b.what || '')}${b.bib ? `, ${esc(U.rcBib)} ${esc(b.bib)}` : ''}${withIt ? '<br>' + esc(withIt) : ''}</p>
       <button type="button" class="btn" id="rnRcNew">${esc(cur.state === 'queued' ? U.rcCancel : U.rcNew)}</button>`;
     $('rnRcNew').onclick = () => { LV.help.clear(); rcDraw(); };
     // A buzz when Race Control answers, wherever the phone is in the app.
@@ -859,7 +859,7 @@
       return;
     }
     el.innerHTML = `<h2>Save the map before race day</h2>
-      <p>There's little signal on the course. Save the topo map now so it works without signal. About ${mb} MB: best on wifi.</p>
+      <p>Signal is patchy out on course. Save the topo map now, on wifi (about ${mb} MB), and it works anywhere out there.</p>
       <button id="fdSaveMap" class="fd-big" type="button">Save map for offline</button><div class="fd-bar" hidden><i></i></div><p class="fd-hint" id="fdSaveMsg"></p>`;
     $('fdSaveMap').onclick = () => saveMap($('fdSaveMap'), el.querySelector('.fd-bar'), $('fdSaveMsg'));
   }
@@ -877,7 +877,7 @@
     let h = '';
     if (i === 0) h = `<img class="rn-intro-logo" src="${ST.path(ST.event.logoLight || ST.event.logo)}" alt="${ST.event.name}">
       <h2 id="rnIntroTitle">Your race in your pocket</h2>
-      <p>The course map, where you are, the next aid station, cut-offs, the schedule and how to get help. Once it's set up it works with no signal.</p>
+      <p>The course map, where you are, the next aid station, cut-offs, the schedule and how to get help, all in one spot. Set it up once and it keeps working anywhere on course.</p>
       <div class="rn-mode rn-intro-mode" role="group"><button type="button" data-m="runner"${mode === 'runner' ? ' class="on"' : ''}>I'm running</button><button type="button" data-m="crew"${mode === 'crew' ? ' class="on"' : ''}>I'm crewing</button></div>
       <label class="rn-intro-l" for="rnIntroRace">Race</label><select id="rnIntroRace" class="rn-schedfor">${R.races.map(r => `<option value="${r.id}"${r === race ? ' selected' : ''}>${esc(r.label)}</option>`).join('')}</select>
       <p class="fd-hint">You can change these at the top of the app any time.</p>`;
@@ -888,7 +888,7 @@
       else if (installPrompt) h += `<p>Install it so it opens from your home screen, like any other app.</p><button type="button" class="fd-big" id="rnInstall">Install app</button><p class="fd-hint" id="rnInstallMsg"></p>`;
       else h += `<p>Add it to your home screen so it opens like any other app.</p><ol class="rn-steps"><li>Open the browser menu <span class="rn-ico">⋮</span>.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol><p class="fd-hint">On a computer it works in the browser as it is.</p>`;
     } else if (i === 2) {
-      h = `<h2 id="rnIntroTitle">2. Save the map</h2><p>There's little signal on the course. Save the topo map along the course (about ${mb} MB) on wifi, a few days before.</p>`;
+      h = `<h2 id="rnIntroTitle">2. Save the map</h2><p>Signal is patchy out on course. Save the topo map (about ${mb} MB) on wifi a few days out, and it's there when you need it.</p>`;
       const st = OM && OM.available() ? await OM.status() : null;
       if (!st) h += '<p class="muted">This browser can\'t save the map. Try Safari or Chrome.</p>';
       else if (st.saved) h += '<p class="rn-ok">✓ The map is saved on this phone.</p>';

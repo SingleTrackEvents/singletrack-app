@@ -367,8 +367,8 @@
   // in, a small dot on the whole course. Tap one for their name, race and km, and to follow them. The Everyone button
   // turns them off, the Races button opens the key, and the key hides or shows a race; all remembered on the phone.
   // Only where runners are: the staff apps' flags (not moving, late) aren't shown here.
-  const GROUPS = !GPT ? R.races.map((r, i) => ({ id: r.id, label: r.short || r.label, color: ['#1666c9', '#7b3fb0', '#128c4a', '#c2185b', '#b87700', '#00838f', '#5d4037', '#455a64', '#e65100'][i % 9], keys: [r.id] })) : [
-    { id: 'miler', label: 'Miler', color: '#1666c9', keys: ['miler'] },
+  const GROUPS = !GPT ? R.races.map((r, i) => ({ id: r.id, label: r.short || r.label, color: ['#24609e', '#7b3fb0', '#128c4a', '#c2185b', '#b87700', '#00838f', '#5d4037', '#455a64', '#e65100'][i % 9], keys: [r.id] })) : [
+    { id: 'miler', label: 'Miler', color: '#24609e', keys: ['miler'] },
     { id: '50k', label: '50k', color: '#7b3fb0', keys: ['50k'] },
     { id: 'stage', label: 'Stage race', color: '#128c4a', keys: ['s1', 's2', 's3', 's4'] },
     { id: '33k', label: '33k', color: '#c2185b', keys: ['33k'] },

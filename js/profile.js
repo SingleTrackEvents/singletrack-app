@@ -20,7 +20,7 @@
   //       courses() → the courses a map tap can pick (default: every course), title(E) → the whole-view title, height (px, default 164), summary() → HTML under the graph (or null),
   //       pointNote(E, km) → a line of HTML for a picked point (or '') }
   window.GPTProfile = function (o) {
-    const root = o.el, who = o.who || 'you', colour = o.colour || '#1666c9';
+    const root = o.el, who = o.who || 'you', colour = o.colour || '#24609e';
     root.classList.add('prof');
     root.innerHTML = `<div class="prof-head"><span class="prof-title"></span>
         <span class="prof-seg" role="group" aria-label="Profile"><button type="button" data-p="section" disabled>This section</button><button type="button" data-p="course" class="on">Whole course</button></span></div>
@@ -82,7 +82,7 @@
         const nx = E.AID.find(a => a.trail_km > here.km + 0.05);
         if (nx) {
           const seg = pts.filter(p => p[2] >= here.km && p[2] <= nx.trail_km);
-          if (seg.length > 1) svg += `<path d="${seg.map((p, k) => (k ? 'L' : 'M') + P(p)).join('')}" fill="none" stroke="#1666c9" stroke-width="4" stroke-linejoin="round"/>`;
+          if (seg.length > 1) svg += `<path d="${seg.map((p, k) => (k ? 'L' : 'M') + P(p)).join('')}" fill="none" stroke="#24609e" stroke-width="4" stroke-linejoin="round"/>`;
         }
       }
       // Height and km axes.

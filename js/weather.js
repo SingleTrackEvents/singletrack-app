@@ -296,7 +296,7 @@
   }
 
   // Fires, planned burns, incidents and warnings near the course (VicEmergency).
-  const INC_COL = { fire: '#c62828', burn: '#e8710a', warning: '#b87700', incident: '#666' };
+  const INC_COL = { fire: '#c62828', burn: '#d2601a', warning: '#b87700', incident: '#666' };
   function incidentsHTML() {
     const I = latest.incidents, T = 'Fires and incidents';
     if (!I || !I.items) return fold('inc', T, '<b class="wx-bad">VicEmergency not coming through</b>', '<p>Check <a href="https://emergency.vic.gov.au/respond/" target="_blank" rel="noopener">emergency.vic.gov.au</a>.</p>', true, 'bad');
@@ -348,7 +348,7 @@
   function trendHTML() {
     const pts = history.filter(x => x.race && x.race.heat != null);
     if (pts.length < 2) return '';
-    const series = [['heat', 'Hottest °C', '#c62828'], ['wind', 'Gust on ridges km/h', '#7b1fa2'], ['rain', 'Rain 24 h mm', '#1666c9'], ['cold', 'Coldest feels like °C', '#2a4d9b']];
+    const series = [['heat', 'Hottest °C', '#c62828'], ['wind', 'Gust on ridges km/h', '#7b1fa2'], ['rain', 'Rain 24 h mm', '#24609e'], ['cold', 'Coldest feels like °C', '#2a4d9b']];
     const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
     return fold('trend', 'How the race forecast has moved', 'Since ' + WX.fmtDay(t0), '<div class="wx-trend">' + series.map(([k, lab, col]) => {
       const v = pts.filter(p => p.race[k] != null);

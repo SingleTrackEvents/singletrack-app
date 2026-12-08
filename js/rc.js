@@ -19,7 +19,7 @@
   // What an entry is. Help requests come from the runner and field apps (the Worker makes them).
   const KINDS = {
     injury: { label: 'Injury or sick', short: 'Injury', col: '#c62828', ask: 'What happened? e.g. rolled ankle, walking slowly' },
-    lost: { label: 'Lost or overdue', short: 'Lost', col: '#e8710a', ask: 'Who, last seen where and when' },
+    lost: { label: 'Lost or overdue', short: 'Lost', col: '#d2601a', ask: 'Who, last seen where and when' },
     help: { label: 'Help request', short: 'Help', col: '#c62828' },
     other: { label: 'Entry', short: 'Entry', col: '#555' }
   };
@@ -641,7 +641,7 @@
     $('rcClock').textContent = tf.format(new Date());
     const open = [...incidents.values()].filter(i => i.status !== 'closed'), help = open.filter(i => i.needsAck).length;
     $('rcOpenN').innerHTML = help ? `<span class="rc-count" style="background:#c62828">${help} new help request${help > 1 ? 's' : ''}</span>`
-      : open.length ? `<span class="rc-count" style="background:#e8710a">${open.length} open</span>` : '<span class="rc-count ok">Nothing open</span>';
+      : open.length ? `<span class="rc-count" style="background:#d2601a">${open.length} open</span>` : '<span class="rc-count ok">Nothing open</span>';
     document.querySelectorAll('#rcBody .hq-age[data-t0]').forEach(el => { if (el.closest('.hq-card').classList.contains('closed')) return; { const m = mins(+el.dataset.t0); el.textContent = m < 1 ? 'just now' : dur(m) + ' ago'; } });
   }
   // The next cut-offs across every race, from data/races.js; before race day, when the first start is.

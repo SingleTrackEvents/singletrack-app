@@ -484,7 +484,7 @@
     const S = stage, P = S.points, fin = P[P.length - 1], now = clock(), t0 = P[0].ft.getTime(), t1 = fin.ct.getTime();
     let count;
     if (now < t0) { const ms = t0 - now, d = Math.floor(ms / 864e5); count = d >= 1 ? `${d} day${d > 1 ? 's' : ''} to go` : `Starts in ${RX.dur(ms)}`; }
-    else if (now < t1) count = `Race on · ${RX.dur(now - t0)} in`;
+    else if (now < t1) count = `Race on, ${RX.dur(now - t0)} in`;
     else count = 'Finished';
     let extra = '';
     // Safety Officers: how many stations have someone on post right now (during the event), else when shifts start.
@@ -496,7 +496,7 @@
     }
     if (here && mapNow && Date.now() - here.t < 30 * 60e3) extra += `<p class="rn-hero-now"><span class="rn-dim">Where you were at ${tf.format(new Date(here.t))}:</span><br>${mapNow}</p>`;
     const nAid = RX.aidCount ? RX.aidCount(S) : 0;
-    $('fdHero').innerHTML = `<p class="rn-hero-race">${esc(race.label)}${race.stages.length > 1 ? ' · ' + esc(stage.label) : ''}</p>
+    $('fdHero').innerHTML = `<p class="rn-hero-race">${esc(race.label)}${race.stages.length > 1 ? ', ' + esc(stage.label) : ''}</p>
       <p class="rn-hero-count">${count}</p>
       <div class="rn-hero-facts"><span><b>${one(fin.km)}</b> km</span><span><b>+${fin.up.toLocaleString('en-AU')}</b> m</span>${nAid ? `<span><b>${nAid}</b> aid point${nAid === 1 ? '' : 's'}</span>` : ''}</div>
       <p>Start <b>${RX.when(P[0].ft)}</b> at ${esc(P[0].name)}${fin.noCut ? '' : `<br>Final cut-off <b>${RX.when(fin.ct)}</b> at ${esc(fin.name)}`}</p>${extra}${RX.ridge ? RX.ridge(S) : ''}`;
@@ -772,8 +772,8 @@
     if (!far && window.GPTTrack) { const r = here.r; GPTTrack.draw(layer, r, here.E, r.aid.prev ? r.aid.prev.a.trail_km : r.km, r.aid.next ? r.aid.next.a.trail_km : r.km); }
     // Off the course: a dashed line to the nearest course point.
     if (tier && tier !== 'on' && tier !== 'far') { const cp = [here.r.lat, here.r.lon]; pts.push(cp); L.polyline([me, cp], { color: '#111', weight: 2, dashArray: '4 6', interactive: false }).addTo(layer); L.circleMarker(cp, { radius: 6, color: '#111', weight: 2, fillColor: '#fff', fillOpacity: 1 }).bindTooltip('Course km ' + one(here.r.km)).addTo(layer); }
-    if (here.gps) L.circle(me, { radius: here.gps.acc, color: '#1666c9', weight: 1, fillOpacity: .12 }).addTo(layer);
-    (window.GPTHeading ? GPTHeading.marker(me) : L.circleMarker(me, { radius: 9, color: '#fff', weight: 3, fillColor: '#1666c9', fillOpacity: 1 })).bindTooltip('You').addTo(layer);
+    if (here.gps) L.circle(me, { radius: here.gps.acc, color: '#24609e', weight: 1, fillOpacity: .12 }).addTo(layer);
+    (window.GPTHeading ? GPTHeading.marker(me) : L.circleMarker(me, { radius: 9, color: '#fff', weight: 3, fillColor: '#24609e', fillOpacity: 1 })).bindTooltip('You').addTo(layer);
     if (w) {
       pts.push([w.a.lat, w.a.lon]);
       L.circleMarker([w.a.lat, w.a.lon], { radius: 8, color: '#fff', weight: 2, fillColor: '#111', fillOpacity: 1 }).bindTooltip(here.E.cleanName(w.a)).addTo(layer);
@@ -785,7 +785,7 @@
       const conn = w.connGeom && w.connGeom.length > 1 ? w.connGeom : w.a.conn_geom && w.a.conn_geom.length > 1 ? w.a.conn_geom : [[w.a.lat, w.a.lon]];
       const walk = conn.concat(along);
       if (walk.length > 1) {
-        L.polyline(walk, { color: '#1666c9', weight: 6, opacity: .95, dashArray: '1 8', lineCap: 'round', interactive: false }).addTo(layer);
+        L.polyline(walk, { color: '#24609e', weight: 6, opacity: .95, dashArray: '1 8', lineCap: 'round', interactive: false }).addTo(layer);
         walk.forEach(p => pts.push(p));
       }
     }
@@ -820,7 +820,7 @@
       return;
     }
     el.innerHTML = `<h2>Save the map before you leave signal</h2>
-      <p>The topo map 2 km either side of every course, so it works with no signal. About ${mb} MB: best on wifi.${st.have ? ` ${st.have} of ${st.total} map squares already saved.` : ''}</p>
+      <p>Signal is patchy out there. Save the topo map 2 km either side of every course now, on wifi (about ${mb} MB), and it works anywhere you're posted.${st.have ? ` ${st.have} of ${st.total} map squares already saved.` : ''}</p>
       <button id="fdSaveMap" class="fd-big" type="button">Save map for offline</button>
       <div class="fd-bar" hidden><i></i></div><p class="fd-hint" id="fdSaveMsg"></p>`;
     $('fdSaveMap').onclick = saveMap;
@@ -899,8 +899,8 @@
   if (window.GPTIntro) GPTIntro({
     key: 'stIntroField', done: offlineCard, quiet: !!(RP && RP.bib),
     steps: [
-      () => ({ title: ST.app('Field'), html: `<p>For Safety Officers, sweeps, aid station crews and medics out on the course.</p>
-        <p>It tells you exactly where you are on the course, the quickest way out, and sends your location to ${esc(ST.hq)} in one tap. Once it's set up it works with no signal.</p>` }),
+      () => ({ title: ST.app('Field'), html: `<p>Thanks for crewing. This one's for Safety Officers, sweeps, aid station crews and medics out on course.</p>
+        <p>It shows exactly where you are on the course and the quickest way out, and sends your location to ${esc(ST.hq)} in one tap. Set it up once and it keeps working anywhere on course.</p>` }),
       GPTIntro.installStep(ST.appName, 'Do this first, before saving the map. On iPhone, the home screen app keeps its own copy, so a map saved here in the browser would have to download again.'),
       GPTIntro.saveStep(offlineCard),
       () => ({ title: '3. How to use it', html: `<ul class="rn-tablist">
