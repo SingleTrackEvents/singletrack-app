@@ -17,24 +17,26 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#223c2c" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12231a" media="(prefers-color-scheme: dark)">
-<link rel="stylesheet" href="lib/fonts.css?v=56">
-<link rel="stylesheet" href="css/app.css?v=56">
+<link rel="stylesheet" href="lib/fonts.css?v=59">
+<link rel="stylesheet" href="css/app.css?v=59">
 </head>
 <body>
 <header class="top">
   <a class="brand" href="staff.html?choose=1" aria-label="SingleTrack Staff"><img class="brand-logo" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="77" height="34"><span class="brand-app">Staff</span></a>
 </header>
-<main class="st-launch">
+<div class="st-photo">
   <h1 id="stName">SingleTrack</h1>
   <p class="st-when" id="stWhen"></p>
-  <p>Where are you working?</p>
-  <a class="st-go" id="stField" href="staff-field.html"><b>On the course</b><span>Aid stations, bib logging, sweeps, Safety Officers, medics and marshals.</span></a>
-  <a class="st-go" id="stHq" href="staff-hq.html"><b>Event HQ</b><span>The control room and the medical team. You'll need the staff password.</span></a>
-  <p class="muted">The app remembers your choice and opens there next time. To switch, use the links at the bottom of the page.</p>
+</div>
+<main class="st-launch">
+  <p>Where are you today?</p>
+  <a class="st-go" id="stField" href="staff-field.html"><b>Out on course</b><span>Aid stations, sweeps, Safety Officers, medics and marshals.</span></a>
+  <a class="st-go" id="stHq" href="staff-hq.html"><b>Event HQ</b><span>Race control and the Medical Team. Have the staff password handy.</span></a>
+  <p class="muted">We'll open here next time. Switch any time from the bottom of the page.</p>
 </main>
-<script src="events/events.js?v=56"></script>
-<script src="js/event.js?v=56"></script>
-<script src="js/install.js?v=56"></script>
+<script src="events/events.js?v=59"></script>
+<script src="js/event.js?v=59"></script>
+<script src="js/install.js?v=59"></script>
 <script>
 (function () {
   const ev = ST.event, q = location.search.replace(/([?&])choose=[^&]*&?/, '$1').replace(/[?&]$/, '');

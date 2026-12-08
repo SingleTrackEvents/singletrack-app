@@ -676,7 +676,7 @@
     if (!r.pos) return who(r);  // (their position went between the map being drawn and the tap)
     const p = r.pos, km = cur(r), nx = nextStop(r), ml = meLine(r, { walk: true, hint: opts.meHint });
     return `${who(r)}<br>km ${one(km)}${p.est ? ' (estimated)' : ''}${p.offM > 60 ? ', ' + dist(p.offM) + ' off the course' : ''}` +
-      (nx ? ` · next <b>${esc(nx.name)}</b> in ${one(nx.toGo)} km` : '') + (ml ? '<br>' + ml : '') + `<br>${where(r)}` +
+      (nx ? `, next <b>${esc(nx.name)}</b> in ${one(nx.toGo)} km` : '') + (ml ? '<br>' + ml : '') + `<br>${where(r)}` +
       (others && others.length ? `<br><span class="muted">Same spot: ${others.map(x => 'bib ' + esc(x.bib)).join(', ')}</span>` : '') +
       (opts.extra ? opts.extra(r) : '') + (opts.find ? `<br><button class="btn small trk-go" type="button" data-bib="${esc(r.bib)}">Find</button>` : '');
   }

@@ -42,7 +42,7 @@
   function coverHtml() {
     const S = window.STCover; if (!S || !window.ST_COVER) return '';
     const nowRows = S.now(rows), plan = S.plan(), late = nowRows.filter(r => r.late);
-    return `<details class="care-hq-cover"${coverOpen || late.length ? ' open' : ''}><summary><h3>Cover${late.length ? ' <span class="care-hq-bad">' + late.length + ' post' + (late.length > 1 ? 's' : '') + ' with nobody checked on</span>' : ''}${plan.length ? ' · ' + plan.length + ' to check in the plan' : ''}</h3></summary>
+    return `<details class="care-hq-cover"${coverOpen || late.length ? ' open' : ''}><summary><h3>Cover${late.length ? ' <span class="care-hq-bad">' + late.length + ' post' + (late.length > 1 ? 's' : '') + ' with nobody checked on</span>' : ''}${plan.length ? ', ' + plan.length + ' to check in the plan' : ''}</h3></summary>
       ${nowRows.length ? `<table class="care-hq-t"><thead><tr><th>Medical post now</th><th>Planned</th><th>On post</th></tr></thead><tbody>${nowRows.map(r => `<tr class="${r.late ? 'late' : ''}"><td>${esc(r.name)}<small> ${esc(r.crew || '')}</small></td><td>${esc(S.at(r.from))} to ${esc(S.at(r.to))}</td><td>${r.on.length ? r.on.map(o => esc(o.who) + ' (' + esc(o.post) + ', since ' + esc(tf.format(new Date(o.since))) + ')').join('<br>') : (r.late ? '<b>Nobody checked on</b>' : 'Not yet')}</td></tr>`).join('')}</tbody></table>`
         : '<p class="muted">No medical posts planned for now. Medics and Safety Officers tap <b>I\'m on post here</b> on the field app\'s Log tab, and show here against the plan.</p>'}
       <h4>The plan against the races</h4>
@@ -74,8 +74,8 @@
           <h3>Medical code</h3><p class="muted">The Medical Team signs in to the field app's Log tab with this. Safety Officers and Aid Station Managers use the team code (Control, Settings) and can log withdrawals only.</p>
           <form id="chqCode" class="search-row"><input id="chqCodeIn" type="text" maxlength="20" placeholder="e.g. MED27" value="${esc(medCode)}"><button class="btn" type="submit">${medCode ? 'Change' : 'Set'}</button></form><p id="chqCodeMsg" class="muted" role="status"></p></section>
         <section><h3>${filter ? esc(filter) : 'Latest'}${filter ? ' <button class="btn small" id="chqAll" type="button">All posts</button>' : ''}</h3>
-          ${list.length ? `<ul class="care-hq-list">${list.map(x => `<li class="${isWd(x) ? 'wd' : ''}"><b>${esc(x.bib ? 'Bib ' + x.bib : 'No bib')}</b> ${x.kind === 'wd' ? 'Withdrawn' + (x.reason ? ': ' + esc(x.reason) : '') : esc(TYPES[x.type] || x.type || '') + ' · ' + esc(OUT[x.outcome] || '')}
-            <small>${esc(tf.format(new Date(x.t)))} · ${esc(x.post || 'Not stated')}${x.who ? ' · ' + esc(x.who) : ''}</small></li>`).join('')}</ul>` : '<p class="muted">Nothing logged yet.</p>'}</section>
+          ${list.length ? `<ul class="care-hq-list">${list.map(x => `<li class="${isWd(x) ? 'wd' : ''}"><b>${esc(x.bib ? 'Bib ' + x.bib : 'No bib')}</b> ${x.kind === 'wd' ? 'Withdrawn' + (x.reason ? ': ' + esc(x.reason) : '') : esc(TYPES[x.type] || x.type || '') + ', ' + esc(OUT[x.outcome] || '')}
+            <small>${esc(tf.format(new Date(x.t)))}, ${esc(x.post || 'Not stated')}${x.who ? ', ' + esc(x.who) : ''}</small></li>`).join('')}</ul>` : '<p class="muted">Nothing logged yet.</p>'}</section>
       </div></div>`;
     const cv = box.querySelector('.care-hq-cover'); if (cv) cv.addEventListener('toggle', () => { coverOpen = cv.open; });
     $('chqRef').addEventListener('click', load);

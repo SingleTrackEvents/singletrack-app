@@ -20,7 +20,7 @@
   //       courses() → the courses a map tap can pick (default: every course), title(E) → the whole-view title, height (px, default 164), summary() → HTML under the graph (or null),
   //       pointNote(E, km) → a line of HTML for a picked point (or '') }
   window.GPTProfile = function (o) {
-    const root = o.el, who = o.who || 'you', colour = o.colour || '#1666c9';
+    const root = o.el, who = o.who || 'you', colour = o.colour || '#24609e';
     root.classList.add('prof');
     root.innerHTML = `<div class="prof-head"><span class="prof-title"></span>
         <span class="prof-seg" role="group" aria-label="Profile"><button type="button" data-p="section" disabled>This section</button><button type="button" data-p="course" class="on">Whole course</button></span></div>
@@ -82,7 +82,7 @@
         const nx = E.AID.find(a => a.trail_km > here.km + 0.05);
         if (nx) {
           const seg = pts.filter(p => p[2] >= here.km && p[2] <= nx.trail_km);
-          if (seg.length > 1) svg += `<path d="${seg.map((p, k) => (k ? 'L' : 'M') + P(p)).join('')}" fill="none" stroke="#1666c9" stroke-width="4" stroke-linejoin="round"/>`;
+          if (seg.length > 1) svg += `<path d="${seg.map((p, k) => (k ? 'L' : 'M') + P(p)).join('')}" fill="none" stroke="#24609e" stroke-width="4" stroke-linejoin="round"/>`;
         }
       }
       // Height and km axes.
@@ -132,7 +132,7 @@
       hov.setAttribute('visibility', 'visible');
       hov.querySelector('line').setAttribute('x1', X(p[2])); hov.querySelector('line').setAttribute('x2', X(p[2]));
       hov.querySelector('circle').setAttribute('cx', X(p[2])); hov.querySelector('circle').setAttribute('cy', Y(p[3]));
-      let h = `<b>km ${one(o.km ? o.km.toRace(p[2]) : p[2])}</b> · ${Math.round(p[3])} m · <span class="prof-grade" style="background:${gradeCol(g)}">${g >= 0 ? '+' : '−'}${Math.abs(Math.round(g))}%</span>`;
+      let h = `<b>km ${one(o.km ? o.km.toRace(p[2]) : p[2])}</b>, ${Math.round(p[3])} m, <span class="prof-grade" style="background:${gradeCol(g)}">${g >= 0 ? '+' : '−'}${Math.abs(Math.round(g))}%</span>`;
       if (here && here.E === E) {
         const ic = E.idxAtKm(here.km), d = p[2] - here.km;
         if (Math.abs(d) >= 0.05) h += `<br>From ${who}: ${one(Math.abs(d))} km ${d > 0 ? 'ahead' : 'back'}, +${Math.round(E.climb(ic, j))} m / −${Math.round(E.climb(j, ic))} m`;

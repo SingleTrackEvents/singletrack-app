@@ -35,7 +35,7 @@
     const b = BANDS[l][c - 1], band = b === 'V' ? 'VH' : b;
     return { c: +c, l, score: MATRIX[l][c - 1], band };
   }
-  const chip = (r, pre) => r ? `<span class="ra-band b-${r.band}" title="${esc(BAND[r.band][0])}: C${r.c} ${esc(CNAME[r.c])}, ${r.l} ${esc(LNAME[r.l])}">${pre ? esc(pre) + ' ' : ''}${r.band}(${r.score}) <small>C${r.c} · ${r.l}</small></span>` : '<span class="ra-band">Not scored</span>';
+  const chip = (r, pre) => r ? `<span class="ra-band b-${r.band}" title="${esc(BAND[r.band][0])}: C${r.c} ${esc(CNAME[r.c])}, ${r.l} ${esc(LNAME[r.l])}">${pre ? esc(pre) + ' ' : ''}${r.band}(${r.score}) <small>C${r.c}, ${r.l}</small></span>` : '<span class="ra-band">Not scored</span>';
 
   // ---------- Appendix A ----------
   const KINDS = { morning: 'Race morning, before a start', shift: 'Event HQ shift change', change: 'Significant change', prior: '4:00pm day-prior review', other: 'Other review' };
@@ -388,7 +388,7 @@
     const rows = live(a.risks).map(([n, x]) => ({ n: +n, x, r: REG.byN[n] })).filter(o => o.r).sort((p, q) => ((rate(q.x.c, q.x.l) || {}).score || 0) - ((rate(p.x.c, p.x.l) || {}).score || 0));
     let h = rows.map(({ n, x, r }) => {
       const today = rate(x.c, x.l);
-      return `<div class="ra-risk"><div class="ra-risk-top"><b>${n}. ${esc(r.name)}</b><span class="muted">${esc(r.cat)} · ${esc(r.owner)}</span>${x.why ? `<span class="chip">${esc(x.why)}</span>` : ''}</div>
+      return `<div class="ra-risk"><div class="ra-risk-top"><b>${n}. ${esc(r.name)}</b><span class="muted">${esc(r.cat)}, ${esc(r.owner)}</span>${x.why ? `<span class="chip">${esc(x.why)}</span>` : ''}</div>
         <div class="ra-scores">${chip(rate(r.existing.c, r.existing.l), 'Existing')} ${chip(rate(r.target.c, r.target.l), 'Target')} <span class="ra-today">Today ${chip(today)}</span></div>
         <div class="rc-grid"><label>Consequence<select data-f="risks.${n}.c">${[1, 2, 3, 4, 5].map(c => `<option value="${c}"${+x.c === c ? ' selected' : ''}>${c} ${esc(CNAME[c])}</option>`).join('')}</select></label>
         <label>Likelihood<select data-f="risks.${n}.l">${LIK.map(l => `<option value="${l}"${x.l === l ? ' selected' : ''}>${l} ${esc(LNAME[l])}</option>`).join('')}</select></label></div>
@@ -419,7 +419,7 @@
   }
   function actionRow(a, k, x, withFrom) {
     return `<div class="ra-act${x.done ? ' done' : ''}"><label class="ra-done"><input type="checkbox" data-act="done" data-id="${esc(a.id)}" data-k="${k}"${x.done ? ' checked' : ''}></label>
-      <div><b>${esc(x.what || 'Action')}</b><span class="muted">${x.who ? ' · ' + esc(x.who) : ''}${x.by ? ' · by ' + esc(x.by) : ''}${x.how ? ' · ' + esc(x.how) : ''}</span>
+      <div><b>${esc(x.what || 'Action')}</b><span class="muted">${x.who ? ', ' + esc(x.who) : ''}${x.by ? ', by ' + esc(x.by) : ''}${x.how ? ', ' + esc(x.how) : ''}</span>
       ${x.done ? `<span class="ra-signed">Done ${esc(hm(x.doneAt))}${x.doneBy ? ' by ' + esc(x.doneBy) : ''}</span>` : ''}${withFrom ? `<br><small class="muted">From the ${esc(dhm(a.created))} assessment</small>` : ''}</div></div>`;
   }
   function actionsHTML(a) {
@@ -443,7 +443,7 @@
 
   // ---------- the outputs ----------
   function briefing(a) {
-    const S = a.snap || {}, d = a.decision || {}, out = [`*GPT100 Today's Safety Briefing*`, `${dhm(signed(a) ? a.signed.at : a.created)} · ${KINDS[a.kind] || ''}${a.forWhat ? ': ' + a.forWhat : ''}`, ''];
+    const S = a.snap || {}, d = a.decision || {}, out = [`*GPT100 Today's Safety Briefing*`, `${dhm(signed(a) ? a.signed.at : a.created)}, ${KINDS[a.kind] || ''}${a.forWhat ? ': ' + a.forWhat : ''}`, ''];
     out.push(`*Decision: ${d.d ? DECISIONS[d.d] : 'not made yet'}*` + (d.detail ? '\n' + d.detail : ''));
     const top = [1, 2, 3].map(i => a.top && a.top[i]).filter(Boolean);
     if (top.length) out.push('', '*Top hazards today*', ...top.map((t, i) => `${i + 1}. ${t}`));

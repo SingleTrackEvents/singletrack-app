@@ -131,7 +131,7 @@
       ${holdPick ? `<div class="sh-holdform"><p><b>Hold runners at:</b></p><label><input type="checkbox" data-hp="*"${holdPick.posts.includes('*') ? ' checked' : ''}> Everywhere</label> ${HOLDP.map(p => `<label><input type="checkbox" data-hp="${esc(p)}"${holdPick.posts.includes(p) ? ' checked' : ''}> ${esc(p)}</label>`).join(' ')}
         <input id="shHoldText" class="rk-in" maxlength="300" value="${esc(holdPick.text)}"><div class="rk-btns"><button class="btn primary" id="shHoldGo" type="button">Call the hold</button><button class="btn" id="shHoldX" type="button">Cancel</button></div><p class="muted">Only the Event Manager holds or stops the event. Each station's phone buzzes and they confirm they're holding.</p></div>` : ''}
       ${H.map(h => `<div class="sh-hold"><b>HOLD</b> since ${esc(hm(h.t))}${h.who ? ' (' + esc(h.who) + ')' : ''}: ${esc(h.text)}<ul>${h.list.map(x => `<li class="${x.ack ? 'ok' : 'wait'}">${esc(x.p)}: ${x.ack ? 'holding, confirmed ' + esc(hm(x.ack.t)) : 'not confirmed yet'}</li>`).join('')}</ul><button class="btn small" data-rel="${esc(h.hold)}" type="button">Release the hold</button></div>`).join('')}
-      <section class="rk-box"><h3>Requests${reqs.length ? ' (' + reqs.length + ')' : ''}</h3>${reqs.length ? `<ul class="rk-list">${reqs.map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.join(', ') || 'request')}${r.note ? ' (' + esc(r.note) + ')' : ''}<small>Asked ${esc(hm(r.t))}${r.who ? ' by ' + esc(r.who) : ''}${r.state === 'onway' ? ' · on its way since ' + esc(hm(r.st_t)) : ''}</small>
+      <section class="rk-box"><h3>Requests${reqs.length ? ' (' + reqs.length + ')' : ''}</h3>${reqs.length ? `<ul class="rk-list">${reqs.map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.join(', ') || 'request')}${r.note ? ' (' + esc(r.note) + ')' : ''}<small>Asked ${esc(hm(r.t))}${r.who ? ' by ' + esc(r.who) : ''}${r.state === 'onway' ? ', on its way since ' + esc(hm(r.st_t)) : ''}</small>
         ${r.state !== 'onway' ? `<button class="btn small" data-req="${esc(r.id)}" data-s="onway" type="button">On its way</button>` : ''}<button class="btn small" data-req="${esc(r.id)}" data-s="done" type="button">Done</button></li>`).join('')}</ul>` : '<p class="muted">Nothing waiting.</p>'}</section>
       <table class="care-hq-t sh-t"><thead><tr><th>Station</th><th>Session</th><th>Last report</th><th>Food and drink</th><th>Helpers</th><th>How busy</th>${TH ? '<th>Runners through</th>' : ''}${SK ? '<th>Stocktake</th>' : ''}</tr></thead><tbody>
       ${st.map(s => `<tr class="${s.overdue ? 'late' : ''}"><td><b>${esc(s.post)}</b>${s.overdue ? '<small class="care-hq-bad">Report overdue</small>' : ''}${hand(s.post) ? `<small title="${esc(hand(s.post).note)}">Handover ${esc(hm(hand(s.post).t))}</small>` : ''}</td>
@@ -140,8 +140,8 @@
         ${['stock', 'staff', 'crowd'].map(k => `<td>${s.last ? `<span class="sh-lv ${s.last[k]}">${LVQ[k][s.last[k]] || ''}</span>` : ''}</td>`).join('')}${TH ? `<td>${(t => t ? TH.pc(t.pct) + '<small>' + t.through + ' of ' + (t.estimate ? 'about ' : '') + t.total + (t.estimate ? ' (estimate)' : '') + '</small>' : '')(TH.station(s.post))}</td>` : ''}${SK ? `<td>${lastStock(s.post) ? esc(hm(lastStock(s.post).t)) + '<small>' + lowOut(lastStock(s.post)) + '</small>' : '<span class="muted">None</span>'}</td>` : ''}</tr>`).join('')}</tbody></table>
       ${stockGrid()}
       ${YARD ? (() => { const R = rows.filter(x => x.kind === 'run').sort((a, b) => b.t - a.t), live = R.filter(r => !['delivered', 'received'].includes(runState(r))), y = rows.filter(x => x.kind === 'stock' && x.post === 'Yard').sort((a, b) => b.t - a.t);
-        return `<section class="rk-box"><h3>Restock runs${live.length ? ' (' + live.length + ' out)' : ''}</h3><p class="muted">The yard builds and sends these from the field app's Station tab (Yard sign-in).</p>${R.length ? `<ul class="rk-list">${R.slice(0, 12).map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.map(x => (x.qty ? x.qty + ' ' : '') + x.name).join(', '))}<small>${esc(RUNS[runState(r)])}${r.driver ? ' · ' + esc(r.driver) : ''}${r.vehicle ? ' (' + esc(r.vehicle) + ')' : ''}${r.eta ? ' · due ' + esc(hm(r.eta)) : ''} · sent ${esc(hm(r.t))}</small></li>`).join('')}</ul>` : '<p class="muted">No runs yet.</p>'}
-          ${y.length ? `<p class="muted">Yard stocktake: ${[...new Set(y.map(x => x.loc))].map(l => { const x = y.find(z => z.loc === l); return '<b>' + esc(l || 'Yard') + '</b> ' + esc(hm(x.t)) + ' ' + lowOut(x); }).join(' · ')}</p>` : ''}</section>`; })() : ''}
+        return `<section class="rk-box"><h3>Restock runs${live.length ? ' (' + live.length + ' out)' : ''}</h3><p class="muted">The yard builds and sends these from the field app's Station tab (Yard sign-in).</p>${R.length ? `<ul class="rk-list">${R.slice(0, 12).map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.map(x => (x.qty ? x.qty + ' ' : '') + x.name).join(', '))}<small>${esc(RUNS[runState(r)])}${r.driver ? ', ' + esc(r.driver) : ''}${r.vehicle ? ' (' + esc(r.vehicle) + ')' : ''}${r.eta ? ', due ' + esc(hm(r.eta)) : ''}, sent ${esc(hm(r.t))}</small></li>`).join('')}</ul>` : '<p class="muted">No runs yet.</p>'}
+          ${y.length ? `<p class="muted">Yard stocktake: ${[...new Set(y.map(x => x.loc))].map(l => { const x = y.find(z => z.loc === l); return '<b>' + esc(l || 'Yard') + '</b> ' + esc(hm(x.t)) + ' ' + lowOut(x); }).join(', ')}</p>` : ''}</section>`; })() : ''}
       ${bibLog()}${MED ? '' : withdrawals()}
       ${sweeps()}${traffic()}
       <section class="rk-box"><h3>Station codes</h3><p class="muted">Each Aid Station Manager${BIBP.length ? ' and checkpoint bib logger' : ''} picks their place on the field app's Station tab and signs in with its code, and sees only that place. Give each only theirs.${YARD ? ' The Yard code is for the yard and logistics team: it sees every station\'s stock.' : ''}</p>
@@ -158,7 +158,7 @@
     if (!ps.length) return '';
     const t = window.GPT && GPT.now ? GPT.now() : Date.now(), X = ps.map(p => ({ p, x: lastStock(p), plan: SK.stations[p] || {}, s: status(p, rows, t) }));
     const items = SK.items.filter(i => X.some(c => c.plan[i.id] || (c.x && c.x.levels[i.id])));
-    const head = c => `<th>${esc(c.p)}<small>${c.x ? 'Stocktake ' + esc(hm(c.x.t).replace(/^\w+ /, '')) + (c.x.who ? ' by ' + esc(c.x.who) : '') : 'No stocktake yet'}${c.s.open && (!c.x || t - c.x.t > STOCK_MS + 15 * 60000) ? ' · <b class="care-hq-bad">overdue</b>' : ''}</small></th>`;
+    const head = c => `<th>${esc(c.p)}<small>${c.x ? 'Stocktake ' + esc(hm(c.x.t).replace(/^\w+ /, '')) + (c.x.who ? ' by ' + esc(c.x.who) : '') : 'No stocktake yet'}${c.s.open && (!c.x || t - c.x.t > STOCK_MS + 15 * 60000) ? ', <b class="care-hq-bad">overdue</b>' : ''}</small></th>`;
     const cell = (c, i) => {
       const lv = c.x && c.x.levels[i.id], n = c.x && c.x.counts && c.x.counts[i.id], pl = c.plan[i.id];
       if (!lv && !pl) return '<td class="muted">Not sent</td>';
@@ -183,13 +183,13 @@
     return `<section class="rk-box"><h3>Bib log</h3><p class="muted">Runners logged through by hand on the field app's Station tab.</p>
       <table class="care-hq-t sh-t"><thead><tr><th>Post</th><th>Runners</th><th>Last logged</th></tr></thead><tbody>${per.map(x => `<tr><td>${esc(x.p)}</td><td>${x.n}</td><td>${x.last ? esc(hm(x.last.t)) + ' (bib ' + esc(x.last.bib) + ')' : '<span class="muted">None yet</span>'}</td></tr>`).join('')}</tbody></table>
       <form id="shBibF" class="sh-bibf" autocomplete="off"><input id="shBib" class="rk-in" inputmode="numeric" maxlength="8" placeholder="Find a bib" value="${esc(bibQ)}"><button class="btn small" type="submit">Find</button></form>
-      ${qq ? (hits.length ? `<p><b>Bib ${esc(qq)}</b>: ${hits.map(x => esc(x.post) + ' ' + esc(hm(x.t))).join(' → ')}${out.has(qq) ? ' · <b class="care-hq-bad">withdrawn</b>' : ''}</p>` : `<p class="muted">Bib ${esc(qq)} hasn't been logged anywhere yet.${out.has(qq) ? ' Withdrawn.' : ''}</p>`) : ''}
+      ${qq ? (hits.length ? `<p><b>Bib ${esc(qq)}</b>: ${hits.map(x => esc(x.post) + ' ' + esc(hm(x.t))).join(' → ')}${out.has(qq) ? ', <b class="care-hq-bad">withdrawn</b>' : ''}</p>` : `<p class="muted">Bib ${esc(qq)} hasn't been logged anywhere yet.${out.has(qq) ? ' Withdrawn.' : ''}</p>`) : ''}
       <h3>Not home yet (${notSince.length})</h3><p class="muted">Logged on course but not yet at the ${esc(end.toLowerCase())}, and not withdrawn. Longest since logged first. A runner nobody has logged anywhere isn't here: check the start list.</p>
       ${notSince.length ? `<table class="care-hq-t sh-t"><thead><tr><th>Bib</th><th>Last logged at</th><th>When</th></tr></thead><tbody>${notSince.slice(0, allOut ? 1000 : 25).map(x => `<tr><td><b>${esc(x.bib)}</b></td><td>${esc(x.post)}</td><td>${esc(hm(x.t))}<small>${ago(x.t)} ago</small></td></tr>`).join('')}</tbody></table>${notSince.length > 25 ? `<button class="btn small" id="shAllOut" type="button">${allOut ? 'Show fewer' : 'Show all ' + notSince.length}</button>` : ''}` : '<p class="muted">Nobody.</p>'}</section>`;
   }
   function withdrawals() {
     const W = wds.slice().sort((a, b) => b.t - a.t);
-    return `<section class="rk-box"><h3>Withdrawals${W.length ? ' (' + W.length + ')' : ''}</h3>${W.length ? `<ul class="rk-list">${W.map(x => `<li><b>Bib ${esc(x.bib)}</b>${x.reason ? ': ' + esc(x.reason) : ''}<small>${esc(x.post || 'On course')} · ${esc(hm(x.t))}${x.who ? ' · ' + esc(x.who) : ''}</small></li>`).join('')}</ul>` : '<p class="muted">None yet.</p>'}</section>`;
+    return `<section class="rk-box"><h3>Withdrawals${W.length ? ' (' + W.length + ')' : ''}</h3>${W.length ? `<ul class="rk-list">${W.map(x => `<li><b>Bib ${esc(x.bib)}</b>${x.reason ? ': ' + esc(x.reason) : ''}<small>${esc(x.post || 'On course')}, ${esc(hm(x.t))}${x.who ? ', ' + esc(x.who) : ''}</small></li>`).join('')}</ul>` : '<p class="muted">None yet.</p>'}</section>`;
   }
   // Each sweep: where it's up to, and from the tracking who is still out ahead of it and who is behind it.
   function sweeps() {
@@ -199,7 +199,7 @@
     return `<section class="rk-box"><h3>Sweeps</h3><ul class="rk-list">${P.map(g => {
       const F = SW.field(g.race, g.done ? 1e9 : g.km), l = g.last;
       return `<li><b>${esc(g.sweep)}</b> (${esc(g.race)}): ${g.done ? 'finished, the course is swept' : l.step === 'start' ? 'started' : 'through ' + esc(l.point)} at ${esc(hm(l.t))}${l.who ? ' (' + esc(l.who) + ')' : ''}
-        ${F ? `<small>${F.ahead.length} still out ahead${F.behind.length ? ' · <b class="care-hq-bad">behind the sweep: ' + F.behind.slice(0, 10).map(r => 'bib ' + esc(r.bib) + ' km ' + F.km(r).toFixed(1)).join(', ') + '</b>' : ''}</small>` : ''}</li>`; }).join('')}</ul></section>`;
+        ${F ? `<small>${F.ahead.length} still out ahead${F.behind.length ? ', <b class="care-hq-bad">behind the sweep: ' + F.behind.slice(0, 10).map(r => 'bib ' + esc(r.bib) + ' km ' + F.km(r).toFixed(1)).join(', ') + '</b>' : ''}</small>` : ''}</li>`; }).join('')}</ul></section>`;
   }
   function traffic() {
     const TF = window.GPTTraffic; if (!TF) return '';
@@ -207,7 +207,7 @@
     const list = TF.staffed.map(p => TF.status(p, sw, now));
     return `<section class="rk-box"><h3>Traffic posts</h3><p class="muted">From the Traffic Management Plan. A post can stand down once every sweep passing it is through.</p><ul class="rk-list">${list.map(x => {
       const next = x.shifts.find(s => !s.z || s.z > now);
-      return `<li><b>${esc(x.post.name)}</b> ${x.clear ? '<span class="sh-lv green">Sweeps through</span>' : x.on ? '<span class="sh-lv amber">On now</span>' : ''}<small>${esc(x.passes.map(y => y.race + (y.pass ? ' ' + y.pass : '') + (y.sweep ? ': sweep through ' + hm(y.sweep.t) : y.first ? ': first ' + hm(y.first) : '')).join(' · ') || 'Road closure')}${next && !x.on ? ' · next shift ' + esc(hm(next.a)) : ''}</small></li>`; }).join('')}</ul></section>`;
+      return `<li><b>${esc(x.post.name)}</b> ${x.clear ? '<span class="sh-lv green">Sweeps through</span>' : x.on ? '<span class="sh-lv amber">On now</span>' : ''}<small>${esc(x.passes.map(y => y.race + (y.pass ? ' ' + y.pass : '') + (y.sweep ? ': sweep through ' + hm(y.sweep.t) : y.first ? ': first ' + hm(y.first) : '')).join(', ') || 'Road closure')}${next && !x.on ? ', next shift ' + esc(hm(next.a)) : ''}</small></li>`; }).join('')}</ul></section>`;
   }
   function bind() {
     $('shRef').addEventListener('click', load);

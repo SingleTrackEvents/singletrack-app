@@ -58,6 +58,7 @@
     suggested,
     choose: () => openPicker(),
     hq: ev.hq || 'Event HQ',
+    photo: ev.photo ? base + ev.photo : '', photoBy: ev.photoBy || '',
     // Another event: this page again with ?event=, which the phone then remembers.
     pick: id => { const u = new URL(location.href); u.searchParams.set('event', id); location.href = u.href; }
   };
@@ -77,6 +78,9 @@
     st.textContent = `:root{${vars(th)}}@media (prefers-color-scheme: dark){:root{${vars(th, true)}}}`;
     document.querySelectorAll('meta[name="theme-color"]').forEach(m => { m.content = /dark/.test(m.media) ? th.solidDark || th.solid : th.solid; });
   }
+  // The event's own photo (photo in events/events.js), behind the runner home card and the staff launcher.
+  if (ev.photo) document.documentElement.style.setProperty('--st-photo', `url("${new URL(base + ev.photo, location.href).href}")`);  // (a full address: browsers differ on what a relative url() in a variable is relative to)
+  if (ev.photo && ev.photoBy) document.documentElement.style.setProperty('--st-photo-by', JSON.stringify('Photo: ' + ev.photoBy));
   // The name under the icon on an iPhone.
   const meta = document.head.appendChild(document.createElement('meta'));
   meta.name = 'apple-mobile-web-app-title'; meta.content = window.ST.appName;
@@ -118,15 +122,15 @@
     const other = /staff-field\.html$/.test(path) ? ['staff-hq.html', 'Open ' + (ev.hq || 'Event HQ')] : /staff-hq\.html$/.test(path) ? ['staff-field.html', 'Open the Field app'] : null;
     const p = document.createElement('p');
     p.id = 'stEvFoot'; p.className = 'st-evfoot';
-    p.innerHTML = `${esc(ev.name)}, ${esc(dates(ev))}` + (EVENTS.length > 1 ? ' · <button type="button" class="st-evlink">Change event</button>' : '') +
-      (other ? ` · <a href="${other[0]}">${esc(other[1])}</a>` : '');
+    p.innerHTML = `${esc(ev.name)}, ${esc(dates(ev))}` + (EVENTS.length > 1 ? ' <button type="button" class="st-evlink">Change event</button>' : '') +
+      (other ? ` <a href="${other[0]}">${esc(other[1])}</a>` : '');
     main.appendChild(p);
     const b = p.querySelector('.st-evlink'); if (b) b.addEventListener('click', openPicker);
   }
   // The event list.
   function openPicker() {
     const now = Date.now(), on = EVENTS.filter(e => end(e) + 3 * DAY > now), past = EVENTS.filter(e => end(e) + 3 * DAY <= now).reverse();
-    const row = e => `<button type="button" class="st-evrow${e.id === ev.id ? ' on' : ''}" data-id="${esc(e.id)}"><b>${esc(e.name)}</b><span>${esc(e.place || '')} · ${esc(dates(e))}</span></button>`;
+    const row = e => `<button type="button" class="st-evrow${e.id === ev.id ? ' on' : ''}" data-id="${esc(e.id)}"><b>${esc(e.name)}</b><span>${esc(e.place || '')}, ${esc(dates(e))}</span></button>`;
     const d = document.createElement('dialog');
     d.className = 'st-evdlg';
     d.innerHTML = `<h2>Events</h2>${on.length ? '<h3>Coming up</h3>' + on.map(row).join('') : ''}${past.length ? '<h3>Past events</h3>' + past.map(row).join('') : ''}` + '<button type="button" class="btn st-evclose">Close</button>';
@@ -142,7 +146,7 @@
   // "Switch to ...?": one more tap, so the event never changes by accident.
   function confirm(d, to) {
     const on = Date.parse(ev.from + 'T00:00:00+11:00') - 2 * DAY < Date.now() && Date.now() < end(ev);
-    d.innerHTML = `<h2>Switch to ${esc(to.name)}?</h2><p>${esc(to.place || '')} · ${esc(dates(to))}</p>` +
+    d.innerHTML = `<h2>Switch to ${esc(to.name)}?</h2><p>${esc(to.place || '')}, ${esc(dates(to))}</p>` +
       (on ? `<p class="notice warn">${esc(ev.name)} is on now. Only switch if you're not working or running it.</p>` : '') +
       `<p>This phone will open ${esc(to.name)} from now on. You can switch back at the bottom of the Home page.</p>` +
       `<button type="button" class="fd-big st-evgo">Switch to ${esc(to.short || to.name)}</button><button type="button" class="btn st-evclose">Stay on ${esc(ev.short || ev.name)}</button>`;

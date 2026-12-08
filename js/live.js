@@ -111,9 +111,9 @@
     if (!host) { host = document.createElement('div'); host.id = 'stNotices'; host.className = 'lv-notices'; host.setAttribute('role', 'status'); top.after(host); host.addEventListener('click', onNoticeClick); }
     const hidden = load(HIDE, []), list = (S.notices || []).filter(mine), shown = list.filter(n => showAll || !hidden.includes(n.id));
     const folded = list.filter(n => !showAll && hidden.includes(n.id) && n.level === 'alert').length;
-    const to = n => APP === 'staff' || APP === 'map' ? (ROLE_NAMES[n.aud] ? ' · to ' + ROLE_NAMES[n.aud] : n.aud === 'runner' ? ' · to runners and crews' : n.aud === 'field' ? ' · to the field app' : ' · to every phone') : '';
+    const to = n => APP === 'staff' || APP === 'map' ? (ROLE_NAMES[n.aud] ? ', to ' + ROLE_NAMES[n.aud] : n.aud === 'runner' ? ', to runners and crews' : n.aud === 'field' ? ', to the field app' : ', to every phone') : '';
     host.innerHTML = shown.map(n => `<div class="lv-n${n.level === 'alert' ? ' lv-alert' : ''}" data-id="${esc(n.id)}"><p><b>${ST.hq}, ${tf.format(n.t)}${to(n)}${fresh(10 * 60e3) ? '' : ' (saved)'}</b>${esc(n.text)}</p><button type="button" class="lv-n-x" data-hide="${esc(n.id)}">Hide</button></div>`).join('') +
-      (folded ? `<button type="button" class="lv-n-more" data-show="1">${folded} important notice${folded > 1 ? 's' : ''} from ${ST.hq} · Show</button>` : '');
+      (folded ? `<button type="button" class="lv-n-more" data-show="1">${folded} important notice${folded > 1 ? 's' : ''} from ${ST.hq}. Show</button>` : '');
     host.hidden = !host.innerHTML;
     // The map tabs size themselves to the screen: they give this much of it up.
     document.documentElement.style.setProperty('--lv-h', (host.hidden ? 0 : host.offsetHeight) + 'px');

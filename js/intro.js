@@ -39,7 +39,7 @@
   function saveStep(onSaved) {
     return async () => {
       const OM = window.GPTOfflineMap, mb = Math.round(((OM && OM.bytes) || 0) / 1e6);
-      let h = `<p>There's little signal on the course. Save the topo map along the course (about ${mb} MB) on wifi, before you go.</p>`;
+      let h = `<p>Signal is patchy out on course. Save the topo map along the course (about ${mb} MB) on wifi before you head out.</p>`;
       const st = OM && OM.available() ? await OM.status() : null;
       if (!st) h += '<p class="muted">This browser can\'t save the map. Try Safari or Chrome.</p>';
       else if (st.saved) h += '<p class="rn-ok">✓ The map is saved on this phone.</p>';

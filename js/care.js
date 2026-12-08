@@ -116,8 +116,8 @@
     const med = me.role === 'medical', P = post, mine = list.filter(x => !x.deleted && (!P || x.post === P));
     const unsent = q.length ? `<p class="care-unsent">${q.length} waiting to send. ${esc(msg)}</p>` : msg ? `<p class="care-unsent">${esc(msg)}</p>` : '';
     const minors = mine.filter(x => x.kind === 'minor').length;
-    const rows = mine.filter(x => x.kind === 'med' || x.kind === 'wd').slice(0, 30).map(x => `<li><b>${esc(x.bib ? 'Bib ' + x.bib : 'No bib')}</b> ${x.kind === 'wd' ? 'Withdrawn' + (x.reason ? ': ' + esc(x.reason) : '') : esc(typeName(x.type)) + ' · ' + esc(outName(x.outcome))}
-      <small>${esc(tf.format(new Date(x.t)))}${x.post && !P ? ' · ' + esc(x.post) : ''}${x.who ? ' · ' + esc(x.who) : ''}</small>${med && x.notes ? `<small class="care-notes">${esc(x.notes)}</small>` : ''}
+    const rows = mine.filter(x => x.kind === 'med' || x.kind === 'wd').slice(0, 30).map(x => `<li><b>${esc(x.bib ? 'Bib ' + x.bib : 'No bib')}</b> ${x.kind === 'wd' ? 'Withdrawn' + (x.reason ? ': ' + esc(x.reason) : '') : esc(typeName(x.type)) + ', ' + esc(outName(x.outcome))}
+      <small>${esc(tf.format(new Date(x.t)))}${x.post && !P ? ', ' + esc(x.post) : ''}${x.who ? ', ' + esc(x.who) : ''}</small>${med && x.notes ? `<small class="care-notes">${esc(x.notes)}</small>` : ''}
       ${med || x.who === me.who ? `<button type="button" class="btn small care-del" data-id="${esc(x.id)}">Remove</button>` : ''}</li>`).join('');
     const C = concerns();
     const watch = `<section class="fd-card care-watch"><h2>Watch for${C.length ? ' (' + C.length + ')' : ''}</h2>

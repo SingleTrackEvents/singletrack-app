@@ -19,7 +19,7 @@
   // What an entry is. Help requests come from the runner and field apps (the Worker makes them).
   const KINDS = {
     injury: { label: 'Injury or sick', short: 'Injury', col: '#c62828', ask: 'What happened? e.g. rolled ankle, walking slowly' },
-    lost: { label: 'Lost or overdue', short: 'Lost', col: '#e8710a', ask: 'Who, last seen where and when' },
+    lost: { label: 'Lost or overdue', short: 'Lost', col: '#d2601a', ask: 'Who, last seen where and when' },
     help: { label: 'Help request', short: 'Help', col: '#c62828' },
     other: { label: 'Entry', short: 'Entry', col: '#555' }
   };
@@ -29,7 +29,7 @@
   const RACES = (() => { const out = []; [G].concat((G && G.courses) || []).forEach(c => { if (c && c.label && !out.some(r => r.id === c.id)) out.push({ id: c.id, label: c.label }); }); return out; })();
   // Kept by the race's name ("45km"), as the Control log shows it.
   const raceLabel = id => (RACES.find(r => r.id === id) || {}).label || id || '';
-  const tagText = g => g ? [raceLabel(g.race), g.note].filter(Boolean).join(' · ') : '';
+  const tagText = g => g ? [raceLabel(g.race), g.note].filter(Boolean).join(', ') : '';
 
   // ---------- state ----------
   const incidents = new Map();
@@ -450,7 +450,7 @@
   }
   function card(i) {
     const k = KINDS[kindOf(i)], closed = i.status === 'closed', t = i.times || {};
-    const loc = esc([i.where, i.km != null ? kmText(i) + (i.where ? '' : ' ' + placeAt(+i.km, courseOf(i))) : ''].filter(Boolean).join(' · ')) ||
+    const loc = esc([i.where, i.km != null ? kmText(i) + (i.where ? '' : ' ' + placeAt(+i.km, courseOf(i))) : ''].filter(Boolean).join(', ')) ||
       (i.lat != null ? `<a href="https://maps.google.com/?q=${(+i.lat).toFixed(5)},${(+i.lon).toFixed(5)}" target="_blank" rel="noopener">${(+i.lat).toFixed(4)}, ${(+i.lon).toFixed(4)}</a>` : '');
     const from = kindOf(i) === 'help' ? `<p class="hq-from">${i.needsAck && !closed ? '<b>New help request</b> from' : 'Help request from'} the ${i.source} app${i.reporter && /: /.test(i.reporter) ? ' (' + esc(i.reporter.split(': ').slice(1).join(': ')) + ')' : ''}.</p>` : '';
     const ups = log.filter(l => l.incident === i.id && l.kind === 'note').slice(0, 6).reverse();
@@ -460,7 +460,7 @@
       ${i.desc ? `<p class="hq-what">${esc(i.desc)}</p>` : ''}${from}${i.bib && BIBP.length ? `<p class="hq-near hq-bibline">${esc(bibLine(i.bib))}</p>` : ''}
       ${ups.length ? `<ul class="hq-ups">${ups.map(l => `<li><time>${hm(l.t)}</time> ${esc(l.text)}${l.who ? ` <span>${esc(l.who)}</span>` : ''}</li>`).join('')}</ul>` : ''}
       ${closed ? '' : nearCrew(i)}${closed ? '' : transportHtml(i)}
-      <p class="hq-meta">#${i.num || '…'} logged ${hm(t.call || i.created)}${i.by ? ' by ' + esc(i.by) : ''}${i.ackBy ? ' · acknowledged by ' + esc(i.ackBy) : ''}${i.sortedBy ? ' · sorted by ' + esc(i.sortedBy) : ''}</p>
+      <p class="hq-meta">#${i.num || '…'} logged ${hm(t.call || i.created)}${i.by ? ' by ' + esc(i.by) : ''}${i.ackBy ? ', acknowledged by ' + esc(i.ackBy) : ''}${i.sortedBy ? ', sorted by ' + esc(i.sortedBy) : ''}</p>
       ${closed ? '<div class="hq-actions"><button class="btn small" data-act="reopen" type="button">Reopen</button></div>' : `<div class="hq-actions">
         ${i.needsAck ? '<button class="btn small primary" data-act="ack" type="button">Acknowledge</button>' : ''}
         <form class="hq-upd" data-act="upd"><input type="text" maxlength="300" placeholder="Add an update"><button class="btn small" type="submit">Add</button></form>
@@ -599,7 +599,7 @@
       const km = fieldKm(f), q = quiet(f);
       return `<div class="hq-crew${f.sos ? ' sos' : q ? ' quiet' : ''}" data-crew="${esc(f.id)}"><span class="hq-dot ${f.src === 'garmin' ? 'garmin' : 'phone'}"></span>
         <span class="hq-crew-name"><b>${f.sos ? 'SOS: ' : ''}${esc(f.name)}</b><small>${km != null ? 'km ' + km.toFixed(1) + ' ' + esc(placeAt(km)) : 'off the course'}</small></span>
-        <span class="hq-crew-st">${q ? '<b>Quiet</b> ' : ''}${ageOf(f.t)}<small>${f.src === 'garmin' ? (f.tag ? esc(String(f.device).replace(/ \(inReach\)$/, '')) + ' inReach' : 'inReach') : f.src === 'apk' ? 'Android app' : 'phone'}${f.bat != null ? ' · ' + Math.round(f.bat * 100) + '%' : ''}</small></span></div>`;
+        <span class="hq-crew-st">${q ? '<b>Quiet</b> ' : ''}${ageOf(f.t)}<small>${f.src === 'garmin' ? (f.tag ? esc(String(f.device).replace(/ \(inReach\)$/, '')) + ' inReach' : 'inReach') : f.src === 'apk' ? 'Android app' : 'phone'}${f.bat != null ? ', ' + Math.round(f.bat * 100) + '%' : ''}</small></span></div>`;
     }).join('') + `<p class="hq-note">Blue: field phones. Purple: inReach. Quiet: not heard from in ${QUIET_MIN.phone} min (phones) or ${QUIET_MIN.garmin} min (inReach).</p>`;
     el.querySelectorAll('[data-crew]').forEach(r => r.addEventListener('click', () => {
       const f = F.find(x => x.id === r.dataset.crew); if (f && map) { map.setView([f.lat, f.lon], Math.max(map.getZoom(), 14)); $('rcMap').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -631,7 +631,7 @@
     ((live && live.field) || []).forEach(f => {
       const old = (live.now || now()) - f.t > 15 * 60000, gk = fieldKm(f);
       L.marker([f.lat, f.lon], { zIndexOffset: f.sos ? 900 : 300, icon: L.divIcon({ className: '', html: `<div class="rc-phone${old ? ' old' : ''}${f.src === 'garmin' ? ' garmin' : ''}${f.sos ? ' sos' : ''}">${f.sos ? 'SOS ' : ''}${esc(f.name)}</div>`, iconSize: [0, 0], iconAnchor: [0, 9] }) })
-        .bindPopup(`<b>${esc(f.name)}</b> · ${f.src === 'garmin' ? 'Garmin inReach' + (f.tag ? ' ' + esc(String(f.device).replace(/ \(inReach\)$/, '')) : '') : 'field phone'}${f.sos ? '<br><b style="color:#c62828">In SOS (emergency declared on the device)</b>' : ''}<br>${gk != null ? 'km ' + gk.toFixed(1) + '<br>' : ''}Position ${ageOf(f.t)}${f.acc ? ', GPS ±' + Math.round(f.acc) + ' m' : ''}${f.bat != null ? '<br>Battery ' + Math.round(f.bat * 100) + '%' : ''}${f.ev ? '<br>' + esc(f.ev) : ''}`).addTo(layer);
+        .bindPopup(`<b>${esc(f.name)}</b>, ${f.src === 'garmin' ? 'Garmin inReach' + (f.tag ? ' ' + esc(String(f.device).replace(/ \(inReach\)$/, '')) : '') : 'field phone'}${f.sos ? '<br><b style="color:#c62828">In SOS (emergency declared on the device)</b>' : ''}<br>${gk != null ? 'km ' + gk.toFixed(1) + '<br>' : ''}Position ${ageOf(f.t)}${f.acc ? ', GPS ±' + Math.round(f.acc) + ' m' : ''}${f.bat != null ? '<br>Battery ' + Math.round(f.bat * 100) + '%' : ''}${f.ev ? '<br>' + esc(f.ev) : ''}`).addTo(layer);
     });
   }
 
@@ -641,7 +641,7 @@
     $('rcClock').textContent = tf.format(new Date());
     const open = [...incidents.values()].filter(i => i.status !== 'closed'), help = open.filter(i => i.needsAck).length;
     $('rcOpenN').innerHTML = help ? `<span class="rc-count" style="background:#c62828">${help} new help request${help > 1 ? 's' : ''}</span>`
-      : open.length ? `<span class="rc-count" style="background:#e8710a">${open.length} open</span>` : '<span class="rc-count ok">Nothing open</span>';
+      : open.length ? `<span class="rc-count" style="background:#d2601a">${open.length} open</span>` : '<span class="rc-count ok">Nothing open</span>';
     document.querySelectorAll('#rcBody .hq-age[data-t0]').forEach(el => { if (el.closest('.hq-card').classList.contains('closed')) return; { const m = mins(+el.dataset.t0); el.textContent = m < 1 ? 'just now' : dur(m) + ' ago'; } });
   }
   // The next cut-offs across every race, from data/races.js; before race day, when the first start is.
@@ -660,7 +660,7 @@
     const el = $('rcSync'); if (!el) return;
     const age = lastOk ? Math.round((now() - lastOk) / 1000) : null;
     el.className = 'rc-sync ' + (lastErr ? 'bad' : age != null && age < 20 ? 'ok' : 'warn');
-    el.textContent = (lastErr ? 'Not syncing: ' + lastErr : age == null ? 'Connecting…' : 'Live') + (readQ().length ? ` · ${readQ().length} waiting to send` : '');
+    el.textContent = (lastErr ? 'Not syncing: ' + lastErr : age == null ? 'Connecting…' : 'Live') + (readQ().length ? `, ${readQ().length} waiting to send` : '');
   }
   async function renderWx() {
     const box = $('rcWx'); if (!box || !window.WeatherTab || !window.WeatherTab.peek) return;
@@ -705,7 +705,7 @@
         <div class="rc-switch"><span>Every entry and the whole log, for the incident report.</span><button class="btn small" type="button" id="rcExport">Log</button></div>
         <h4>App faults</h4>
         ${fa.n ? `<div class="rc-switch"><span>${fa.n} kind${fa.n === 1 ? '' : 's'} of fault reported by phones (${fa.hits} in all), the last ${ageOf(fa.last)}.</span><button class="btn small" type="button" id="rcFaults">${faults ? 'Hide' : 'Show'}</button></div>` : '<p class="rc-small">No faults reported by the phones.</p>'}
-        ${faults && fa.n ? faults.map(f => `<div class="rc-fault"><b>${esc(f.app)} app, build ${esc(f.build)}: ${esc(f.msg)}</b><span>${esc(f.src)}:${f.line} · ${f.n} time${f.n === 1 ? '' : 's'}, last ${dhm(f.last)}</span></div>`).join('') + '<button class="btn small" type="button" id="rcFaultsClear">Clear the list</button>' : ''}
+        ${faults && fa.n ? faults.map(f => `<div class="rc-fault"><b>${esc(f.app)} app, build ${esc(f.build)}: ${esc(f.msg)}</b><span>${esc(f.src)}:${f.line}, ${f.n} time${f.n === 1 ? '' : 's'}, last ${dhm(f.last)}</span></div>`).join('') + '<button class="btn small" type="button" id="rcFaultsClear">Clear the list</button>' : ''}
       </section></div>`;
     const keepN = () => { noticeDraft = { text: $('rcNoticeText').value, aud: $('rcNoticeAud').value, mins: $('rcNoticeMins').value, level: $('rcNoticeAlert').checked ? 'alert' : 'info' }; };
     ['rcNoticeText', 'rcNoticeAud', 'rcNoticeMins', 'rcNoticeAlert'].forEach(k => $(k).addEventListener('input', keepN));

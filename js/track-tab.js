@@ -104,7 +104,7 @@
   }
 
   // The runner's age category, when the timing list has one ("M 60 to 69").
-  const age = o => { const tr = TR(), a = tr && tr.ageOf ? tr.ageOf(o.r) : ''; return a ? ' · ' + esc(a) : ''; };
+  const age = o => { const tr = TR(), a = tr && tr.ageOf ? tr.ageOf(o.r) : ''; return a ? ', ' + esc(a) : ''; };
   // How far a runner is from you along the course, with the climb between you and when they'd reach you (js/tracking.js;
   // the Map tab's ◎ says where you are). The time comes from their splits so far, where there's a pace to go by.
   const ME_HINT = 'Tap ◎ on the map to see how far they are from you.';
@@ -148,8 +148,8 @@
   // first: the first card on the tab, which carries the hint about ◎ until the app knows where you are.
   function card(o, first) {
     const p = o.r.pos, s = state(o), S = o.S, now = Date.now(), len = lenOf(o), t0 = startT(o), E = etas(o), fr = finishRead(o);
-    let h = `<div class="tk-head"><div><p class="tk-name">${esc(o.name || 'Bib ' + o.bib)}</p><p class="tk-sub">Bib ${esc(o.bib)}${o.label ? ' · ' + esc(o.label) : ''}${age(o)}</p></div><span class="tk-pill ${s.k}">${esc(s.text)}</span></div>`;
-    const pl = places(o), placeLine = pl ? `<p class="tk-line tk-place">${fr ? 'Finished' : 'Running'} <b>${nth(pl.n)}</b> of ${pl.of}${pl.g ? ` · ${nth(pl.g)} ${o.gender === 'F' ? 'woman' : 'man'}` : ''}${pl.a ? ` · ${nth(pl.a)} in ${esc(o.gender + ' ' + o.c.age)}` : ''} <small>live order</small></p>` : '';
+    let h = `<div class="tk-head"><div><p class="tk-name">${esc(o.name || 'Bib ' + o.bib)}</p><p class="tk-sub">Bib ${esc(o.bib)}${o.label ? ', ' + esc(o.label) : ''}${age(o)}</p></div><span class="tk-pill ${s.k}">${esc(s.text)}</span></div>`;
+    const pl = places(o), placeLine = pl ? `<p class="tk-line tk-place">${fr ? 'Finished' : 'Running'} <b>${nth(pl.n)}</b> of ${pl.of}${pl.g ? `, ${nth(pl.g)} ${o.gender === 'F' ? 'woman' : 'man'}` : ''}${pl.a ? `, ${nth(pl.a)} in ${esc(o.gender + ' ' + o.c.age)}` : ''} <small>live order</small></p>` : '';
     if (fr && t0) h += `<p class="tk-big">${hmm(fr.t - t0)}</p><p class="tk-line">Crossed the finish ${at(fr.t)}.</p>${placeLine}`;
     else if (s.k === 'out') h += `<p class="tk-line">${p && p.chipAt ? `Last read at ${esc(p.chipAt.name)}, ${at(p.chipAt.t)}.` : ''}</p>`;
     // Not racing as far as the app can tell (their race is over, the tracker is off their race, or nothing for hours):
@@ -188,8 +188,8 @@
           let time = '', sub = '';
           if (a) {
             time = `<b>${clock(a.t)}</b>`;
-            sub = i && t0 ? `${hmm(a.t - t0)}${last && i > 1 ? ` · leg ${hmm(a.t - last)}` : ''}` : '';
-            if (rd.out && rd.in) sub += `${sub ? ' · ' : ''}left ${clock(rd.out.t)}`;
+            sub = i && t0 ? `${hmm(a.t - t0)}${last && i > 1 ? `, leg ${hmm(a.t - last)}` : ''}` : '';
+            if (rd.out && rd.in) sub += `${sub ? ', ' : ''}left ${clock(rd.out.t)}`;
             last = (rd.out || a).t;
           } else if (E && !(o.c && o.c.status)) {
             const t = E.at(k);
@@ -218,7 +218,7 @@
   }
   function drawHits() {
     const q = $('tkFind').value, hs = hits(q);
-    $('tkHits').innerHTML = !q.trim() ? '' : hs.length ? hs.map(o => `<div class="tk-hit"><span><b>${esc(o.bib)}</b> ${esc(o.name)}<small>${esc(o.label || '')}${o.label ? ' · ' : ''}${esc(state(o).text)}${age(o)}</small></span>${star(o.bib)}</div>`).join('')
+    $('tkHits').innerHTML = !q.trim() ? '' : hs.length ? hs.map(o => `<div class="tk-hit"><span><b>${esc(o.bib)}</b> ${esc(o.name)}<small>${esc(o.label || '')}${o.label ? ', ' : ''}${esc(state(o).text)}${age(o)}</small></span>${star(o.bib)}</div>`).join('')
       : `<p class="muted">${live() ? 'No runner with that bib or name.' : 'The runner list loads once live tracking is on.'}</p>`;
   }
   const star = bib => `<button type="button" class="btn small${isOn(bib) ? ' tk-off' : ''}" data-follow="${esc(bib)}">${isOn(bib) ? 'Following' : 'Follow'}</button>`;
@@ -295,7 +295,7 @@
       if (st === 'finished') { place = ++n; right = `<b>${t0 ? hmm(fr.t - t0) : clock(fr.t)}</b>`; mid = 'Finished'; }
       else if (!st && p && !gone(o)) { place = ++n; const rk = raceKm(o, tr.cur(o.r)); right = `km ${one(rk)}`; mid = o.c.last ? `${esc(o.c.last.name)} ${clock(o.c.last.t)}` : p.src === 'gps' ? 'GPS' : ''; }
       else { right = `<span class="muted">${esc(st ? DONE[st] || st : p && gone(o) ? gone(o) : 'Not started')}</span>`; mid = st && o.c.last ? `Last read ${esc(o.c.last.name)}` : ''; }
-      return `<div class="tk-row${isOn(o.bib) ? ' on' : ''}"><span class="tk-pl">${place}</span><button type="button" class="tk-who" data-pick="${esc(o.bib)}"><b>${esc(o.name)}</b><small>Bib ${esc(o.bib)}${mid ? ' · ' + mid : ''}</small></button><span class="tk-r">${right}</span></div>`;
+      return `<div class="tk-row${isOn(o.bib) ? ' on' : ''}"><span class="tk-pl">${place}</span><button type="button" class="tk-who" data-pick="${esc(o.bib)}"><b>${esc(o.name)}</b><small>Bib ${esc(o.bib)}${mid ? ', ' + mid : ''}</small></button><span class="tk-r">${right}</span></div>`;
     });
     // The top of the field, plus anyone followed further down; Show all for the rest.
     const shown = showAll ? rows : rows.filter((x, i) => i < TOP || isOn(all[i].bib));
@@ -367,8 +367,8 @@
   // in, a small dot on the whole course. Tap one for their name, race and km, and to follow them. The Everyone button
   // turns them off, the Races button opens the key, and the key hides or shows a race; all remembered on the phone.
   // Only where runners are: the staff apps' flags (not moving, late) aren't shown here.
-  const GROUPS = !GPT ? R.races.map((r, i) => ({ id: r.id, label: r.short || r.label, color: ['#1666c9', '#7b3fb0', '#128c4a', '#c2185b', '#b87700', '#00838f', '#5d4037', '#455a64', '#e65100'][i % 9], keys: [r.id] })) : [
-    { id: 'miler', label: 'Miler', color: '#1666c9', keys: ['miler'] },
+  const GROUPS = !GPT ? R.races.map((r, i) => ({ id: r.id, label: r.short || r.label, color: ['#24609e', '#7b3fb0', '#128c4a', '#c2185b', '#b87700', '#00838f', '#5d4037', '#455a64', '#e65100'][i % 9], keys: [r.id] })) : [
+    { id: 'miler', label: 'Miler', color: '#24609e', keys: ['miler'] },
     { id: '50k', label: '50k', color: '#7b3fb0', keys: ['50k'] },
     { id: 'stage', label: 'Stage race', color: '#128c4a', keys: ['s1', 's2', 's3', 's4'] },
     { id: '33k', label: '33k', color: '#c2185b', keys: ['33k'] },
@@ -433,7 +433,7 @@
   // What a tap on a runner shows: who they are, their race km, how far they are from you, the next point and the fix.
   function popHTML(o, extra) {
     const p = o.r.pos, km = TR().cur(o.r), ml = meLine(o), nl = nextLine(o), fin = o.c && o.c.status === 'finished';
-    return `<b>${esc(o.name || 'Bib ' + o.bib)}</b><br>Bib ${esc(o.bib)}${o.label ? ' · ' + esc(o.label) : ''}${age(o)}<br>${fin ? 'Finished' : `km ${one(raceKm(o, km))}${p.est ? ' (likely, at their pace)' : ''}`}` +
+    return `<b>${esc(o.name || 'Bib ' + o.bib)}</b><br>Bib ${esc(o.bib)}${o.label ? ', ' + esc(o.label) : ''}${age(o)}<br>${fin ? 'Finished' : `km ${one(raceKm(o, km))}${p.est ? ' (likely, at their pace)' : ''}`}` +
       (ml && !fin ? '<br>' + ml : '') + (nl ? '<br>' + nl : '') + `<br><span class="muted">${source(p)}</span>` + (extra || '');
   }
   const everyMarks = new Map(), folMarks = new Map();

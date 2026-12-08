@@ -813,7 +813,7 @@
   // and the course between the aid stations either side drawn over the top. With no team to send (no drive times),
   // the map zooms to that section; otherwise drawResult zooms to the team's whole route.
   function casualtyMarker(r, ll) {
-    const lab = `Casualty · km ${one(r.km)}` + (r.raceKm != null && isSub() ? ` (${esc(race.label)} km ${one(r.raceKm)})` : '');
+    const lab = `Casualty at km ${one(r.km)}` + (r.raceKm != null && isSub() ? ` (${esc(race.label)} km ${one(r.raceKm)})` : '');
     return L.marker(ll, { icon: L.divIcon({ className: 'cas-pin', html: '<span class="cas-ring"></span><span class="cas-dot"></span>', iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 2000, keyboard: false })
       .bindTooltip(lab, { permanent: true, direction: 'top', offset: [0, -16], className: 'cas-tip' })
       .bindPopup(`<b>Casualty</b><br>${kmTxt(r.km)}${r.casW3w ? '<br>' + w3wLink(r.casW3w) : ''}`);
@@ -850,7 +850,7 @@
     if (b.idx > r.ic) along.reverse();
     // The walk to the course: this course's mapped walking route, else the access point's own track.
     const walk = (b.connGeom || (a.conn_geom && a.conn_geom.length > 1 ? a.conn_geom : [accLL])).concat(along);
-    L.polyline(walk, { color: '#1666c9', weight: 6, opacity: .95, dashArray: '1,8', lineCap: 'round' }).addTo(resultLayer);
+    L.polyline(walk, { color: '#24609e', weight: 6, opacity: .95, dashArray: '1,8', lineCap: 'round' }).addTo(resultLayer);
     L.marker(accLL, { icon: pin(b.base.color, 16), zIndexOffset: 800, title: 'Park here: ' + G.cleanName(a) }).bindPopup(`<b>Park here</b><br>${esc(G.cleanName(a))}<br>${w3wLink(a.w3w)}`).addTo(resultLayer);
     if (r.q.lat != null && r.q.offM > 60) L.polyline([[r.q.lat, r.q.lon], ll], { color: '#111', weight: 1.5, dashArray: '3,4' }).addTo(resultLayer);
     casMarker = casualtyMarker(r, ll).addTo(resultLayer);
@@ -920,7 +920,7 @@
   if (window.GPTIntro) GPTIntro({
     key: 'stIntroSafety',
     steps: [
-      () => ({ title: ST.app('Safety'), html: `<p>The staff app for ${ST.hq}.</p>
+      () => ({ title: ST.app('Safety'), html: `<p>Welcome to ${ST.hq}, race control for the whole event.</p>
         <p>Find any spot on the course, keep an eye on the weather triggers, and run ${ST.hq} on the Control tab: where the crew are, what's open, and one quick log.</p>` }),
       GPTIntro.installStep(ST.appName),
       () => ({ title: '2. Find a casualty', html: `<ol class="rn-steps">
