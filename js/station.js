@@ -174,7 +174,7 @@
   }
   const chips = (f, opts, cur, multi) => `<div class="care-chips" data-f="${f}">${opts.map(([k, l]) => `<button type="button" class="care-chip${(multi ? cur.includes(k) : cur === k) ? ' on' : ''}" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>`;
   // A stocktake list: each item with Plenty, Half, Low, Out and an optional count. plan: the planned amount to show.
-  const stockRows = (ids, d, plan, prev) => `<div class="stk">${ids.map(id => `<div class="stk-row" data-id="${esc(id)}"><div class="stk-name"><b>${esc(nameOf(id))}</b><small>${esc(unitOf(id))}${plan && plan[id] ? ' · planned ' + esc(plan[id]) : ''}${prev && prev.levels[id] ? ' · last ' + esc(prev.levels[id]) : ''}</small></div>
+  const stockRows = (ids, d, plan, prev) => `<div class="stk">${ids.map(id => `<div class="stk-row" data-id="${esc(id)}"><div class="stk-name"><b>${esc(nameOf(id))}</b><small>${esc(unitOf(id))}${plan && plan[id] ? ', planned ' + esc(plan[id]) : ''}${prev && prev.levels[id] ? ', last ' + esc(prev.levels[id]) : ''}</small></div>
       <div class="care-chips stk-lv" data-stk="${esc(id)}">${SLV.map(([k, l]) => `<button type="button" class="care-chip lv-${k}${d.levels[id] === k ? ' on' : ''}" data-v="${k}">${l}</button>`).join('')}</div>
       <input class="stk-n" data-n="${esc(id)}" inputmode="decimal" maxlength="7" placeholder="Count" value="${esc(d.counts[id] == null ? '' : d.counts[id])}"></div>`).join('')}</div>`;
   const stockSummary = (x, post, th) => { if (!x) return ''; const sh = shortOf(x, post, th); const o = Object.keys(x.levels).filter(k => x.levels[k] === 'out'), l = Object.keys(x.levels).filter(k => x.levels[k] === 'low');
@@ -186,7 +186,7 @@
     add(Object.assign({ kind: 'stock', levels, counts, names: Object.fromEntries(Object.keys(levels).map(k => [k, nameOf(k)])) }, extra));
     return true;
   };
-  const runLine = (A, r) => { const st = runState(A, r); return `<b>${esc(r.items.map(x => (x.qty ? x.qty + ' ' : '') + x.name).join(', '))}</b><small>${esc(RUNS[st])}${r.driver ? ' · ' + esc(r.driver) : ''}${r.vehicle ? ' (' + esc(r.vehicle) + ')' : ''}${r.eta ? ' · due ' + esc(hm(r.eta)) : ''} · sent ${esc(hm(r.t))}${r.note ? ' · ' + esc(r.note) : ''}</small>`; };
+  const runLine = (A, r) => { const st = runState(A, r); return `<b>${esc(r.items.map(x => (x.qty ? x.qty + ' ' : '') + x.name).join(', '))}</b><small>${esc(RUNS[st])}${r.driver ? ', ' + esc(r.driver) : ''}${r.vehicle ? ' (' + esc(r.vehicle) + ')' : ''}${r.eta ? ', due ' + esc(hm(r.eta)) : ''}, sent ${esc(hm(r.t))}${r.note ? ', ' + esc(r.note) : ''}</small>`; };
 
   // The station screen is three parts: what's redrawn above the bib log, the bib log (never redrawn, so the box keeps
   // its focus and the keyboard stays up between runners), and what's redrawn below it.
@@ -201,7 +201,7 @@
   function drawBibs() {
     const L = myBibs(), n = new Set(L.map(x => x.bib)).size;
     bibEl.querySelector('.stn-biblist').innerHTML = L.length ? `<p class="stn-bibn"><b>${n}</b> runner${n === 1 ? '' : 's'} logged here${L.length > n ? ' (' + L.length + ' logs, some runners twice)' : ''}</p>
-      <ul class="care-list stn-bibl">${L.slice(0, 15).map(x => `<li><b>${esc(x.bib)}</b> <span>${esc(hm(x.t))}${q.some(y => y.id === x.id) ? ' · not sent yet' : ''}</span><button class="btn small" type="button" data-unbib="${esc(x.id)}">Undo</button></li>`).join('')}</ul>` : '<p class="fd-hint">No runners logged yet.</p>';
+      <ul class="care-list stn-bibl">${L.slice(0, 15).map(x => `<li><b>${esc(x.bib)}</b> <span>${esc(hm(x.t))}${q.some(y => y.id === x.id) ? ', not sent yet' : ''}</span><button class="btn small" type="button" data-unbib="${esc(x.id)}">Undo</button></li>`).join('')}</ul>` : '<p class="fd-hint">No runners logged yet.</p>';
   }
   bibEl.querySelector('#bibForm').addEventListener('submit', ev => {
     ev.preventDefault();
@@ -290,7 +290,7 @@
         <button class="btn primary care-save" id="stnReport" type="button">Send report</button>${ml('stnMsg')}</section>` : ''}
       ${on('ask') ? `<section class="fd-card"><h2>Ask ${HASYARD ? 'the yard' : esc(ST.hq)}</h2><p class="fd-hint">${HASYARD ? 'The yard answers; ' + esc(ST.hq) + ' sees it too.' : esc(ST.hq) + ' answers here.'}</p>${reqBox(reqs)}${chips('items', ITEMS.map(i => [i, i]), ask.items, true)}
         <input id="stnAsk" class="stn-in" maxlength="300" placeholder="How much, or what else" value="${esc(ask.note)}"><button class="btn primary" id="stnSendAsk" type="button">Send request</button>${ml('askMsg')}
-        ${reqs.length ? `<ul class="care-list">${reqs.map(r => `<li><b>${esc(r.items.join(', ') || 'Request')}</b>${r.note ? ' ' + esc(r.note) : ''} ${reqPill(r)}<small>Sent ${esc(hm(r.t))}${r.state === 'onway' || r.state === 'done' ? ' · answered ' + esc(hm(r.st_t)) : ''}</small></li>`).join('')}</ul>` : ''}</section>` : ''}
+        ${reqs.length ? `<ul class="care-list">${reqs.map(r => `<li><b>${esc(r.items.join(', ') || 'Request')}</b>${r.note ? ' ' + esc(r.note) : ''} ${reqPill(r)}<small>Sent ${esc(hm(r.t))}${r.state === 'onway' || r.state === 'done' ? ', answered ' + esc(hm(r.st_t)) : ''}</small></li>`).join('')}</ul>` : ''}</section>` : ''}
       ${on('stock') ? stockCard(A, now) : ''}
       ${on('handover') ? `<section class="fd-card"><h2>Shift handover</h2>${hand ? `<p class="fd-hint">Last handover, ${esc(hm(hand.t))}${hand.who ? ' from ' + esc(hand.who) : ''}:</p><p class="stn-hand">${esc(hand.note)}</p>` : '<p class="fd-hint">No handover yet.</p>'}
         <textarea id="stnHand" class="stn-in" rows="3" maxlength="1000" placeholder="For the next shift: what's running low, who's still due, anything to watch">${esc(handover)}</textarea><button class="btn" id="stnSendHand" type="button">Save handover</button></section>` : ''}
@@ -330,7 +330,7 @@
     return `<section class="fd-card" id="runCard"><h2>${run ? 'Build a run' : 'Restock run'}</h2>${run ? `
       <label class="fd-label" for="runTo">To</label><select id="runTo" class="stn-in"><option value="">Choose a station</option>${dests.map(p => `<option${run.to === p ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>
       <p class="fd-hint">${run.why ? esc(run.why) + ' ' : ''}A quantity against each item going. The station's planned amount is in brackets.</p>
-      <div class="stk">${S.items.map(i => `<div class="stk-row run-row"><div class="stk-name"><b>${esc(i.name)}</b><small>${esc(i.unit)}${run.to && S.stations[run.to] && S.stations[run.to][i.id] ? ' (' + S.stations[run.to][i.id] + ')' : ''}${run.flag[i.id] ? ' · <b class="stk-' + run.flag[i.id] + '">' + run.flag[i.id] + '</b>' : ''}</small></div><input class="stk-n" data-q="${esc(i.id)}" inputmode="decimal" maxlength="7" placeholder="Qty" value="${esc(run.qty[i.id] || '')}"></div>`).join('')}</div>
+      <div class="stk">${S.items.map(i => `<div class="stk-row run-row"><div class="stk-name"><b>${esc(i.name)}</b><small>${esc(i.unit)}${run.to && S.stations[run.to] && S.stations[run.to][i.id] ? ' (' + S.stations[run.to][i.id] + ')' : ''}${run.flag[i.id] ? ', <b class="stk-' + run.flag[i.id] + '">' + run.flag[i.id] + '</b>' : ''}</small></div><input class="stk-n" data-q="${esc(i.id)}" inputmode="decimal" maxlength="7" placeholder="Qty" value="${esc(run.qty[i.id] || '')}"></div>`).join('')}</div>
       <input id="runDriver" class="stn-in" maxlength="40" placeholder="Driver" value="${esc(run.driver)}"><input id="runVeh" class="stn-in" maxlength="40" placeholder="Vehicle" value="${esc(run.vehicle)}">
       <label class="fd-label" for="runEta">Due at the station</label><input id="runEta" type="time" class="stn-in" value="${esc(run.eta)}">
       <input id="runNote" class="stn-in" maxlength="300" placeholder="Note (optional)" value="${esc(run.note)}">
@@ -350,21 +350,21 @@
     const unsent = q.length || msg ? `<p class="care-unsent">${q.length ? q.length + ' waiting to send. ' : ''}${esc(msg)}</p>` : '';
     const ylocs = (S && S.yard) || [YARD], yprev = lastStock(A, YARD, ystk.loc);
     const hand = A.filter(x => x.kind === 'handover' && x.post === YARD).sort((a, b) => b.t - a.t)[0];
-    box.innerHTML = `<section class="fd-card"><h2>Yard and logistics</h2><p class="fd-hint">${esc(me.who)} · <button type="button" class="linkbtn" id="stnOut">Sign out</button></p>${unsent}${ml('stnMsg')}</section>
-      <section class="fd-card"><h2>Requests${reqs.length ? ' (' + reqs.length + ')' : ''}</h2>${reqs.length ? `<ul class="care-list">${reqs.map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.join(', ') || 'request')}${r.note ? ' (' + esc(r.note) + ')' : ''}<small>Asked ${esc(hm(r.t))}${r.who ? ' by ' + esc(r.who) : ''}${r.state === 'onway' ? ' · on its way since ' + esc(hm(r.st_t)) : ''}</small>
+    box.innerHTML = `<section class="fd-card"><h2>Yard and logistics</h2><p class="fd-hint">${esc(me.who)} <button type="button" class="linkbtn" id="stnOut">Sign out</button></p>${unsent}${ml('stnMsg')}</section>
+      <section class="fd-card"><h2>Requests${reqs.length ? ' (' + reqs.length + ')' : ''}</h2>${reqs.length ? `<ul class="care-list">${reqs.map(r => `<li><b>${esc(r.post)}</b>: ${esc(r.items.join(', ') || 'request')}${r.note ? ' (' + esc(r.note) + ')' : ''}<small>Asked ${esc(hm(r.t))}${r.who ? ' by ' + esc(r.who) : ''}${r.state === 'onway' ? ', on its way since ' + esc(hm(r.st_t)) : ''}</small>
         ${r.state !== 'onway' ? `<button class="btn small" data-req="${esc(r.id)}" data-s="onway" type="button">On its way</button>` : ''}<button class="btn small" data-req="${esc(r.id)}" data-s="done" type="button">Done</button></li>`).join('')}</ul>` : '<p class="fd-hint">Nothing waiting.</p>'}</section>
       <section class="fd-card"><h2>Stock at the stations</h2><p class="fd-hint">Each station's latest stocktake. Stations stocktake every ${Math.round(STOCK_MS / 60000)} minutes while open.</p>
-        <ul class="care-list">${stns.map(s => `<li class="${s.late ? 'stk-late' : ''}"><b>${esc(s.p)}</b>${s.late ? ' <b class="stn-late">Stocktake overdue</b>' : ''}<small>${s.x ? esc(hm(s.x.t)) + (s.x.who ? ' by ' + esc(s.x.who) : '') : 'No stocktake yet'}${s.open ? ' · open' : ''}${s.th ? ' · ' + TH.pc(s.th.pct) + ' of runners through' + (s.th.estimate ? ' (estimate)' : '') : ''}</small>${s.x ? `<p class="stk-sum">${stockSummary(s.x, s.p, s.th)}</p>` : ''}
+        <ul class="care-list">${stns.map(s => `<li class="${s.late ? 'stk-late' : ''}"><b>${esc(s.p)}</b>${s.late ? ' <b class="stn-late">Stocktake overdue</b>' : ''}<small>${s.x ? esc(hm(s.x.t)) + (s.x.who ? ' by ' + esc(s.x.who) : '') : 'No stocktake yet'}${s.open ? ', open' : ''}${s.th ? ', ' + TH.pc(s.th.pct) + ' of runners through' + (s.th.estimate ? ' (estimate)' : '') : ''}</small>${s.x ? `<p class="stk-sum">${stockSummary(s.x, s.p, s.th)}</p>` : ''}
           <button class="btn small" data-build="${esc(s.p)}" type="button">Build a run</button></li>`).join('')}</ul></section>
       ${trig.length ? `<section class="fd-card"><h2>Restock triggers</h2><ul class="care-list">${trig.map(t => { const d = A.find(x => x.kind === 'trigger' && x.trigger === t.id), est = mel(t.est);
-        return `<li class="${d ? 'past' : ''}"><b>${esc(t.name)}</b>: ${esc(t.when)}<small>Estimated ${esc(hm(est))}${!d && est > now ? ' (in ' + dur(est - now) + ')' : ''} · to ${esc(t.to.join(', '))}${t.note ? ' · ' + esc(t.note) : ''}${d ? ' · done ' + esc(hm(d.t)) : ''}</small>
+        return `<li class="${d ? 'past' : ''}"><b>${esc(t.name)}</b>: ${esc(t.when)}<small>Estimated ${esc(hm(est))}${!d && est > now ? ' (in ' + dur(est - now) + ')' : ''}, to ${esc(t.to.join(', '))}${t.note ? ', ' + esc(t.note) : ''}${d ? ', done ' + esc(hm(d.t)) : ''}</small>
           ${d ? '' : t.to.map(p => `<button class="btn small" data-build="${esc(p)}" data-trig="${esc(t.id)}" type="button">Run to ${esc(p)}</button>`).join('') + `<button class="btn small" data-tdone="${esc(t.id)}" type="button">Done</button>`}</li>`; }).join('')}</ul></section>` : ''}
       ${runForm(A)}
       <section class="fd-card"><h2>Runs out</h2>${live.length ? `<ul class="care-list">${live.map(r => { const st = runState(A, r); return `<li><b>${esc(r.post)}</b> ${runLine(A, r)}
           ${st === 'planned' ? `<button class="btn small" data-run="${esc(r.id)}" data-s="loaded" type="button">Loaded</button>` : ''}${st !== 'onway' ? `<button class="btn small" data-run="${esc(r.id)}" data-s="onway" type="button">On the way</button>` : ''}<button class="btn small" data-run="${esc(r.id)}" data-s="delivered" type="button">Delivered</button></li>`; }).join('')}</ul>` : '<p class="fd-hint">No runs out.</p>'}
         ${done.length ? `<p class="fd-label">Recent</p><ul class="care-list">${done.map(r => `<li class="past"><b>${esc(r.post)}</b> ${runLine(A, r)}</li>`).join('')}</ul>` : ''}</section>
       <section class="fd-card"><h2>Yard and coolroom stocktake</h2><label class="fd-label" for="ystkLoc">Where</label><select id="ystkLoc" class="stn-in">${ylocs.map(l => `<option${ystk.loc === l ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
-        <p class="fd-hint">${ylocs.map(l => { const x = lastStock(A, YARD, l); return esc(l) + ': ' + (x ? esc(hm(x.t)) : 'not yet'); }).join(' · ')}</p>
+        <p class="fd-hint">${ylocs.map(l => { const x = lastStock(A, YARD, l); return esc(l) + ': ' + (x ? esc(hm(x.t)) : 'not yet'); }).join(', ')}</p>
         ${yprev ? `<p class="stk-sum">${stockSummary(yprev)}</p>` : ''}
         <details data-fold="ystk"${fold.ystk ? ' open' : ''}><summary>Do the stocktake</summary>${stockRows(S.items.map(i => i.id), ystk, null, yprev)}<button class="btn primary care-save" id="ystkSend" type="button">Send stocktake</button></details></section>
       <section class="fd-card"><h2>Shift handover</h2>${hand ? `<p class="fd-hint">Last handover, ${esc(hm(hand.t))}${hand.who ? ' from ' + esc(hand.who) : ''}:</p><p class="stn-hand">${esc(hand.note)}</p>` : '<p class="fd-hint">No handover yet.</p>'}

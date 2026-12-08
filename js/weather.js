@@ -280,9 +280,9 @@
     const F = L.fire && L.fire.days && L.fire.days.length ? L.fire.days : null;
     if (F) {
       const day0 = F[0], worstR = W.districts.map(d => (day0.districts[d] || {}).rating).filter(Boolean)[0] || 'n/a', tfb = F.some(d => W.districts.some(k => (d.districts[k] || {}).tfb));
-      h += fold('fire', 'CFA fire danger', `${esc(WX.titleCase(worstR))} today${tfb ? ' · <b class="wx-bad">Total Fire Ban</b>' : ''}`,
+      h += fold('fire', 'CFA fire danger', `${esc(WX.titleCase(worstR))} today${tfb ? ', <b class="wx-bad">Total Fire Ban</b>' : ''}`,
         F.map(d => `<div class="wx-row"><span>${WX.fmtDay(WX.parseLocal(d.date))}</span><span>${W.districts.map(k => { const r = d.districts[k] || {}; return `<span class="fdr fdr-${(r.rating || '').replace(/\s/g, '').toLowerCase()}">${esc(WX.titleCase(r.rating || 'n/a'))}</span>${r.tfb ? ' <b class="tfb">Total Fire Ban</b>' : ''}${W.districts.length > 1 ? ' <span class="wx-where">' + esc(k) + '</span>' : ''}`; }).join(' ')}</span></div>`).join('') +
-        `<p class="wx-note">${esc(W.districts.join(', '))} fire district. <a href="https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings" target="_blank" rel="noopener">CFA fire ratings</a> · <a href="https://www.epa.vic.gov.au/for-community/airwatch" target="_blank" rel="noopener">EPA AirWatch</a></p>`, tfb, tfb ? 'bad' : '');
+        `<p class="wx-note">${esc(W.districts.join(', '))} fire district. <a href="https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings" target="_blank" rel="noopener">CFA fire ratings</a>, <a href="https://www.epa.vic.gov.au/for-community/airwatch" target="_blank" rel="noopener">EPA AirWatch</a></p>`, tfb, tfb ? 'bad' : '');
     } else h += fold('fire', 'CFA fire danger', 'Not available yet', `<p class="wx-note">${L.sources && L.sources.fire && !L.sources.fire.ok ? 'The CFA feed isn\'t coming through. ' : ''}CFA ratings are published about 4 days ahead. <a href="https://www.cfa.vic.gov.au/warnings-restrictions/total-fire-bans-and-ratings" target="_blank" rel="noopener">CFA fire ratings</a></p>`, false);
 
     h += incidentsHTML() + obsHTML() + precisHTML() + trendHTML();
@@ -303,7 +303,7 @@
     if (!I.items.length) return fold('inc', T, `None within ${W.incidentKm} km`, `<p class="wx-ok">Nothing on VicEmergency within ${W.incidentKm} km of the course.</p>`, false);
     return fold('inc', T, `<b class="wx-bad">${I.items.length} within ${W.incidentKm} km</b>`, I.items.map(it => `<a class="wx-inc" style="border-color:${INC_COL[it.kind]}" href="https://emergency.vic.gov.au/respond/" target="_blank" rel="noopener">
       <b>${esc(it.title || it.name)}</b>${it.status ? ` <span class="wx-pill">${esc(it.status)}</span>` : ''}
-      <span>${esc(it.location || it.name)} · ${it.dist} km from the course (near km ${it.km})${it.size ? ' · ' + esc(it.size) : ''}</span></a>`).join('') +
+      <span>${esc(it.location || it.name)}, ${it.dist} km from the course (near km ${it.km})${it.size ? ', ' + esc(it.size) : ''}</span></a>`).join('') +
       '<p class="wx-note">From VicEmergency. Bushfires within ' + W.fireNearKm + ' km meet the fire trigger; planned burns that close make smoke getting close.</p>', true, 'bad');
   }
   // Live BOM observations from weather stations near the course: one line each, nearest first.
@@ -317,8 +317,8 @@
     let body = st.map(s => {
       const { r, old, txt } = line(s);
       const prev = s.series.find(x => x.t >= r.t - 3 * HOUR && x.temp != null), trend = prev && r.temp != null && prev !== r ? r.temp - prev.temp : null;
-      return `<div class="wx-row${old ? ' muted' : ''}"><span><b>${esc(s.name)}</b><br><span class="wx-where">${s.height != null ? Math.round(s.height) + ' m · ' : ''}${s.fromCourseKm} km away · ${WX.fmtTime(r.t, false)}${old ? ' (old)' : ''}</span></span>
-        <span><b>${txt}</b><br><span class="wx-where">wind ${r.wind != null ? Math.round(r.wind) : '-'} km/h ${esc(r.dir || '')}${r.rain != null ? ' · rain ' + r.rain + ' mm' : ''}${trend != null && Math.abs(trend) >= 1 ? ' · ' + (trend > 0 ? '+' : '') + trend.toFixed(1) + '° in 3 h' : ''}</span></span></div>`;
+      return `<div class="wx-row${old ? ' muted' : ''}"><span><b>${esc(s.name)}</b><br><span class="wx-where">${s.height != null ? Math.round(s.height) + ' m, ' : ''}${s.fromCourseKm} km away, ${WX.fmtTime(r.t, false)}${old ? ' (old)' : ''}</span></span>
+        <span><b>${txt}</b><br><span class="wx-where">wind ${r.wind != null ? Math.round(r.wind) : '-'} km/h ${esc(r.dir || '')}${r.rain != null ? ', rain ' + r.rain + ' mm' : ''}${trend != null && Math.abs(trend) >= 1 ? ', ' + (trend > 0 ? '+' : '') + trend.toFixed(1) + '° in 3 h' : ''}</span></span></div>`;
     }).join('') + '<p class="wx-note">BOM weather stations within ' + W.obsRadiusKm + ' km. Gusts in km/h, rain since 9 am. Also on the map.</p>';
     const E = latest.epa;
     if (E && E.sites && E.sites.length) body += '<p class="wx-note"><b>EPA air monitors:</b> ' + E.sites.map(x => `${esc(x.name)} PM2.5 ${x.pm25 != null ? Math.round(x.pm25) + ' ' + esc(x.unit) : 'n/a'}${x.advice ? ' (' + esc(x.advice) + ')' : ''}, ${x.dist} km from course`).join('; ') + '.</p>';
@@ -336,7 +336,7 @@
         const x = p.days.find(y => y.date === d);
         return x ? `<div class="wx-row"><span>${WX.fmtDay(WX.parseLocal(d))}</span><span>${x.max != null ? '<b>' + x.max + '°</b>' : ''}${x.min != null ? ' / ' + x.min + '°' : ''} ${esc(x.precis || '')}${x.rain ? ' <span class="wx-where">Rain ' + esc(x.rain) + (x.range ? ', ' + esc(x.range) : '') + '</span>' : ''}</span></div>` : '';
       }).join('')).join('') +
-      `<p class="wx-note">The Bureau of Meteorology's official forecasts. ${W.districts.map(d => `<a href="${BOM_DIST(d)}" target="_blank" rel="noopener">${esc(d)}</a>`).join(' · ')}</p>`, false);
+      `<p class="wx-note">The Bureau of Meteorology's official forecasts. ${W.districts.map(d => `<a href="${BOM_DIST(d)}" target="_blank" rel="noopener">${esc(d)}</a>`).join(', ')}</p>`, false);
   }
   // Live check: the BOM Mount William station (1,150 m, beside the course). Near 100% humidity means it's in cloud.
   function liveCloudHTML() {
@@ -528,8 +528,8 @@
       cloud: g.cons.cloud ? g.cons.cloud[h][p] : null, cbase: g.cons.cbase ? g.cons.cbase[h][p] : null };
   }
   function condLine(c) {
-    return `<b>${c.t.toFixed(1)}°C</b>, feels ${c.at.toFixed(1)}°C · gusts ${Math.round(c.g)} km/h${c.gmax > c.g + 5 ? ' (up to ' + Math.round(c.gmax) + ')' : ''} · ` +
-      `rain ${c.p.toFixed(1)} mm/h${c.n > 1 ? ' (' + Math.round(c.pp) + '% of models)' : ''} · ${esc(WX.codeText(c.code))}${c.cloud != null && c.cloud >= T.cloud.agree ? ' · <b>in cloud</b>' : ''}${c.storm ? ` · <b>thunderstorm in ${c.storm} of ${c.n} models</b>` : ''}`;
+    return `<b>${c.t.toFixed(1)}°C</b>, feels ${c.at.toFixed(1)}°C, gusts ${Math.round(c.g)} km/h${c.gmax > c.g + 5 ? ' (up to ' + Math.round(c.gmax) + ')' : ''}, ` +
+      `rain ${c.p.toFixed(1)} mm/h${c.n > 1 ? ' (' + Math.round(c.pp) + '% of models)' : ''}, ${esc(WX.codeText(c.code))}${c.cloud != null && c.cloud >= T.cloud.agree ? ', <b>in cloud</b>' : ''}${c.storm ? `, <b>thunderstorm in ${c.storm} of ${c.n} models</b>` : ''}`;
   }
   function hitsHTML(st) { return st.hits.length ? st.hits.map(x => `<span class="wx-pill st-${x.status}">${WX.LABELS[x.key]}: ${WORD[x.status]}</span>`).join(' ') : '<span class="wx-pill st-ok">No triggers</span>'; }
   function readout() {
@@ -538,9 +538,9 @@
     const time = sel.t - ds.shift;
     const f = PACE && WX.passTime(PACE, 'fast', sel.km), s = PACE && WX.passTime(PACE, 'slow', sel.km);
     R.innerHTML = `<div class="wx-read">
-      <div class="eyebrow">km ${sel.km.toFixed(1)} ${esc(placeAt(sel.km))} · ${Math.round(eleAt(sel.km))} m</div>
+      <div class="eyebrow">km ${sel.km.toFixed(1)} ${esc(placeAt(sel.km))}, ${Math.round(eleAt(sel.km))} m</div>
       <h3>${WX.fmtTime(sel.t)}</h3>
-      ${c ? `<p>${condLine(c)}</p><p>Rain in the last 24 hours: ${c.p24.toFixed(1)} mm · WBGT ${c.wbgt.toFixed(1)} · cloud ${Math.round(c.cc)}%${c.uv != null ? ' · UV ' + c.uv.toFixed(0) : ''}</p>${c.cloud != null ? `<p>In cloud in ${c.cloud}% of models${c.cbase == null || c.cbase >= 3000 ? ', cloud base above 1,500 m' : c.cbase <= 860 ? ', cloud base at or below about 850 m' : `, cloud base about ${Math.round(c.cbase / 50) * 50} m`}.</p>` : ''}<p>${hitsHTML(c.status)}</p>` : '<p class="muted">No forecast for this time.</p>'}
+      ${c ? `<p>${condLine(c)}</p><p>Rain in the last 24 hours: ${c.p24.toFixed(1)} mm, WBGT ${c.wbgt.toFixed(1)}, cloud ${Math.round(c.cc)}%${c.uv != null ? ', UV ' + c.uv.toFixed(0) : ''}</p>${c.cloud != null ? `<p>In cloud in ${c.cloud}% of models${c.cbase == null || c.cbase >= 3000 ? ', cloud base above 1,500 m' : c.cbase <= 860 ? ', cloud base at or below about 850 m' : `, cloud base about ${Math.round(c.cbase / 50) * 50} m`}.</p>` : ''}<p>${hitsHTML(c.status)}</p>` : '<p class="muted">No forecast for this time.</p>'}
       ${f ? `<p class="wx-note">Runners pass here from ${WX.fmtTime(f + ds.shift)} (fastest) to ${WX.fmtTime(s + ds.shift)} (cut-off).${WX.runnersAt(PACE, sel.km, sel.t, ds.shift) ? ' <b>Runners are likely here at this time.</b>' : ''}</p>` : ''}
       <div class="wx-btns">${ds.forecast ? '<button class="btn small" id="wxCmp">Compare models here</button>' : ''}<button class="btn small" id="wxFind">Open in Find</button></div>
     </div>`;
@@ -645,7 +645,7 @@
         body = `<p class="muted">${done ? 'Finished' : 'Not started'}</p>`;
       } else {
         const c = conditions(g, km, simT);
-        body = `<p class="wx-rk">km ${km.toFixed(1)} <span>${esc(placeAt(km))} · ${Math.round(eleAt(km))} m</span></p>` +
+        body = `<p class="wx-rk">km ${km.toFixed(1)} <span>${esc(placeAt(km))}, ${Math.round(eleAt(km))} m</span></p>` +
           (c ? `<p>${condLine(c)}</p><p>${hitsHTML(c.status)}</p>` : '<p class="muted">No forecast for this time.</p>');
       }
       el.innerHTML = `<div class="eyebrow">${name}</div>${body}`;
@@ -948,7 +948,7 @@
   function refreshMenu() {
     const box = $('wxRefreshMsg');
     if (refreshing) return;
-    box.innerHTML = '<button class="lnk" data-m="0" type="button">Quick (1 to 2 min)</button> · <button class="lnk" data-m="1" type="button">Full, with new forecast models (2 to 4 min)</button>';
+    box.innerHTML = '<button class="lnk" data-m="0" type="button">Quick (1 to 2 min)</button> or <button class="lnk" data-m="1" type="button">Full, with new forecast models (2 to 4 min)</button>';
     box.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => doRefresh(b.dataset.m === '1')));
   }
   async function doRefresh(models) {

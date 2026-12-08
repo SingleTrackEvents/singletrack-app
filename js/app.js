@@ -813,7 +813,7 @@
   // and the course between the aid stations either side drawn over the top. With no team to send (no drive times),
   // the map zooms to that section; otherwise drawResult zooms to the team's whole route.
   function casualtyMarker(r, ll) {
-    const lab = `Casualty · km ${one(r.km)}` + (r.raceKm != null && isSub() ? ` (${esc(race.label)} km ${one(r.raceKm)})` : '');
+    const lab = `Casualty at km ${one(r.km)}` + (r.raceKm != null && isSub() ? ` (${esc(race.label)} km ${one(r.raceKm)})` : '');
     return L.marker(ll, { icon: L.divIcon({ className: 'cas-pin', html: '<span class="cas-ring"></span><span class="cas-dot"></span>', iconSize: [34, 34], iconAnchor: [17, 17] }), zIndexOffset: 2000, keyboard: false })
       .bindTooltip(lab, { permanent: true, direction: 'top', offset: [0, -16], className: 'cas-tip' })
       .bindPopup(`<b>Casualty</b><br>${kmTxt(r.km)}${r.casW3w ? '<br>' + w3wLink(r.casW3w) : ''}`);

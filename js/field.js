@@ -106,10 +106,10 @@
     const rp = racePos(); if (!rp) return '';
     const P = stage.points, { at, nx } = nextPt(rp), fin = P[P.length - 1];
     // The race km itself is the big number on the card: one km on the screen, so there's only one to read out.
-    let h = `<p class="fd-facts fd-raceline">Of ${one(fin.km)} km${at ? ` · At <b>${esc(at.name)}</b>` : ''}`;
+    let h = `<p class="fd-facts fd-raceline">Of ${one(fin.km)} km${at ? `, at <b>${esc(at.name)}</b>` : ''}`;
     if (nx) {
       const j = rp.E.idxAtKm(nx.gk), e = etaLine(rp, nx);
-      h += ` · Next: <b>${esc(nx.name)}</b> in ${one(nx.km - rp.rk)} km, +${Math.round(rp.E.climb(rp.ic, j))} m`;
+      h += `, next: <b>${esc(nx.name)}</b> in ${one(nx.km - rp.rk)} km, +${Math.round(rp.E.climb(rp.ic, j))} m`;
       if (nx.ct && !nx.noCut) h += `, cut-off <b>${RX.when(nx.ct)}</b>`;
       if (e) h += e.ok ? `. ${e.s}` : `. <b class="fd-late">${e.s}</b>`;
     }
@@ -162,7 +162,7 @@
       L.marker([s.lat, s.lon], {
         zIndexOffset: 400, title: s.name + ' Safety Officers',
         icon: L.divIcon({ className: '', html: `<div class="so-mark${lit ? ' on' : ''}">SO</div>`, iconSize: [24, 18], iconAnchor: [12, 9] })
-      }).bindPopup(`<b>${esc(s.name)}</b> · Safety Officers<br>${live ? (now.length ? '<b>On post now</b><br>' : 'Not on post now<br>') : ''}` +
+      }).bindPopup(`<b>${esc(s.name)}</b>, Safety Officers<br>${live ? (now.length ? '<b>On post now</b><br>' : 'Not on post now<br>') : ''}` +
         posts.map(p => `${esc(p.label)}: ${soTime(p.a)} to ${soTime(p.z)}`).join('<br>')).addTo(soLayer);
     });
   }
@@ -178,7 +178,7 @@
   const UQUIET = 30 * 60e3;
   const UK = 'unitcode.' + ST.event.id;
   const unitCode = () => { const c = rstore.get(UK, '') || (LV && LV.field.cfg().code); if (c) return c; try { return (JSON.parse(localStorage.getItem('st.stn.' + ST.event.id + '.me')) || {}).code || ''; } catch (e) { return ''; } };
-  const unitName = u => [u.race, u.note].filter(Boolean).join(' · ') || u.name;
+  const unitName = u => [u.race, u.note].filter(Boolean).join(', ') || u.name;
   async function loadUnits() {
     if (unitsBusy || !LV || !LV.base() || !map || (window.GPTDemo && GPTDemo.rcBase)) return;
     const code = unitCode();
@@ -203,7 +203,7 @@
     L2.forEach(u => {
       const old = now - u.t > UQUIET, nm = unitName(u);
       L.marker([u.lat, u.lon], { zIndexOffset: u.sos ? 900 : 350, title: nm + ' (inReach)', icon: L.divIcon({ className: '', html: `<div class="rc-phone garmin${old ? ' old' : ''}${u.sos ? ' sos' : ''}">${u.sos ? 'SOS ' : ''}${esc(nm)}</div>`, iconSize: [0, 0], iconAnchor: [0, 9] }) })
-        .bindPopup(`<b>${esc(nm)}</b> · Garmin inReach${nm !== u.name ? ' (' + esc(u.name) + ')' : ''}${u.sos ? '<br><b style="color:#c62828">In SOS: an emergency declared on the unit. Tell ' + esc(ST.hq) + '.</b>' : ''}<br>Last point ${esc(tf.format(u.t))} (${ago(now - u.t)})`).addTo(unitLayer);
+        .bindPopup(`<b>${esc(nm)}</b>, Garmin inReach${nm !== u.name ? ' (' + esc(u.name) + ')' : ''}${u.sos ? '<br><b style="color:#c62828">In SOS: an emergency declared on the unit. Tell ' + esc(ST.hq) + '.</b>' : ''}<br>Last point ${esc(tf.format(u.t))} (${ago(now - u.t)})`).addTo(unitLayer);
     });
     // A new SOS buzzes the phone once.
     const sk = sos.map(u => u.id + u.t).join(); if (sk && sk !== sosSeen) { try { navigator.vibrate && navigator.vibrate([500, 200, 500, 200, 500]); } catch (e) { } } sosSeen = sk;
@@ -321,9 +321,9 @@
     return p && n ? `between ${p.a.name} and ${n.a.name}` : '';
   }
   // How far off the course you are decides what the app says:
-  //   up to 50 m: on the course · 50 to 300 m: just off (direction back) · 300 m to 2 km: off the course
+  //   up to 50 m: on the course, 50 to 300 m: just off (direction back), 300 m to 2 km: off the course
   //   (named if at an access point or aid station; walk-out times assume you get back onto the course first)
-  //   2 to 10 km: a long way off (named if at a base; no walk-out times) · over 10 km: no course answers.
+  //   2 to 10 km: a long way off (named if at a base; no walk-out times), over 10 km: no course answers.
   const ON_M = 50, NEAR_M = 300, OFF_M = 2000, FAR_M = 10000, POOR_GPS_M = 100;
   const DIRS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
   function compass(from, to) {
@@ -357,7 +357,7 @@
     $('fdOut').classList.toggle('far', S.tier === 'far');
     $('fdOut').classList.toggle('long', S.tier === 'long');
     const poor = g && g.acc > POOR_GPS_M ? `<p class="notice warn"><b>GPS isn't accurate enough yet</b> (±${Math.round(g.acc)} m). Stand in the open and tap Where am I? again.</p>` : '';
-    const pos = `<p class="fd-facts">${here.lat.toFixed(5)}, ${here.lon.toFixed(5)}${g ? ` · GPS ±${Math.round(g.acc)} m, fix ${tf.format(new Date(here.t))}` : ''}${here.w3w ? ` · ${w3wLink(here.w3w)}` : here.w3wDone && here.near ? ` · ${w3wLink(here.near.words)} (${savedNote()})` : ''}</p>`;
+    const pos = `<p class="fd-facts">${here.lat.toFixed(5)}, ${here.lon.toFixed(5)}${g ? `, GPS ±${Math.round(g.acc)} m, fix ${tf.format(new Date(here.t))}` : ''}${here.w3w ? `, ${w3wLink(here.w3w)}` : here.w3wDone && here.near ? `, ${w3wLink(here.near.words)} (${savedNote()})` : ''}</p>`;
     // One km on the card: the picked race's km when you're on its course (the km in the race docs and at the aid
     // stations), else the course km.
     const rp = racePos(), kmNow = rp ? one(rp.rk) : one(r.km);
@@ -396,7 +396,7 @@
     $('fdWhere').innerHTML = `${poor}
       <div class="fd-kmrow"><span class="fd-kmbig">KM ${kmNow}</span>${kmTag}</div>
       <p class="fd-between">${esc(between(r))}</p>
-      <p class="fd-facts fd-off-${S.tier}"><b>${off}</b> · ${Math.round(r.ele)} m high</p>
+      <p class="fd-facts fd-off-${S.tier}"><b>${off}</b>, ${Math.round(r.ele)} m high</p>
       ${pos}${raceLine()}<button type="button" class="fd-linkbtn fd-seemap" onclick="GPTFieldTab('map')">See it on the map</button>`;
     // Nearest way out: the closest vehicle access (by walking time), and the aid stations either side.
     const opts = r.results.slice().sort((a, b) => a.walk - b.walk);
@@ -404,13 +404,13 @@
     let h = '';
     if (w) {
       h += `<div class="fd-way"><b>Walk out to ${esc(E.cleanName(w.a))}${E.isGated(w.a) ? ' <span class="tag gated">Gated</span>' : ''}</b>
-        <span>${one(w.walkKm)} km, about ${E.fmt(w.walk)} on foot${w.a.w3w ? ` · <a href="https://w3w.co/${esc(w.a.w3w)}" target="_blank" rel="noopener">///${esc(w.a.w3w)}</a>` : ''}</span>
-        <span>Drive from there: ${r.results.filter(x => x.a === w.a).map(x => `${esc(x.base.name)} ${E.fmt(x.drive)}`).join(' · ')}</span>${w.a.note ? `<span>${esc(w.a.note)}</span>` : ''}</div>`;
+        <span>${one(w.walkKm)} km, about ${E.fmt(w.walk)} on foot${w.a.w3w ? `, <a href="https://w3w.co/${esc(w.a.w3w)}" target="_blank" rel="noopener">///${esc(w.a.w3w)}</a>` : ''}</span>
+        <span>Drive from there: ${r.results.filter(x => x.a === w.a).map(x => `${esc(x.base.name)} ${E.fmt(x.drive)}`).join(', ')}</span>${w.a.note ? `<span>${esc(w.a.note)}</span>` : ''}</div>`;
       seen.add(w.a);
     }
     [['Back', r.aid.prev], ['Ahead', r.aid.next]].forEach(([l, x]) => {
       if (!x) return;
-      h += `<div class="fd-way"><b>${l}: ${esc(x.a.name)}</b><span>${one(x.distKm)} km, about ${E.fmt(x.walk)} on foot${x.a.w3w ? ` · <a href="https://w3w.co/${esc(x.a.w3w)}" target="_blank" rel="noopener">///${esc(x.a.w3w)}</a>` : ''}</span></div>`;
+      h += `<div class="fd-way"><b>${l}: ${esc(x.a.name)}</b><span>${one(x.distKm)} km, about ${E.fmt(x.walk)} on foot${x.a.w3w ? `, <a href="https://w3w.co/${esc(x.a.w3w)}" target="_blank" rel="noopener">///${esc(x.a.w3w)}</a>` : ''}</span></div>`;
     });
     // (An event with no drive times yet, such as the Mt Buller tracking test, has no team to name.)
     if (r.best) h += `<p class="fd-hint">The team that would come to you: <b>${esc(r.best.base.name)}</b>, about ${E.fmt(r.best.total)}${r.night ? ' (night times)' : ''}.</p>`;
@@ -462,11 +462,11 @@
   const poorLine = () => here.gps && here.gps.acc > POOR_GPS_M ? `<span class="rn-warn">GPS only ±${Math.round(here.gps.acc)} m: stand in the open and tap ◎ again.</span><br>` : '';
   function summaryLine(w, S) {
     const r = here.r, rp = racePos();
-    const off = S.tier === 'on' ? '' : ` · <span class="rn-warn">${dist(here.offM)} off the course: it's ${S.dir} of you</span>`;
+    const off = S.tier === 'on' ? '' : `, <span class="rn-warn">${dist(here.offM)} off the course: it's ${S.dir} of you</span>`;
     let h = poorLine();
     if (rp) {
       const P = stage.points, fin = P[P.length - 1], { at, nx } = nextPt(rp);
-      h += `<b class="rn-km-now">${esc(rname())} km ${one(rp.rk)}</b> of ${one(fin.km)}${at ? ` · at ${esc(at.name)}` : ''}${off}`;
+      h += `<b class="rn-km-now">${esc(rname())} km ${one(rp.rk)}</b> of ${one(fin.km)}${at ? `, at ${esc(at.name)}` : ''}${off}`;
       if (nx) {
         const j = rp.E.idxAtKm(nx.gk), e = etaLine(rp, nx);
         h += `<br>Next: <b>${esc(nx.name)}</b> in <b>${one(nx.km - rp.rk)} km</b>, +${Math.round(rp.E.climb(rp.ic, j))} / −${Math.round(rp.E.climb(j, rp.ic))} m${nx.ct && !nx.noCut ? `, cut-off <b>${RX.when(nx.ct)}</b>` : ''}`;
@@ -502,7 +502,7 @@
       <p>Start <b>${RX.when(P[0].ft)}</b> at ${esc(P[0].name)}${fin.noCut ? '' : `<br>Final cut-off <b>${RX.when(fin.ct)}</b> at ${esc(fin.name)}`}</p>${extra}${RX.ridge ? RX.ridge(S) : ''}`;
     // The next cut-offs on this race (for sweeps), with how long until each.
     const nxt = P.filter((x, i) => i && x.ct && !x.noCut && x.ct.getTime() > now).slice(0, 3);
-    $('fdHomeNext').innerHTML = `<h2>Next cut-offs</h2>` + (nxt.length ? nxt.map(x => `<div class="rn-now-i rn-home-i"><b>${RX.when(x.ct)}</b><span>${esc(x.name)} · km ${one(x.km)}</span><em>${until(x.ct.getTime() - now)}</em></div>`).join('') : '<p class="muted">All the cut-offs for this race have passed.</p>') +
+    $('fdHomeNext').innerHTML = `<h2>Next cut-offs</h2>` + (nxt.length ? nxt.map(x => `<div class="rn-now-i rn-home-i"><b>${RX.when(x.ct)}</b><span>${esc(x.name)}, km ${one(x.km)}</span><em>${until(x.ct.getTime() - now)}</em></div>`).join('') : '<p class="muted">All the cut-offs for this race have passed.</p>') +
       '<button type="button" class="fd-linkbtn" id="fdHomeRace">All aid stations and cut-offs</button>';
     $('fdHomeRace').onclick = () => setTab('race');
   }

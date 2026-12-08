@@ -132,7 +132,7 @@
       hov.setAttribute('visibility', 'visible');
       hov.querySelector('line').setAttribute('x1', X(p[2])); hov.querySelector('line').setAttribute('x2', X(p[2]));
       hov.querySelector('circle').setAttribute('cx', X(p[2])); hov.querySelector('circle').setAttribute('cy', Y(p[3]));
-      let h = `<b>km ${one(o.km ? o.km.toRace(p[2]) : p[2])}</b> · ${Math.round(p[3])} m · <span class="prof-grade" style="background:${gradeCol(g)}">${g >= 0 ? '+' : '−'}${Math.abs(Math.round(g))}%</span>`;
+      let h = `<b>km ${one(o.km ? o.km.toRace(p[2]) : p[2])}</b>, ${Math.round(p[3])} m, <span class="prof-grade" style="background:${gradeCol(g)}">${g >= 0 ? '+' : '−'}${Math.abs(Math.round(g))}%</span>`;
       if (here && here.E === E) {
         const ic = E.idxAtKm(here.km), d = p[2] - here.km;
         if (Math.abs(d) >= 0.05) h += `<br>From ${who}: ${one(Math.abs(d))} km ${d > 0 ? 'ahead' : 'back'}, +${Math.round(E.climb(ic, j))} m / −${Math.round(E.climb(j, ic))} m`;
